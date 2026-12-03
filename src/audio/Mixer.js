@@ -3,7 +3,8 @@
 //
 //   layer buses -> group (drums | bass | music) -> low cut -> kick sidechain -> sum
 //   ... (the engine: FX duck, tape motion, master filter, EQ, glue compressor) ...
-//   -> input -> low cut 30 Hz -> limiter -> ceiling (-1 dB) -> meter -> out
+//   -> input -> low cut 30 Hz -> loudness (LUFS toward the target, look-ahead limiter)
+//   -> limiter -> ceiling (-1 dB) -> meter -> out
 //
 // Groups: drums and perc together; bass; keys, lead and texture as "music" (cut under
 // 120 Hz, the bass and kick's room). Each kick ducks the music a little and the bass a
@@ -23,7 +24,7 @@ export class Mixer {
     return curve;
   }
 
-  constructor(ac, out) {
+  constructor(ac, out, loudness = null) {
     this.ac = ac;
     this.sum = ac.createGain();
     this.groups = {};
@@ -60,7 +61,15 @@ export class Mixer {
     this.meter.fftSize = 1024;
     this.buf = new Float32Array(this.meter.fftSize);
     this.input.connect(this.cut);
-    this.cut.connect(this.limiter);
+    // the loudness worklet (lib/audio/loudness.js), when there is one: the level the
+    // platforms aim for, and no peak past its ceiling before the old limiter and curve
+    this.loudness = loudness;
+    if (loudness) {
+      this.cut.connect(loudness.input);
+      loudness.output.connect(this.limiter);
+    } else {
+      this.cut.connect(this.limiter);
+    }
     this.limiter.connect(this.pre);
     this.pre.connect(this.ceiling);
     this.ceiling.connect(this.meter);

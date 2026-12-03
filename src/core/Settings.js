@@ -65,6 +65,10 @@ export class Settings extends Emitter {
     { id: 'fadeIn', def: 1, group: 'transitions', label: 'fade in', hint: 'compassos que um pad, melodia ou textura nova leva a entrar (a bateria e o baixo entram logo)', min: 0, max: 8, step: 0.25, ui: 'params' },
     { id: 'fadeOut', def: 2, group: 'transitions', label: 'fade out', hint: 'compassos que uma camada leva a sair. Quando a bateria ou o baixo são trocados, os antigos param logo, para nunca tocarem duas baterias ou dois baixos juntos', min: 0, max: 8, step: 0.25, ui: 'params' },
     { id: 'tempoGlide', def: 8, group: 'transitions', label: 'deslize de tempo', hint: 'compassos que uma mudança de tempo leva', min: 1, max: 32, step: 1, ui: 'params' },
+    // the output: the level the radio keeps (like the streaming platforms) and its ceiling
+    { id: 'lufs', def: -14, group: 'output', label: 'loudness', hint: 'o volume médio que a rádio mantém, em LUFS (como as plataformas: -14). Mais baixo = mais dinâmica', min: -24, max: -9, step: 0.5, ui: 'params' },
+    { id: 'agc', def: true, group: 'output', label: 'nível automático', hint: 'puxa devagar o volume médio para o loudness escolhido (desce em ~2 s, sobe em ~6 s)', kind: 'bool', ui: 'params' },
+    { id: 'ceiling', def: -1, group: 'output', label: 'teto', hint: 'nenhum pico passa daqui, em dBFS (limitador com 5 ms de antecipação)', min: -6, max: -0.3, step: 0.1, ui: 'params' },
     { id: 'sectionLength', def: 1, group: 'transitions', label: 'secções', hint: 'quanto tempo o arco fica em cada secção (×)', min: 0.25, max: 3, step: 0.05, ui: 'params' },
   ];
 

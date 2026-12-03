@@ -20,7 +20,7 @@ import { Analyser, Compressor, Filter, StereoDelay } from '../../lib/audio/effec
 // auditions from the side panel. Everything is native Web Audio (lib/audio/effects.js has
 // the compressor, filter, delay and analyser, wired as p5.sound wired them before).
 export class AudioEngine {
-  constructor(ac, samples, instruments, out = null) {
+  constructor(ac, samples, instruments, out = null, loudness = null) {
     this.ac = ac;
     this.samples = samples;
     this.instruments = instruments;
@@ -30,7 +30,7 @@ export class AudioEngine {
     this.stats = { samples: 0, notes: 0, dropped: 0, missing: 0 };
 
     // the end of the chain goes to the SoundOut (its limiter and the volume), or straight out
-    this.mixer = new Mixer(ac, out ? out.input : ac.destination);
+    this.mixer = new Mixer(ac, out ? out.input : ac.destination, loudness);
     this.comp = new Compressor(ac);
     this.comp.set(0.01, 12, 2.5, -10, 0.3); // gentle glue, not squashing
     this.comp.disconnect();

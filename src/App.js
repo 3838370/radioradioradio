@@ -49,6 +49,7 @@ import { GridFreeze } from './music/GridFreeze.js';
 import { GridGen } from './music/GridGen.js';
 import { Sketch } from '../lib/draw/sketch.js';
 import { SoundOut, loadBuffer } from '../lib/audio/effects.js';
+import { Loudness } from '../lib/audio/loudness.js';
 
 // App: builds every component, wires them together and runs the sketch (lib/draw/sketch.js:
 // the canvas, its draw loop, the mouse and the keys).
@@ -121,6 +122,14 @@ export class App {
     if (name === 'legMin' || name === 'legMax') this.drift.legMinutes = this.legMinutes();
     if (name === 'sectionLength') this.arc.scale = this.sectionScale();
     if (name === 'detune') SynthVoice.detuneScale = this.settings.get('detune');
+    if (name === 'lufs' || name === 'agc' || name === 'ceiling') this.applyLoudness();
+  }
+
+  // PARAMS › saída: the loudness target, the automatic level and the ceiling.
+  applyLoudness() {
+    if (!this.loudness) return;
+    const S = this.settings;
+    this.loudness.set({ target: S.get('lufs'), ceiling: S.get('ceiling'), agc: !!S.get('agc') });
   }
 
   mount() {
@@ -264,7 +273,9 @@ export class App {
     await this.instrumentsReady;
     this.clock = new Clock(this.drift.tempo());
     this.scheduler = new Scheduler(ac, this.clock, this.logger);
-    this.audio = new AudioEngine(ac, this.samples, this.instruments, this.out);
+    this.loudness = await Loudness.create(ac);
+    this.applyLoudness();
+    this.audio = new AudioEngine(ac, this.samples, this.instruments, this.out, this.loudness);
     this.fx = new FxRack(this.audio, this.clock, this.settings);
     this.fx.setXY(this.xy.values());
     this.fxBar.attach(this.fx);
@@ -984,7 +995,7 @@ export class App {
       energy: this.composer.energy,
       freeze: this.settings.get('freeze'),
       nextMove: Math.max(0, this.composer.nextMove - this.composer.bar),
-      stats: `${this.audio.voices} VOICES · ${this.samples.loaded} SAMPLES`,
+      stats: `${this.audio.voices} VOICES · ${this.samples.loaded} SAMPLES${this.loudness && this.loudness.worklet ? ` · ${this.loudness.meter.lufs.toFixed(1)} LUFS` : ''}`,
       section: this.arc.section,
       steered: this.arc.held,
       genres: this.drift.allowed,
