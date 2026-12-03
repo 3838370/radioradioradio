@@ -1,4 +1,4 @@
-// main.js: starts the radio (p5 and p5.sound are loaded before, as global scripts).
+// main.js: starts the radio. No libraries: everything is in src/ and lib/.
 import { App } from './App.js';
 
 window.radio = new App();

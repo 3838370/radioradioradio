@@ -1,6 +1,6 @@
 import { MathUtil } from '../core/MathUtil.js';
 
-// SynthVoice: one note, built from native nodes on p5.sound's AudioContext.
+// SynthVoice: one note, built from native Web Audio nodes.
 //   oscillators (+unison, FM, vibrato, drift, pitch envelope) -> drive -> filter (+envelope,
 //   LFO) -> tremolo -> amp envelope -> pan -> destination
 //

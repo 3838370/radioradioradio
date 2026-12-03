@@ -1,7 +1,7 @@
 import { MathUtil } from '../core/MathUtil.js';
 
 // SampleLibrary: the Dirt-Samples index plus lazily loaded AudioBuffers.
-// `loader` is p5.sound's loadSound(url, onLoad, onError), injected by the App.
+// `loader` is loadSound(url, onLoad, onError), injected by the App (onLoad gets { buffer }).
 export class SampleLibrary {
   static BASE = 'https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/master/';
 

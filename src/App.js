@@ -47,8 +47,11 @@ import { LevelMeter } from './ui/LevelMeter.js';
 import { GridView } from './ui/GridView.js';
 import { GridFreeze } from './music/GridFreeze.js';
 import { GridGen } from './music/GridGen.js';
+import { Sketch } from '../lib/draw/sketch.js';
+import { SoundOut, loadBuffer } from '../lib/audio/effects.js';
 
-// App: builds every component, wires them together and runs the p5 sketch (instance mode).
+// App: builds every component, wires them together and runs the sketch (lib/draw/sketch.js:
+// the canvas, its draw loop, the mouse and the keys).
 //
 // URL flags: ?fast=1 (genres last ~1 minute, pace divided by 8), ?seed=123 (repeatable choices)
 // Keys: N = change something now, T = skip genre forward, S = skip section, M = mute all,
@@ -121,7 +124,7 @@ export class App {
   }
 
   mount() {
-    this.p5 = new p5((p) => {
+    this.sketch = new Sketch((p) => {
       p.setup = () => this.setup(p);
       p.draw = () => this.draw(p);
       p.windowResized = () => this.resize(p);
@@ -142,7 +145,8 @@ export class App {
 
   setup(p) {
     this.p = p;
-    this.samples = new SampleLibrary((url, ok, err) => p.loadSound(url, ok, err), this.logger);
+    // the audio starts in the ▶ click (browsers allow it only then); samples decode on it
+    this.samples = new SampleLibrary((url, ok, err) => loadBuffer(this.audioContext(), url).then((buffer) => ok({ buffer }), err), this.logger);
     // a sample with a sound rebuilt in code plays as code: its file is never loaded
     this.samples.hasCode = (name, n) => {
       const k = MathUtil.mod(Math.floor(n) || 0, Math.max(1, this.samples.count(name)));
@@ -235,7 +239,7 @@ export class App {
     // (the files may have come in before these listeners were set)
     this.instrumentsReady.then(() => { this.instrumentPanel.reload(); this.savePanel.render(); });
     this.settings.on('change', ({ name, value }) => {
-      if (name === 'volume' && this.state === 'playing') p.outputVolume(this.muted ? 0 : value, 0.1);
+      if (name === 'volume' && this.state === 'playing') this.out.volume(this.muted ? 0 : value, 0.1);
       this.applyParam(name);
       this.save();
     });
@@ -250,15 +254,17 @@ export class App {
     if (this.state !== 'idle') return;
     this.state = 'loading';
     this.startButton.hide();
-    await p.userStartAudio();
-    const ac = p.getAudioContext();
+    const ac = this.audioContext();
+    if (ac.state !== 'running') await ac.resume();
+    this.out = new SoundOut(ac);
+    this.out.output.gain.value = 0;
 
     await this.indexReady;
     await this.patternsReady;
     await this.instrumentsReady;
     this.clock = new Clock(this.drift.tempo());
     this.scheduler = new Scheduler(ac, this.clock, this.logger);
-    this.audio = new AudioEngine(ac, this.samples, this.instruments);
+    this.audio = new AudioEngine(ac, this.samples, this.instruments, this.out);
     this.fx = new FxRack(this.audio, this.clock, this.settings);
     this.fx.setXY(this.xy.values());
     this.fxBar.attach(this.fx);
@@ -292,9 +298,18 @@ export class App {
     this.scheduler.addHook((from, to) => this.coder.pump(from, to));
     this.scheduler.start();
     this.composer.start();
-    p.outputVolume(this.settings.get('volume'));
+    this.out.volume(this.settings.get('volume'));
     this.state = 'playing';
     this.logger.add('dica: arrasta números no código · clica num cartão para editar · ≈ abre o som da camada', 'event');
+  }
+
+  // The one AudioContext, made on first use (in the ▶ click, or when a sample is dropped).
+  audioContext() {
+    if (!this.ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ac = new AC();
+    }
+    return this.ac;
   }
 
   // ───── persistence and your own sounds ─────
@@ -355,7 +370,7 @@ export class App {
   }
 
   async addLocalSample(p, name, bytes) {
-    const buffer = await p.getAudioContext().decodeAudioData(bytes.slice(0));
+    const buffer = await this.audioContext().decodeAudioData(bytes.slice(0));
     return this.samples.addLocal(name, buffer);
   }
 

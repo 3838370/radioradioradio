@@ -1,7 +1,7 @@
 import { MathUtil } from '../core/MathUtil.js';
 
 // SampleVoice: one sample hit with its own time, rate, amp, pan, start offset and length.
-// (p5.SoundFile.play() sets rate and volume on the whole file, which breaks overlapping hits.)
+// (one source node per hit, so overlapping hits keep their own rate and volume.)
 export class SampleVoice {
   constructor(ac, buffer, opts = {}) {
     this.ac = ac;

@@ -1,7 +1,7 @@
 import { MathUtil } from '../core/MathUtil.js';
 import { Theme } from './Theme.js';
 
-// Spectrum: a phosphor bar graph from p5.FFT, drawn as stacked cells like an old VU display,
+// Spectrum: a phosphor bar graph from the output's analyser (lib/audio/effects.js), drawn as stacked cells like an old VU display,
 // with each column's frequency written above it. The number of columns follows the width,
 // so every label fits over its own column.
 export class Spectrum {

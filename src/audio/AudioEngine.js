@@ -6,6 +6,7 @@ import { SynthVoice } from './SynthVoice.js';
 import { SoundFields } from './SoundFields.js';
 import { Mixer, TapeMotion } from './Mixer.js';
 import { MathUtil } from '../core/MathUtil.js';
+import { Analyser, Compressor, Filter, StereoDelay } from '../../lib/audio/effects.js';
 
 // AudioEngine: the master chain and the voice pool.
 //   layer buses -> Mixer groups (drums | bass | music: low cut, kick sidechain) -> mix
@@ -16,10 +17,10 @@ import { MathUtil } from '../core/MathUtil.js';
 // No tape hiss: the old TapeFx left with the clean mix; its movement (wow, vibrato, tape
 // stop) stays as TapeMotion.
 // The FxRack drives the sends, returns, delay and master filter. A 'preview' bus plays
-// auditions from the side panel. Effects and analysis are p5.sound objects; voices are
-// native nodes on the same context.
+// auditions from the side panel. Everything is native Web Audio (lib/audio/effects.js has
+// the compressor, filter, delay and analyser, wired as p5.sound wired them before).
 export class AudioEngine {
-  constructor(ac, samples, instruments) {
+  constructor(ac, samples, instruments, out = null) {
     this.ac = ac;
     this.samples = samples;
     this.instruments = instruments;
@@ -28,14 +29,13 @@ export class AudioEngine {
     this.maxVoices = 80;
     this.stats = { samples: 0, notes: 0, dropped: 0, missing: 0 };
 
-    // the end of the chain goes to p5's master (its volume and mute), or straight out
-    const out = (typeof p5 !== 'undefined' && p5.soundOut && p5.soundOut.input) || ac.destination;
-    this.mixer = new Mixer(ac, out);
-    this.comp = new p5.Compressor();
+    // the end of the chain goes to the SoundOut (its limiter and the volume), or straight out
+    this.mixer = new Mixer(ac, out ? out.input : ac.destination);
+    this.comp = new Compressor(ac);
     this.comp.set(0.01, 12, 2.5, -10, 0.3); // gentle glue, not squashing
     this.comp.disconnect();
     this.comp.connect(this.mixer.input);
-    this.master = new p5.Filter('lowpass');
+    this.master = new Filter(ac, 'lowpass');
     this.master.biquad.frequency.value = 20000;
     this.master.biquad.Q.value = 0.7;
     this.eq = new Equalizer(ac);
@@ -63,7 +63,7 @@ export class AudioEngine {
     this.delReturn = ac.createGain();
     this.delReturn.connect(this.wet);
     this.delayIn = ac.createGain();
-    this.delay = new p5.Delay();
+    this.delay = new StereoDelay(ac);
     this.delay.process(this.delayIn, 0.4, 0.42, 2200);
     this.delay.drywet(1);
     this.delay.disconnect();
@@ -78,7 +78,8 @@ export class AudioEngine {
     this.mix.connect(this.washSend);
     this.washSend.connect(this.reverb.input);
 
-    this.fft = new p5.FFT(0.85, 256);
+    this.fft = new Analyser(ac, 0.85, 256);
+    if (out) out.tap.connect(this.fft.input); // the spectrum hears the output, after the volume
     this.createBus('preview').fade(1, 0.01);
   }
 

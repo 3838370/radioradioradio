@@ -4,7 +4,7 @@ import { MathUtil } from '../core/MathUtil.js';
 // 8 damped feedback combs in parallel, then 4 allpass diffusers, per channel (the right
 // channel's delays are slightly longer for width).
 //
-// It replaces p5.Reverb, whose 6-second ConvolverNode caused ~20% audio underruns
+// It replaced a 6-second ConvolverNode reverb, which caused ~20% audio underruns
 // (crackling) in real time: Chrome computes long convolution tails on a background thread
 // that couldn't keep up here. This runs entirely on the audio thread at ~4% of one core,
 // with a ~3 s tail.
@@ -14,7 +14,7 @@ export class Reverb {
   static SPREAD = 23;
   static SCALE = 1.6;   // longer than classic Freeverb, for ambient tails
   static ALLPASS_GAIN = 0.5;
-  static LEVEL = 0.37;  // matches the loudness of the old p5.Reverb(6, 2.2), measured
+  static LEVEL = 0.37;  // matches the loudness of the old 6 s convolution reverb, measured
 
   constructor(ac, { size = 0.9, damp = 3200 } = {}) {
     this.ac = ac;

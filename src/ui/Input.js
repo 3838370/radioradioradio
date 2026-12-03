@@ -253,7 +253,7 @@ export class Input {
     if (k === 'v') this.app.nextView();
     if (k === 'm') {
       this.app.muted = !this.app.muted;
-      p.outputVolume(this.app.muted ? 0 : this.app.settings.get('volume'), 0.1);
+      this.app.out.volume(this.app.muted ? 0 : this.app.settings.get('volume'), 0.1);
     }
   }
 
