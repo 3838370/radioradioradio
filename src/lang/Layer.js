@@ -19,6 +19,13 @@ export class Layer {
     this.hand = new Set();        // sounds played by hits(...) lines (the sequencer's rows)
     this.played = [];             // recent sounds { beat, loop, key, kind, ... }, for the sequencer
     this.iterations = new Map();  // loop name -> its last few iterations [{ start, len }]
+    // the grid it plays (LiveCoder: the code run ahead, laid out by lib/grid/score.js)
+    this.scored = null;           // plays from a grid (true), from its code (false), not yet (null)
+    this.score = null;            // the grid
+    this.scoreDirty = null;       // { restart }: make the grid again at its next bar
+    this.play = null;             // { next }: the next bar to queue (beats)
+    this.phase = null;            // loop name -> its last turn queued { start, len, i }
+    this.morph = null;            // { score, start, end, bars }: turning from another grid
   }
 
   noteIteration(name, start, len) {

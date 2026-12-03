@@ -74,6 +74,8 @@ export class Composer {
     const change = this.harmony.applyPending(withKey || this.keyByHand);
     this.keyByHand = false;
     if (change) this.logger.add(`compasso ${bar}: harmonia → ${change}`, 'event');
+    // the grids are made again from the code, on the new chords (from their next bar)
+    if (change) this.coder.invalidate();
   }
 
   preloadNextGenre() {
@@ -89,6 +91,8 @@ export class Composer {
     this.energy = MathUtil.clamp(this.drift.intensity() + this.arc.boost, 0.03, 1);
     if (section) {
       this.logger.add(`compasso ${bar}: secção → ${Arc.label(section).toUpperCase()}`, 'event');
+      // code that reads the section or the energy gets its grid made again
+      this.coder.invalidate((l) => /\b(ENERGY|SECTION)\b/.test(l.code || ''));
       if (this.settings.get('densityAuto')) this.nextMove = Math.min(this.nextMove, bar + 1);
     }
     if (this.settings.get('paceAuto') && (section || bar >= this.paceUntil)) this.rollPace(bar);
@@ -128,6 +132,9 @@ export class Composer {
       else if (!this.settings.get('densityAuto')) this.moveCount(bar);
       this.nextMove = bar + this.interval();
     }
+    // a maestro grid() sets the chords bar by bar: the grids follow it
+    if (this.harmony.conducting(bar + 2)) this.coder.invalidate();
+    if (this.onBarHook) this.onBarHook(bar);
     this.scheduler.at((bar + 1) * 4, () => this.onBar(bar + 1));
   }
 

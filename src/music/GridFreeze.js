@@ -214,7 +214,8 @@ export class GridFreeze {
     const opts = [passo === 0.25 ? 'passo: 1/4' : passo === 0.5 ? 'passo: 1/2, ciclo: 8' : `passo: ${passo}, ciclo: ${Math.max(1, 4 / passo)}`];
     if (tom) opts.push(`tom: '${tom}'`);
     const list = Object.entries(sounds).map(([l, s]) => `${l}: ${typeof s === 'string' ? `'${s}'` : CodeTools.toCode(s)}`).join(', ');
-    return (fxLine ? fxLine + '\n' : '') + `grid('${name}', [\n${rows.map((r) => `  '${r}',`).join('\n')}\n], { ${list} }, { ${opts.join(', ')} })`;
+    // (a row with ' for an octave goes in double quotes)
+    return (fxLine ? fxLine + '\n' : '') + `grid('${name}', [\n${rows.map((r) => (r.includes("'") ? `  "${r}",` : `  '${r}',`)).join('\n')}\n], { ${list} }, { ${opts.join(', ')} })`;
   }
 
   // A bar (16 steps from `start`) as a 4×4 grid, one symbol per cell (the GRELHA view and

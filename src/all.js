@@ -81,3 +81,5 @@ export * from './ui/SliderRow.js';
 export * from './ui/Spectrum.js';
 export * from './ui/Theme.js';
 export * from './ui/XYPad.js';
+// the libraries (lib/), as namespaces
+export * as Score from '../lib/grid/score.js';

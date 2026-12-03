@@ -2,6 +2,7 @@ import { PatternBank } from '../music/PatternBank.js';
 import { GridGen } from '../music/GridGen.js';
 import { Rng } from '../core/Rng.js';
 import { Theme } from './Theme.js';
+import * as Score from '../../lib/grid/score.js';
 
 // GridView: the GRELHA view. Every layer is a box with a small grid, like a little 2D
 // program (a Befunge-ish circuit): one symbol per cell, the cursor is the lit cell.
@@ -14,9 +15,11 @@ import { Theme } from './Theme.js';
 //   MUTA: A CADA 8 C   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ (the time to the next change)
 //
 // A layer written with grid() shows its own grid (click a cell to edit it). Any other layer
-// shows its last bar as a 4×4 grid (GridFreeze.compact), the cursor on the step playing;
-// [congelar] turns it into a real grid(). Each box is drawn once into a picture and redrawn
-// only when its cells change; each frame draws only the cursor and the bar.
+// plays from the grid its code was turned into (lib/grid/score.js): one row per sound, the
+// cells of the bar being heard (its variant), the column playing lit; [pôr em grelha]
+// writes that bar as a grid() to edit by hand. (With "a grelha toca" off, a layer in code
+// shows a 4×4 idea of a grid made from its sounds, as before.) Each box is drawn once into
+// a picture and redrawn only when its cells change; each frame draws only the cursor.
 export class GridView {
   static RULER = ['.', '>', '<', '^', 'v', '?', '#', '=', '~', '*', '%'];
   static HEADER = 26;
@@ -61,6 +64,7 @@ export class GridView {
       this.noteChanges(layer.id, rows);
       return { name: own.name, rows, g: own.g, own: true, legend: GridView.legendOf(own.g) };
     }
+    if (layer.scored && layer.score) return this.scoreView(layer, beat);
     // any other layer: the program it would get with its own sounds (a preview; [pôr em
     // grelha] installs exactly this), made again only when its sounds change
     const bar = Math.floor(beat / 4);
@@ -95,15 +99,32 @@ export class GridView {
     return view;
   }
 
+  // The grid a layer plays (its code, laid out): the bar being heard, at most 8 sounds.
+  static MAX_TRACKS = 8;
+
+  scoreView(layer, beat) {
+    const s = layer.score;
+    const pos = Score.position(s, Math.max(s.start, beat));
+    const tracks = s.tracks.slice(0, GridView.MAX_TRACKS);
+    const rows = tracks.map((t) => Score.cellsAt(t, pos.bar).map((c) => (c.length ? (c.find((h) => h.sym) || c[0]).sym || 'x' : '.')));
+    const variants = tracks.map((t) => t.form[pos.bar % t.form.length]);
+    // (a cell is typed in when the same variant changes: a mutation, not the next variant)
+    this.noteChanges(layer.id, rows, layer.id + '|' + variants.join(''));
+    const ls = tracks.map((t) => t.label.toUpperCase());
+    const legend = ls.length > 1 ? ls[0] + ' + ' + ls.slice(1).join('/') : ls.join('');
+    return { name: null, rows, own: false, score: true, s, pos, tracks, legend, empty: !tracks.length, variant: variants[0] || '' };
+  }
+
   // A cell that changed (a mutation, an edit) is typed in like the cards' code: for
   // CHANGE_MS the old symbol is erased and the new one typed under a blinking cursor.
   static CHANGE_MS = 1500;
 
-  noteChanges(layerId, rows) {
+  noteChanges(layerId, rows, key = layerId) {
     if (!this.lastRows) { this.lastRows = new Map(); this.changes = new Map(); }
-    const old = this.lastRows.get(layerId);
-    this.lastRows.set(layerId, rows);
-    if (!old || old.length !== rows.length || old[0].length !== rows[0].length) return;
+    const old = this.lastRows.get(key);
+    this.lastRows.set(key, rows);
+    if (this.lastRows.size > 256) this.lastRows.delete(this.lastRows.keys().next().value);
+    if (!old || old.length !== rows.length || old.some((r, y) => r.length !== rows[y].length)) return;
     const now = performance.now();
     const list = (this.changes.get(layerId) || []).filter((c) => now - c.at < GridView.CHANGE_MS);
     rows.forEach((r, y) => r.forEach((raw, x) => { if (old[y][x] !== raw) list.push({ x, y, from: old[y][x], to: raw, at: now }); }));
@@ -132,7 +153,7 @@ export class GridView {
     const T = Theme;
     this.m = m;
     // the status line: BPM · BAR · GRELHAS n/total
-    const own = layers.filter((l) => GridView.gridsOf(l).length).length;
+    const own = layers.filter((l) => GridView.gridsOf(l).length || (l.scored && l.score)).length;
     p.noStroke();
     p.textSize(m.small);
     p.fill(T.dim);
@@ -211,20 +232,22 @@ export class GridView {
     while (t.length > 4 && g.measureText(t).width > b.w - 2 * m.pad - 170) t = t.slice(0, -1); // room for [≈] [S] [M] [L] [↻]
     g.fillText(t, m.pad, 17);
     // the cells stretch to fill the box (they needn't be square)
-    const wcells = Math.max(...v.rows.map((r) => r.length));
+    const wcells = Math.max(1, ...v.rows.map((r) => r.length));
     const cw = (b.w - 2 * m.pad) / wcells;
-    const ch = (b.h - GridView.HEADER - GridView.FOOTER) / v.rows.length;
-    const part = { x: m.pad, y: GridView.HEADER, cw, ch, w: wcells, h: v.rows.length };
-    const fs = Math.max(9, Math.min(16, Math.min(cw, ch) * 0.22));
+    const ch = (b.h - GridView.HEADER - GridView.FOOTER) / Math.max(1, v.rows.length);
+    const cws = v.rows.map((r) => (v.score ? (b.w - 2 * m.pad) / Math.max(1, r.length) : cw));
+    const part = { x: m.pad, y: GridView.HEADER, cw, cws, ch, w: wcells, h: v.rows.length };
+    const fs = Math.max(9, Math.min(16, Math.min(Math.min(cw, ...cws), ch) * (v.score ? 0.42 : 0.22)));
     part.fs = fs;
     g.font = `${fs}px ${Theme.font}`;
     g.strokeStyle = col(T.text, 0.45);
     v.rows.forEach((row, yy) => row.forEach((raw, xx) => {
-      const px = part.x + xx * cw, py = part.y + yy * ch;
-      g.strokeRect(px + 0.5, py + 0.5, cw, ch);
+      const rw = cws[yy];
+      const px = part.x + xx * rw, py = part.y + yy * ch;
+      g.strokeRect(px + 0.5, py + 0.5, rw, ch);
       const s = GridView.symbol(raw);
       g.fillStyle = col(T.bright, s === '.' ? 0.45 : 1);
-      g.fillText(s, px + (cw - g.measureText(s).width) / 2, py + ch / 2 + fs * 0.35);
+      g.fillText(s, px + (rw - g.measureText(s).width) / 2, py + ch / 2 + fs * 0.35);
     }));
     const pic = { key, canvas, d, part };
     this.pictures.set(layer.id, pic);
@@ -245,16 +268,22 @@ export class GridView {
     // the cursor(s)
     let positions = null;
     if (v.own) { const at = GridView.cursorsAt(layer, v.name, beat); positions = at && at.positions; }
+    if (v.score) {
+      const into = beat - v.pos.barStart;
+      if (into >= 0 && into < 4) positions = v.rows.map((r, y) => [Math.min(r.length - 1, Math.floor(into * r.length / 4 + 1e-6)), y]);
+    }
+    const cwAt = (y) => (part.cws && part.cws[y]) || part.cw;
     // the cell playing, inverted: white square, black letter
     p.textSize(part.fs);
     for (const [cx, cy] of positions || []) {
-      const px = b.x + part.x + cx * part.cw, py = b.y + part.y + cy * part.ch;
+      const rw = cwAt(cy);
+      const px = b.x + part.x + cx * rw, py = b.y + part.y + cy * part.ch;
       p.noStroke();
       p.fill(T.bright);
-      p.rect(px + 1, py + 1, part.cw - 1, part.ch - 1);
+      p.rect(px + 1, py + 1, rw - 1, part.ch - 1);
       const s = GridView.symbol((v.rows[cy] || [])[cx] || '.');
       p.fill(T.bg);
-      p.text(s, px + (part.cw - p.textWidth(s)) / 2, py + part.ch / 2 + part.fs * 0.35);
+      p.text(s, px + (rw - p.textWidth(s)) / 2, py + part.ch / 2 + part.fs * 0.35);
     }
     p.noStroke();
     // the frame pulses each time the layer sounds (as the cards' border)
@@ -273,26 +302,27 @@ export class GridView {
     for (const c of (this.changes && this.changes.get(layer.id)) || []) {
       const t = now - c.at;
       if (t > GridView.CHANGE_MS || c.y >= part.h || c.x >= part.w) continue;
-      const px = b.x + part.x + c.x * part.cw, py = b.y + part.y + c.y * part.ch;
+      const rw = cwAt(c.y);
+      const px = b.x + part.x + c.x * rw, py = b.y + part.y + c.y * part.ch;
       const playing = (positions || []).some(([x, y]) => x === c.x && y === c.y);
       if (!playing) {
         p.noStroke();
         p.fill(T.bg);
-        p.rect(px + 1, py + 1, part.cw - 1, part.ch - 1);
+        p.rect(px + 1, py + 1, rw - 1, part.ch - 1);
         // the old symbol going (first third), then the new one typed in
         const from = GridView.symbol(c.from), to = GridView.symbol(c.to);
         const shown = t < 500 ? from.slice(0, Math.max(0, from.length - Math.floor(t / (500 / from.length)))) : to.slice(0, Math.min(to.length, 1 + Math.floor((t - 500) / 150)));
         p.textSize(part.fs);
         p.fill(T.bright);
         const tw = p.textWidth(shown);
-        const tx = px + (part.cw - tw) / 2, ty = py + part.ch / 2 + part.fs * 0.35;
+        const tx = px + (rw - tw) / 2, ty = py + part.ch / 2 + part.fs * 0.35;
         p.text(shown, tx, ty);
         if ((now >> 8) % 2 === 0) { p.fill(T.accent); p.rect(tx + tw + 1, ty - part.fs * 0.8, part.fs * 0.55, part.fs); }
       }
       // a frame fading out, like the card's highlighted line
       p.noFill();
       p.stroke(T.bright[0], T.bright[1], T.bright[2], 255 * (1 - t / GridView.CHANGE_MS));
-      p.rect(px + 1.5, py + 1.5, part.cw - 2, part.ch - 2);
+      p.rect(px + 1.5, py + 1.5, rw - 2, part.ch - 2);
       p.noStroke();
     }
     // the card's buttons, top right: [≈] sound panel, [S] solo, [M] mute, [L] lock, [↻] another pattern
@@ -314,7 +344,8 @@ export class GridView {
     const still = layer.locked || status.freeze;
     p.fill(T.dim);
     p.textSize(m.small - 1);
-    p.text(!v.own ? 'ainda é código: esta grelha é só uma ideia'
+    p.text(v.score ? `${v.pos.bar + 1}/${v.s.bars} · variante ${v.variant}` + (still ? (layer.locked ? ' · bloqueada' : ' · BLOQUEAR') : status.mutate ? ` · muda em ${left}` : '')
+      : !v.own ? 'ainda é código: esta grelha é só uma ideia'
       : still ? (layer.locked ? 'bloqueada: não muda' : 'BLOQUEAR ligado: não muda')
       : `muda daqui a ${left} compasso${left > 1 ? 's' : ''}`, b.x + m.pad, fy + 8);
     const act = layer.frozenFrom ? ['unfreeze', '[↺ original]'] : !v.own && !v.empty ? ['freeze', '[pôr em grelha]'] : null;
@@ -327,14 +358,16 @@ export class GridView {
       this.hits.push({ type: act[0], layerId: layer.id, x: ax - 3, y: fy - 4, w: aw + 6, h: 16 });
       ax -= 12;
     }
-    // the grid's size: click for the next one (2×2 … 8×8)
-    const size = `[${v.own ? `${v.g.w}×${v.g.h}` : this.sizeOf(layer.id).join('×')}]`;
-    const sw = p.textWidth(size);
-    ax -= sw;
-    p.fill(T.bright);
-    p.text(size, ax, fy + 8);
-    this.hits.push({ type: 'size', layerId: layer.id, x: ax - 3, y: fy - 4, w: sw + 6, h: 16 });
-    if (v.own && !still) {
+    // the grid's size: click for the next one (2×2 … 8×8); a grid from code has its own
+    if (!v.score) {
+      const size = `[${v.own ? `${v.g.w}×${v.g.h}` : this.sizeOf(layer.id).join('×')}]`;
+      const sw = p.textWidth(size);
+      ax -= sw;
+      p.fill(T.bright);
+      p.text(size, ax, fy + 8);
+      this.hits.push({ type: 'size', layerId: layer.id, x: ax - 3, y: fy - 4, w: sw + 6, h: 16 });
+    }
+    if ((v.own || (v.score && status.mutate)) && !still) {
       const bwid = b.w - 2 * m.pad;
       p.fill(T.faint);
       p.rect(b.x + m.pad, fy + 14, bwid, 4);

@@ -12,7 +12,7 @@ import { Genres } from '../music/Genres.js';
 //             max layers, tape wow, and its modes and bars per chord as chips to tick
 // EXPORT / IMPORT write and read the PARAMS as .json; RESET puts them all back.
 export class ParamsBar {
-  static GROUPS = { variation: 'variação', feel: 'sensação', harmony: 'harmonia', transitions: 'transições', output: 'saída' };
+  static GROUPS = { variation: 'variação', feel: 'sensação', harmony: 'harmonia', transitions: 'transições', grid: 'grelha', output: 'saída' };
 
   // opts: { playing: () => genre name, onExport, onImport(file) }
   constructor(p, settings, parent, opts) {
