@@ -1535,6 +1535,15 @@
     assert(changed > 150 && !B.untouched(b), 'changes: ' + changed);
     const piece = B.compose(b, s, r, 40);
     assert(piece.desc && b.seq.length >= 4 && b.start === 160, 'música nova: ' + piece.desc);
+    // a note an octave away: a drum made with an instrument on the same cell keeps its pitch
+    const r2 = [
+      { beat: 0, loop: 'k', meta: { key: 'kick' }, call: { t: 'synth', preset: 'kick_synth', notes: [36], opts: {} } },
+      { beat: 0, loop: 'b', meta: { key: 'sub' }, call: { t: 'synth', preset: 'sub', notes: [50], opts: {} } },
+    ];
+    const s2 = RA.Score.build(r2, [], { start: 0, bars: 1, kindOf: (x) => (x.call.preset === 'kick_synth' ? 'drum' : 'note') });
+    const b2 = B.make(s2);
+    b2.seq[0] = Object.assign({}, b2.seq[0], { oct: { 0: 12 } });
+    equal(B.events(b2, s2, 0).out.map(([, h]) => h.call.notes[0]).sort(), [36, 62], 'the kick stays at 36, the note goes up');
   });
 
   runner.test('Board in the player: a grown board stays on new chords; new code gets a fresh one', () => {
