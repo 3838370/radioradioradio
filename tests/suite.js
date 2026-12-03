@@ -1374,6 +1374,20 @@
     equal(strip(c), strip(code));
   });
 
+  runner.test('Bundles: patterns/ and instrumentos/ bundle.json hold exactly the indexed files', async () => {
+    for (const base of ['patterns/', 'instrumentos/']) {
+      const index = await (await fetch(base + 'index.txt', { cache: 'no-store' })).text();
+      const files = index.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+      const bundle = await (await fetch(base + 'bundle.json', { cache: 'no-store' })).json();
+      equal(bundle.map((x) => x.file).join('\n'), files.join('\n'), base + ' files (run: python serve.py --bundle)');
+      // a few files, read on their own, have the same text as in the bundle
+      for (const k of [0, Math.floor(files.length / 2), files.length - 1]) {
+        const text = (await (await fetch(base + files[k], { cache: 'no-store' })).text()).replace(/\r\n/g, '\n');
+        equal(bundle[k].text, text, base + files[k] + ' differs from the bundle (run: python serve.py --bundle)');
+      }
+    }
+  });
+
   // the pattern bank (patterns/*.rad) and the sounds (instrumentos/**/*.inst) load first
   Promise.all([RA.PatternLoader.load(), RA.InstrumentLoader.load()]).then(([list, sounds]) => {
     RA.PATTERNS = list;

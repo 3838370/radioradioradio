@@ -1,8 +1,9 @@
 import { PatternBank } from './PatternBank.js';
+import { loadTexts } from '../../lib/util/bundle.js';
 
 // PatternLoader: the pattern bank lives in patterns/<genre>/<id>.rad, one file per pattern,
-// listed in patterns/index.txt (made by Scripts/indexar_padroes.py; static hosts can't list
-// folders). A .rad file is the layer's code as it shows on its card, under a short header:
+// listed in patterns/index.txt (static hosts can't list folders) and gathered in
+// patterns/bundle.json (one request; serve.py writes both from the files). A .rad file is the layer's code as it shows on its card, under a short header:
 //   // role: lead
 //   // genres: saw 1, space 0.6
 //   // energy: 0-1
@@ -40,25 +41,18 @@ export class PatternLoader {
     return head.join('\n') + '\n' + p.code.trim() + '\n';
   }
 
-  // Loads every pattern in the index (several at a time). onProgress(loaded, total).
-  // Returns the list. A file that fails is skipped and reported.
+  // Loads every pattern (the bundle, or the index's files one by one). onProgress(loaded,
+  // total). Returns the list. A file that fails is skipped and reported.
   static async load({ base = 'patterns/', onProgress = null, logger = null } = {}) {
-    const index = await (await fetch(base + 'index.txt')).text();
-    const files = index.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-    const out = new Array(files.length).fill(null);
-    let done = 0, next = 0;
-    const worker = async () => {
-      while (next < files.length) {
-        const k = next++;
-        try {
-          out[k] = PatternLoader.parse(await (await fetch(base + files[k])).text(), files[k]);
-        } catch (e) {
-          if (logger) logger.add(`padrão ${files[k]}: ${e.message}`, 'err'); else console.warn(files[k], e);
-        }
-        if (onProgress) onProgress(++done, files.length);
+    const out = [];
+    for (const { file, text } of await loadTexts(base, { onProgress })) {
+      try {
+        if (text == null) throw new Error('não carregou');
+        out.push(PatternLoader.parse(text, file));
+      } catch (e) {
+        if (logger) logger.add(`padrão ${file}: ${e.message}`, 'err'); else console.warn(file, e);
       }
-    };
-    await Promise.all(Array.from({ length: 12 }, worker));
-    return out.filter(Boolean);
+    }
+    return out;
   }
 };

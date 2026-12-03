@@ -1,5 +1,9 @@
 # Serves this folder (the radio) on http://localhost:8765 with browser caching turned off,
 # so every reload picks up the latest files.  Usage: python serve.py [port]
+# On start (and after each save) it writes patterns/bundle.json and instrumentos/bundle.json:
+# every .rad / .inst in one file, so the site loads them in one request each. Run
+#   python serve.py --bundle
+# to only write them (do it before sending the site, after editing .rad or .inst by hand).
 # It also lets the INSTRUMENTOS panel save sounds to their source files:
 #   GET    /__gravar                               -> "ok" (the page knows it can save)
 #   PUT    /instrumentos/<papel>/<grupo>/<nome>.inst  writes the file (body = its text)
@@ -7,6 +11,7 @@
 # and rewrites instrumentos/index.txt after each. Only .inst files under instrumentos/,
 # only from this computer (127.0.0.1).
 import functools
+import json
 import http.server
 import os
 import re
@@ -14,6 +19,26 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SOUND = re.compile(r'^/instrumentos/([a-z0-9_]+)/([a-z0-9_]+)/([a-z0-9_]+)\.inst$')
+
+
+def write_bundle(folder, ext):
+    """<folder>/bundle.json: [{file, text}] for every <ext> file listed in <folder>/index.txt."""
+    base = os.path.join(ROOT, folder)
+    with open(os.path.join(base, 'index.txt'), encoding='utf-8') as f:
+        files = [l.strip() for l in f if l.strip() and not l.startswith('#')]
+    out = []
+    for rel in files:
+        p = os.path.join(base, *rel.split('/'))
+        if rel.endswith(ext) and os.path.exists(p):
+            with open(p, encoding='utf-8') as f:
+                out.append({'file': rel, 'text': f.read().replace('\r\n', '\n')})
+    with open(os.path.join(base, 'bundle.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+    return len(out)
+
+
+def write_bundles():
+    return write_bundle('patterns', '.rad'), write_bundle('instrumentos', '.inst')
 
 
 def write_index():
@@ -26,6 +51,7 @@ def write_index():
     with open(os.path.join(base, 'index.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# um ficheiro .inst por som; reescrito pelo serve.py ao gravar\n')
         f.write('\n'.join(sorted(files)) + '\n')
+    write_bundle('instrumentos', '.inst')
 
 
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
@@ -87,6 +113,10 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
+    n_pat, n_inst = write_bundles()
+    if '--bundle' in sys.argv:
+        print(f'bundles: {n_pat} padrões, {n_inst} sons')
+        sys.exit(0)
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     handler = functools.partial(NoCacheHandler, directory=ROOT)
     print(f'Radio AI on http://localhost:{port}  (Ctrl+C to stop)')

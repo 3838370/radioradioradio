@@ -154,6 +154,9 @@ export class App {
 
   setup(p) {
     this.p = p;
+    // light mode (phones, small computers): half the frames and fewer voices, same look
+    this.lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+    if (this.lite) p.frameRate(30);
     // the audio starts in the ▶ click (browsers allow it only then); samples decode on it
     this.samples = new SampleLibrary((url, ok, err) => loadBuffer(this.audioContext(), url).then((buffer) => ok({ buffer }), err), this.logger);
     // a sample with a sound rebuilt in code plays as code: its file is never loaded
@@ -276,6 +279,7 @@ export class App {
     this.loudness = await Loudness.create(ac);
     this.applyLoudness();
     this.audio = new AudioEngine(ac, this.samples, this.instruments, this.out, this.loudness);
+    if (this.lite) this.audio.maxVoices = 40;
     this.fx = new FxRack(this.audio, this.clock, this.settings);
     this.fx.setXY(this.xy.values());
     this.fxBar.attach(this.fx);
@@ -304,7 +308,8 @@ export class App {
 
     this.composer.preloadFor(this.drift.weights());
     const t0 = performance.now();
-    while (this.samples.pendingCount > 0 && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 100));
+    // (at most 4 s: a sample that comes later plays from its first hit after it arrives)
+    while (this.samples.pendingCount > 0 && performance.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 100));
 
     this.scheduler.addHook((from, to) => this.coder.pump(from, to));
     this.scheduler.start();

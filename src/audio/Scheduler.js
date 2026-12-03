@@ -1,6 +1,9 @@
-// Scheduler: a lookahead event queue in beats. A 25 ms timer advances the clock in small
-// steps up to ~120 ms ahead of the audio clock and fires everything due in each step,
-// so sounds are scheduled sample-accurately no matter how the page is rendering.
+import { Ticker } from '../../lib/time/ticker.js';
+
+// Scheduler: a lookahead event queue in beats. A 25 ms timer (in a Worker: lib/time/ticker.js,
+// so drawing or a background tab can't slow it) advances the clock in small steps up to
+// ~120 ms ahead of the audio clock (1.5 s with the tab hidden) and fires everything due in
+// each step, so sounds are scheduled sample-accurately no matter how the page is rendering.
 export class Scheduler {
   constructor(ac, clock, logger) {
     this.ac = ac;
@@ -16,10 +19,11 @@ export class Scheduler {
   start() {
     this.clock.time = this.ac.currentTime + 0.15;
     this.clock.beat = 0;
-    this.timer = setInterval(() => this.tick(), 25);
+    this.timer = new Ticker(() => this.tick(), 25);
+    this.timer.start();
   }
 
-  stop() { clearInterval(this.timer); }
+  stop() { if (this.timer) this.timer.stop(); }
 
   addHook(fn) { this.hooks.push(fn); }
 

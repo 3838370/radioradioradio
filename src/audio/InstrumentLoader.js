@@ -1,6 +1,8 @@
+import { loadTexts } from '../../lib/util/bundle.js';
+
 // InstrumentLoader: every sound lives in its own file, instrumentos/<papel>/<grupo>/<nome>.inst,
-// listed in instrumentos/index.txt (static hosts can't list folders; the local server and
-// Scripts/criar_instrumentos.py keep it up to date). The folder is the instrument (bateria,
+// listed in instrumentos/index.txt (static hosts can't list folders) and gathered in
+// instrumentos/bundle.json (one request); the local server (serve.py) keeps both up to date. The folder is the instrument (bateria,
 // baixo...), the subfolder the group (bombos, subs...), the file the sound. A file:
 //   // nome: bombo 808bd · 5
 //   // família: bombos
@@ -49,25 +51,18 @@ export class InstrumentLoader {
     return head.join('\n') + (head.length ? '\n' : '') + JSON.stringify(recipe, null, 2) + '\n';
   }
 
-  // Loads every sound in the index (several at a time). onProgress(loaded, total).
+  // Loads every sound (the bundle, or the index's files one by one). onProgress(loaded, total).
   static async load({ base = 'instrumentos/', onProgress = null, logger = null } = {}) {
-    const index = await (await fetch(base + 'index.txt', { cache: 'no-store' })).text();
-    const files = index.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-    const out = new Array(files.length).fill(null);
-    let done = 0, next = 0;
-    const worker = async () => {
-      while (next < files.length) {
-        const k = next++;
-        try {
-          out[k] = InstrumentLoader.parse(await (await fetch(base + files[k], { cache: 'no-store' })).text(), files[k]);
-        } catch (e) {
-          if (logger) logger.add(`som ${files[k]}: ${e.message}`, 'err'); else console.warn(files[k], e);
-        }
-        if (onProgress) onProgress(++done, files.length);
+    const out = [];
+    for (const { file, text } of await loadTexts(base, { onProgress, fresh: true })) {
+      try {
+        if (text == null) throw new Error('não carregou');
+        out.push(InstrumentLoader.parse(text, file));
+      } catch (e) {
+        if (logger) logger.add(`som ${file}: ${e.message}`, 'err'); else console.warn(file, e);
       }
-    };
-    await Promise.all(Array.from({ length: 12 }, worker));
-    return out.filter(Boolean);
+    }
+    return out;
   }
 
   // Asks the local server (Scripts/serve.py) to write or delete a sound's file. Online
