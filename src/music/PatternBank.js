@@ -34,7 +34,8 @@ export class PatternBank {
 
   userPatterns() { return this.patterns.filter((p) => p.user); }
 
-  byRole(role) { return this.patterns.filter((p) => p.role === role); }
+  // (patterns marked "// fora: ..." are out of the radio: never chosen; "idm sim, edm não")
+  byRole(role) { return this.patterns.filter((p) => p.role === role && !p.off); }
 
   // 0..1: how well a pattern matches the genre weights.
   fit(pattern, weights) {

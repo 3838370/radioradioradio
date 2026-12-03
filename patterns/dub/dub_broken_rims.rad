@@ -1,0 +1,17 @@
+// role: drums
+// genres: dub 1, space 0.4
+// energy: 0.25-0.9
+// influências: Basic Channel (o eco), Boards of Canada (o pó), Autechre (o bombo que tropeça)
+params({ kit: 'dr55' })
+fx({ lpf: 5200, delay: 0.22, rev: 0.18, wobble: 0.1 })
+loop('kit', (i) => {
+  const b = beat('b', { style: vary('style', ['halftime_dread', 'broken'], 16), density: walk('d', 0.3, 0.6, 0.08) })
+  for (let k = 0; k < b.length; k++) {
+    const st = b[k]
+    if (st.k) s(P.kit, { n: 0, amp: 0.8 * st.v })
+    if (st.s) s('rs', { n: 0, amp: 0.28 * st.v, pan: -0.2 })
+    if (st.h) s(P.kit, { n: 2, amp: 0.08 * st.v, pan: 0.25, rate: 0.9 })
+    if (st.p) s(P.kit, { n: 3, amp: 0.1 * st.v, pan: rrand(-0.4, 0.4) })
+    sleep(0.25)
+  }
+})

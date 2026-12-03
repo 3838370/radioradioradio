@@ -2,24 +2,27 @@ import { PatternBank } from '../music/PatternBank.js';
 import { GridGen } from '../music/GridGen.js';
 import { Rng } from '../core/Rng.js';
 import { Theme } from './Theme.js';
-import * as Score from '../../lib/grid/score.js';
+import * as Board from '../../lib/grid/board.js';
 
 // GridView: the GRELHA view. Every layer is a box with a small grid, like a little 2D
-// program (a Befunge-ish circuit): one symbol per cell, the cursor is the lit cell.
+// program (a Befunge-ish circuit): what each cell plays, the cursor is the lit cell.
 //
-//   [1] BATERIA (K + S/H)                          ON
-//   ┌───┬───┬───┬───┐
-//   │ > │ K │ S │ H │     K S H P  drums (kick, snare/clap, hat, other)   A C  notes, chords
-//   │ K │ ? │ . │ S │     > < ^ v  turn   ?  any way   .  rest
-//   ...
-//   MUTA: A CADA 8 C   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ (the time to the next change)
+//   [2] TECLAS (C)                     [≈] [S] [M] [L] [↻]
+//   ┌─────┬─────┬─────┬─────┐
+//   │ D4  │  .  │ F4  │  .  │     D4 F#3  a note    Dm7  a chord    K S H  drums (upper
+//   │  .  │ A4  │  .  │ C5  │     case: accented)   .  rest
+//   │ D4  │  .  │  ?  │ >Dm │     > < ^ v  turn   ?  any way   #  jump the next cell
+//   │ G3  │  .  │  .  │  <  │     (a sign on a cell with a note: small, in its corner)
+//   └─────┴─────┴─────┴─────┘
+//   B' · 3/8 · muda daqui a 3 compassos                [4×4]
 //
-// A layer written with grid() shows its own grid (click a cell to edit it). Any other layer
-// plays from the grid its code was turned into (lib/grid/score.js): one row per sound, the
-// cells of the bar being heard (its variant), the column playing lit; [pôr em grelha]
-// writes that bar as a grid() to edit by hand. (With "a grelha toca" off, a layer in code
-// shows a 4×4 idea of a grid made from its sounds, as before.) Each box is drawn once into
-// a picture and redrawn only when its cells change; each frame draws only the cursor.
+// A layer playing its grid (lib/grid/board.js) shows its board: the bar being heard, 4×4
+// sixteenths (3×4 in triplets), every sound of the layer; the cursor reads it like text and
+// the signs turn it. Click a cell: its sign goes round (none > v < ^ ? #). The footer: the
+// page and where it is in the sequence. A layer written with grid() shows its own grid
+// (click a cell to edit it). (With "a grelha toca" off, a layer in code shows a 4×4 idea of
+// a grid made from its sounds, and [pôr em grelha].) Each box is drawn once into a picture
+// and redrawn only when its cells change; each frame draws only the cursor.
 export class GridView {
   static RULER = ['.', '>', '<', '^', 'v', '?', '#', '=', '~', '*', '%'];
   static HEADER = 26;
@@ -64,7 +67,7 @@ export class GridView {
       this.noteChanges(layer.id, rows);
       return { name: own.name, rows, g: own.g, own: true, legend: GridView.legendOf(own.g) };
     }
-    if (layer.scored && layer.score) return this.scoreView(layer, beat);
+    if (layer.scored && layer.score && layer.board) return this.boardView(layer, beat);
     // any other layer: the program it would get with its own sounds (a preview; [pôr em
     // grelha] installs exactly this), made again only when its sounds change
     const bar = Math.floor(beat / 4);
@@ -99,20 +102,40 @@ export class GridView {
     return view;
   }
 
-  // The grid a layer plays (its code, laid out): the bar being heard, at most 8 sounds.
-  static MAX_TRACKS = 8;
-
-  scoreView(layer, beat) {
-    const s = layer.score;
-    const pos = Score.position(s, Math.max(s.start, beat));
-    const tracks = s.tracks.slice(0, GridView.MAX_TRACKS);
-    const rows = tracks.map((t) => Score.cellsAt(t, pos.bar).map((c) => (c.length ? (c.find((h) => h.sym) || c[0]).sym || 'x' : '.')));
-    const variants = tracks.map((t) => t.form[pos.bar % t.form.length]);
-    // (a cell is typed in when the same variant changes: a mutation, not the next variant)
-    this.noteChanges(layer.id, rows, layer.id + '|' + variants.join(''));
-    const ls = tracks.map((t) => t.label.toUpperCase());
+  // The board a layer plays: the bar being heard (the one its cursor walks now), each cell
+  // 'sign|text'. The rows are made again only when the bar or the board changes.
+  boardView(layer, beat) {
+    const b = layer.board, s = layer.score;
+    // the bar the cursor walks now (as queued), or where the sequence is
+    const tr = [...b.trace].reverse().find((t) => beat + 1e-6 >= t.start && beat < t.start + 4) || null;
+    const barStart = tr ? tr.start : Math.floor(beat / 4) * 4;
+    const { idx, entry } = Board.at(b, barStart);
+    const key = `${barStart}|${b.evolved}|${b.seq.length}|${s.seed}`;
+    const d = this.derived.get(layer.id);
+    let rows = d && d.boardKey === key ? d.rows : null;
+    if (!rows) {
+      rows = Board.rows(b, s, barStart);
+      this.derived.set(layer.id, { boardKey: key, rows });
+    }
+    // (a cell is typed in when the same page changes: a sign, a mutation; not the next page)
+    this.noteChanges(layer.id, rows, layer.id + '|' + idx + '|' + entry.label);
+    const ls = s.tracks.filter((t) => t.kind !== 'ctl').map((t) => t.label.toUpperCase());
     const legend = ls.length > 1 ? ls[0] + ' + ' + ls.slice(1).join('/') : ls.join('');
-    return { name: null, rows, own: false, score: true, s, pos, tracks, legend, empty: !tracks.length, variant: variants[0] || '' };
+    return { name: null, rows, own: false, board: true, b, tr, legend, empty: !ls.length, label: entry.label, idx, L: b.seq.length };
+  }
+
+  // A board cell's text: [sign, what it plays] ('' / '.' when none).
+  static boardCell(raw) {
+    const k = raw.indexOf('|');
+    return k < 0 ? ['', raw] : [raw.slice(0, k), raw.slice(k + 1)];
+  }
+
+  // What a board cell shows big (the note, or the sign alone on a rest) and small, in the
+  // corner (the sign on a note).
+  static boardShow(raw) {
+    const [op, t] = GridView.boardCell(raw);
+    if (t === '.' && op) return { big: op, small: '' };
+    return { big: t, small: op };
   }
 
   // A cell that changed (a mutation, an edit) is typed in like the cards' code: for
@@ -235,19 +258,26 @@ export class GridView {
     const wcells = Math.max(1, ...v.rows.map((r) => r.length));
     const cw = (b.w - 2 * m.pad) / wcells;
     const ch = (b.h - GridView.HEADER - GridView.FOOTER) / Math.max(1, v.rows.length);
-    const cws = v.rows.map((r) => (v.score ? (b.w - 2 * m.pad) / Math.max(1, r.length) : cw));
+    const cws = v.rows.map(() => cw);
     const part = { x: m.pad, y: GridView.HEADER, cw, cws, ch, w: wcells, h: v.rows.length };
-    const fs = Math.max(9, Math.min(16, Math.min(Math.min(cw, ...cws), ch) * (v.score ? 0.42 : 0.22)));
+    // (a board's cells hold a note name or a chord, up to 4 characters)
+    const fs = Math.max(9, Math.min(v.board ? 22 : 16, Math.min(cw * (v.board ? 0.3 : 0.22), ch * (v.board ? 0.42 : 0.22))));
     part.fs = fs;
-    g.font = `${fs}px ${Theme.font}`;
+    part.fsSmall = Math.max(8, Math.round(fs * 0.62));
     g.strokeStyle = col(T.text, 0.45);
     v.rows.forEach((row, yy) => row.forEach((raw, xx) => {
       const rw = cws[yy];
       const px = part.x + xx * rw, py = part.y + yy * ch;
       g.strokeRect(px + 0.5, py + 0.5, rw, ch);
-      const s = GridView.symbol(raw);
-      g.fillStyle = col(T.bright, s === '.' ? 0.45 : 1);
-      g.fillText(s, px + (rw - g.measureText(s).width) / 2, py + ch / 2 + fs * 0.35);
+      const sh = v.board ? GridView.boardShow(raw) : { big: GridView.symbol(raw), small: '' };
+      g.font = `${fs}px ${Theme.font}`;
+      g.fillStyle = col(T.bright, sh.big === '.' ? 0.45 : 1);
+      g.fillText(sh.big, px + (rw - g.measureText(sh.big).width) / 2, py + ch / 2 + fs * 0.35);
+      if (sh.small) {
+        g.font = `${part.fsSmall}px ${Theme.font}`;
+        g.fillStyle = col(T.bright, 0.85);
+        g.fillText(sh.small, px + 4, py + part.fsSmall + 2);
+      }
     }));
     const pic = { key, canvas, d, part };
     this.pictures.set(layer.id, pic);
@@ -268,22 +298,26 @@ export class GridView {
     // the cursor(s)
     let positions = null;
     if (v.own) { const at = GridView.cursorsAt(layer, v.name, beat); positions = at && at.positions; }
-    if (v.score) {
-      const into = beat - v.pos.barStart;
-      if (into >= 0 && into < 4) positions = v.rows.map((r, y) => [Math.min(r.length - 1, Math.floor(into * r.length / 4 + 1e-6)), y]);
+    if (v.board && v.tr) {
+      // the cell the cursor reads now, from the path it was queued with
+      const j = Math.floor((beat - v.tr.start) * v.b.n / 4 + 1e-6);
+      const c = j >= 0 && j < v.tr.path.length ? v.tr.path[j] : null;
+      if (c != null) positions = [[c % v.b.w, Math.floor(c / v.b.w)]];
     }
     const cwAt = (y) => (part.cws && part.cws[y]) || part.cw;
+    const show = (raw) => (v.board ? GridView.boardShow(raw) : { big: GridView.symbol(raw), small: '' });
     // the cell playing, inverted: white square, black letter
-    p.textSize(part.fs);
     for (const [cx, cy] of positions || []) {
       const rw = cwAt(cy);
       const px = b.x + part.x + cx * rw, py = b.y + part.y + cy * part.ch;
       p.noStroke();
       p.fill(T.bright);
       p.rect(px + 1, py + 1, rw - 1, part.ch - 1);
-      const s = GridView.symbol((v.rows[cy] || [])[cx] || '.');
+      const sh = show((v.rows[cy] || [])[cx] || '.');
       p.fill(T.bg);
-      p.text(s, px + (rw - p.textWidth(s)) / 2, py + part.ch / 2 + part.fs * 0.35);
+      p.textSize(part.fs);
+      p.text(sh.big, px + (rw - p.textWidth(sh.big)) / 2, py + part.ch / 2 + part.fs * 0.35);
+      if (sh.small) { p.textSize(part.fsSmall); p.text(sh.small, px + 4, py + part.fsSmall + 2); }
     }
     p.noStroke();
     // the frame pulses each time the layer sounds (as the cards' border)
@@ -310,7 +344,7 @@ export class GridView {
         p.fill(T.bg);
         p.rect(px + 1, py + 1, rw - 1, part.ch - 1);
         // the old symbol going (first third), then the new one typed in
-        const from = GridView.symbol(c.from), to = GridView.symbol(c.to);
+        const from = show(c.from).big, to = show(c.to).big;
         const shown = t < 500 ? from.slice(0, Math.max(0, from.length - Math.floor(t / (500 / from.length)))) : to.slice(0, Math.min(to.length, 1 + Math.floor((t - 500) / 150)));
         p.textSize(part.fs);
         p.fill(T.bright);
@@ -344,11 +378,12 @@ export class GridView {
     const still = layer.locked || status.freeze;
     p.fill(T.dim);
     p.textSize(m.small - 1);
-    p.text(v.score ? `${v.pos.bar + 1}/${v.s.bars} · variante ${v.variant}` + (still ? (layer.locked ? ' · bloqueada' : ' · BLOQUEAR') : status.mutate ? ` · muda em ${left}` : '')
+    const changes = `muda daqui a ${left} compasso${left > 1 ? 's' : ''}`;
+    p.text(v.board ? `${v.label} · ${v.idx + 1}/${v.L}` + (still ? (layer.locked ? ' · bloqueada' : ' · BLOQUEAR') : status.mutate ? ` · ${changes}` : '')
       : !v.own ? 'ainda é código: esta grelha é só uma ideia'
       : still ? (layer.locked ? 'bloqueada: não muda' : 'BLOQUEAR ligado: não muda')
-      : `muda daqui a ${left} compasso${left > 1 ? 's' : ''}`, b.x + m.pad, fy + 8);
-    const act = layer.frozenFrom ? ['unfreeze', '[↺ original]'] : !v.own && !v.empty ? ['freeze', '[pôr em grelha]'] : null;
+      : changes, b.x + m.pad, fy + 8);
+    const act = !v.own && !v.empty && !v.board ? ['freeze', '[pôr em grelha]'] : null;
     let ax = b.x + b.w - m.pad;
     if (act) {
       const aw = p.textWidth(act[1]);
@@ -358,8 +393,14 @@ export class GridView {
       this.hits.push({ type: act[0], layerId: layer.id, x: ax - 3, y: fy - 4, w: aw + 6, h: 16 });
       ax -= 12;
     }
-    // the grid's size: click for the next one (2×2 … 8×8); a grid from code has its own
-    if (!v.score) {
+    // the grid's size: click for the next one (2×2 … 8×8); a grid from code has its own, and
+    // a board its bar's (4×4 sixteenths, 3×4 triplets)
+    if (v.board) {
+      const size = `[${v.b.w}×${v.b.h}]`;
+      ax -= p.textWidth(size);
+      p.fill(T.dim);
+      p.text(size, ax, fy + 8);
+    } else {
       const size = `[${v.own ? `${v.g.w}×${v.g.h}` : this.sizeOf(layer.id).join('×')}]`;
       const sw = p.textWidth(size);
       ax -= sw;
@@ -367,7 +408,7 @@ export class GridView {
       p.text(size, ax, fy + 8);
       this.hits.push({ type: 'size', layerId: layer.id, x: ax - 3, y: fy - 4, w: sw + 6, h: 16 });
     }
-    if ((v.own || (v.score && status.mutate)) && !still) {
+    if ((v.own || (v.board && status.mutate)) && !still) {
       const bwid = b.w - 2 * m.pad;
       p.fill(T.faint);
       p.rect(b.x + m.pad, fy + 14, bwid, 4);
@@ -430,9 +471,11 @@ export class GridView {
     if (!this.contains(mx, my)) return null;
     for (const b of this.boxes) {
       if (mx < b.x || mx > b.x + b.w || my < b.y || my > b.y + b.h) continue;
-      if (!b.v.own) return { layer: b.layer, name: null };
       const part = b.part;
       const cx = Math.floor((mx - b.x - part.x) / part.cw), cy = Math.floor((my - b.y - part.y) / part.ch);
+      // a board's cell: { layer, board: its number }
+      if (b.v.board) return cx >= 0 && cy >= 0 && cx < b.v.b.w && cy < b.v.b.h ? { layer: b.layer, name: null, board: cy * b.v.b.w + cx } : { layer: b.layer, name: null };
+      if (!b.v.own) return { layer: b.layer, name: null };
       if (cx >= 0 && cy >= 0 && cx < b.v.g.w && cy < b.v.g.h) return { layer: b.layer, name: b.v.name, g: b.v.g, x: cx, y: cy, cell: b.v.g.rows[cy][cx] };
       return { layer: b.layer, name: null };
     }

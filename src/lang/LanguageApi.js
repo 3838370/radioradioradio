@@ -617,7 +617,7 @@ export class LanguageApi {
 
       // An evolving drum beat: 16 steps [{ k, s, h, p, v }] for this bar.
       // styles: four, break, halftime, dnb, broken, ae
-      beat(name, { style = 'four', density = 0.5 } = {}) {
+      beat(name, { style = 'broken', density = 0.5 } = {}) {
         const store = self.vars();
         const key = 'beat:' + name;
         let b = store.get(key);

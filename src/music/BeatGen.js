@@ -192,7 +192,7 @@ export class BeatGen {
     return out;
   }
 
-  constructor(rng, style = 'four', density = 0.5) {
+  constructor(rng, style = 'broken', density = 0.5) {
     this.rng = rng;
     this.style = style;
     this.density = density;

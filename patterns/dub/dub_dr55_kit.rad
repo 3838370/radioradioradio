@@ -4,7 +4,7 @@
 params({ kit: 'dr55' })
 fx({ lpf: 7000, delay: 0.12, rev: 0.1 })
 loop('kit', (i) => {
-  const b = beat('b', { style: vary('style', ['dubtechno', 'four'], 32), density: 0.5 })
+  const b = beat('b', { style: vary('style', ['halftime_dread', 'downtempo'], 32), density: 0.5 })
   for (let k = 0; k < b.length; k++) {
     const st = b[k]
     if (st.k) s(P.kit, { n: 0, amp: 0.85 * st.v })

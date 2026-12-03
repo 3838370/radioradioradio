@@ -94,6 +94,8 @@ export class Input {
     const b = gv.hit(mx, my);
     if (b) return this.gridButton(b);
     const c = gv.cellAt(mx, my);
+    // a cell of a board (a layer playing its grid): its sign goes round
+    if (c && c.board != null) return this.app.cycleBoardSign(c.layer.id, c.board);
     if (c && c.cell) {
       if (!this.app.commitGridCell()) return; // its text has an error: stay on it
       gv.select(c.layer.id, c.name, c.x, c.y);
@@ -113,7 +115,6 @@ export class Input {
     if (b.type === 'sound') return this.app.openLayerPanel(b.layerId);
     if (b.type === 'regen') return this.app.composer.regenerate(b.layerId);
     if (b.type === 'freeze') return this.app.freezeLayer(b.layerId);
-    if (b.type === 'unfreeze') return this.app.unfreezeLayer(b.layerId);
     if (b.type !== 'ruler' || !gv.sel) return;
     if (b.key === 'OK') return this.app.commitGridCell();
     if (b.key === '×') { gv.sel = null; return; }

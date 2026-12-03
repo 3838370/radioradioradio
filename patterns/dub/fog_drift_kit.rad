@@ -1,0 +1,17 @@
+// role: drums
+// genres: dub 0.8, space 0.8
+// energy: 0-0.6
+// influências: Gas sem o bombo (a névoa), Autechre Amber (o pulso que flutua), Biosphere (o espaço)
+params({ kick: '808bd' })
+fx({ lpf: 2400, rev: 0.4, delay: 0.3, wobble: 0.15 })
+loop('kit', (i) => {
+  const b = beat('b', { style: vary('style', ['drift_free', 'pulse_sparse'], 16), density: walk('d', 0.2, 0.5, 0.1) })
+  for (let k = 0; k < b.length; k++) {
+    const st = b[k]
+    if (st.k) s(P.kick, { n: 2, amp: 0.7 * st.v })
+    if (st.s) s('808', { n: 3, amp: 0.12 * st.v, pan: 0.3 })
+    if (st.h) s('glasstap', { n: 1, amp: 0.05 * st.v, pan: rrand(-0.5, 0.5), rate: 1.5 })
+    if (st.p) s('808mt', { n: 0, amp: 0.08 * st.v, pan: -0.3 })
+    sleep(0.25)
+  }
+})

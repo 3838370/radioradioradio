@@ -22,10 +22,12 @@ export class Layer {
     // the grid it plays (LiveCoder: the code run ahead, laid out by lib/grid/score.js)
     this.scored = null;           // plays from a grid (true), from its code (false), not yet (null)
     this.score = null;            // the grid
+    this.board = null;            // the board the grid plays on (lib/grid/board.js): cursor, signs, sequence
+    this.boardReset = false;      // new code: the next grid gets a fresh board
     this.scoreDirty = null;       // { restart }: make the grid again at its next bar
     this.play = null;             // { next }: the next bar to queue (beats)
     this.phase = null;            // loop name -> its last turn queued { start, len, i }
-    this.morph = null;            // { score, start, end, bars }: turning from another grid
+    this.morph = null;            // { score, board, start, end, bars }: turning from another grid
   }
 
   noteIteration(name, start, len) {

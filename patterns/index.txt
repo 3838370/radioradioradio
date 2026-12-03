@@ -121,6 +121,9 @@ dub/dub_chord_echo.rad
 dub/dub_chord_stab.rad
 dub/dub_chord_wash.rad
 dub/dub_dr55_kit.rad
+dub/dub_broken_rims.rad
+dub/fog_drift_kit.rad
+dub/fog_dusty_halftime.rad
 dub/dub_dx_bass.rad
 dub/dub_hum.rad
 dub/dub_kick.rad

@@ -62,7 +62,7 @@ export class Composer {
 
   preloadFor(weights) {
     for (const p of this.bank.patterns) {
-      if (this.bank.fit(p, weights) < 0.3) continue;
+      if (p.off || this.bank.fit(p, weights) < 0.3) continue;
       const r = this.coder.probe(p.code, 4);
       if (r.ok) this.samples.preload(r.samples);
     }

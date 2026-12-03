@@ -2,17 +2,21 @@ import { CodeTools } from './CodeTools.js';
 import { Iteration } from './Iteration.js';
 import { Loop } from './Loop.js';
 import * as Score from '../../lib/grid/score.js';
+import * as Board from '../../lib/grid/board.js';
 
 // LiveCoder: compiles layer code, runs it, hot-swaps and rolls back broken code. The code is
 // plain JS evaluated inside `with (env)`, where env is the LanguageApi.
 //
 // The grid is the maestro (PLANO-v5 §2). A layer's code doesn't make sound as it runs: it is
 // run ahead of time once (capture), writing calls, and those calls are laid out as the
-// layer's grid (lib/grid/score.js: tracks, steps, variants, form). Then only the grid plays,
-// a bar at a time (playBar), and nothing runs the code until it changes: an edit, new params
-// from the composer, a new chord progression. The grid's own variables and mutations keep it
-// moving meanwhile. Layers made only of grid() (the Befunge-like grids, maestro and effects
-// grids) are grids already and play as they are, a turn at a time (iterate).
+// layer's grid (lib/grid/score.js: tracks, steps, variants, form). That grid goes on a board
+// (lib/grid/board.js: 4×4 cells a bar, a cursor that walks it, signs that turn it, a
+// sequence of pages), and only the board plays, a bar at a time (playBar). Nothing runs the
+// code until it changes: an edit, new params from the composer, a new chord progression.
+// The board's signs, pages and sequence keep changing meanwhile (App.mutateBoard) and stay
+// when the grid is made again on new chords; only new code (not just new params) gives a
+// fresh board, which plays exactly the code. Layers made only of grid() (the Befunge-like
+// grids, maestro and effects grids) are grids already and play as they are (iterate).
 //
 // scoreOpts (set by the App): enabled() (the "a grelha toca" parameter), bars (how far the
 // code is run ahead), maxBars, and kindOf / pitchOf / labelOf for the grid's tracks and cells.
@@ -72,6 +76,8 @@ export class LiveCoder {
     layer.grids = grids || {}; // its grid()s, read: name -> Grid.parse(...)
     layer.mutes = new Set(mute || []);
     layer.hand = new Set(CodeTools.hitsKeys(code));
+    // new music (not only new params or instruments): the board starts again from the code
+    if (layer.code && LiveCoder.music(layer.code) !== LiveCoder.music(code)) layer.boardReset = true;
     layer.prevGood = layer.code || null;
     layer.code = code;
     this.layers.set(layer.id, layer);
@@ -83,6 +89,11 @@ export class LiveCoder {
     // the new code is heard from the grid's next bar: it is run ahead again then
     if (scored) layer.scoreDirty = Object.assign({ restart: false }, layer.scoreDirty);
     return { ok: true };
+  }
+
+  // A layer's code without its params({...}) and inst(...) lines: what it plays, not with what.
+  static music(code) {
+    return String(code).split('\n').filter((l) => !CodeTools.isInstLine(l) && !/^\s*params\(/.test(l)).join('\n').trim();
   }
 
   // A layer starts playing from a grid at the bar `beat` (what its loops already queued
@@ -101,6 +112,7 @@ export class LiveCoder {
     for (const loop of layer.loops.values()) loop.nextBeat = at;
     layer.scored = false;
     layer.score = null;
+    layer.board = null;
     layer.scoreDirty = null;
   }
 
@@ -227,6 +239,13 @@ export class LiveCoder {
       start: from, bars, seed: (layer.serialSeed = (layer.serialSeed || 0) + 1),
       kindOf: opts.kindOf, pitchOf: opts.pitchOf, labelOf: opts.labelOf,
     });
+    // the board: a fresh one (it plays exactly the code), or the one that has grown, kept on
+    // the new grid (new chords, a new section) as long as its size still fits
+    const old = layer.board;
+    const fresh = Board.make(layer.score);
+    if (!old || layer.boardReset || Board.untouched(old) || old.n !== fresh.n) layer.board = fresh;
+    else { old.names = fresh.names; old.trace = old.trace || []; }
+    layer.boardReset = false;
     this.captureMs = performance.now() - t0;
     if (opts.onScore) opts.onScore(layer);
     return true;
@@ -247,18 +266,21 @@ export class LiveCoder {
     return { start: it.start, len, i, events: it.events };
   }
 
-  // Queues the bar that starts at `beat` from the layer's grid: each cell's hits (their
-  // variables drawn), each loop turn that starts in it (for the sequencer's window), and
-  // during a morph the old grid's hits in the places not changed yet.
+  // Queues the bar that starts at `beat` from the layer's board: what the cursor reads, cell
+  // by cell (each hit's variables drawn), each loop turn of the bar's page (for the
+  // sequencer's window), and during a morph the old board's hits in the places not changed yet.
   playBar(layer, beat) {
     const s = layer.score;
     if (!s) return;
-    const pos = Score.position(s, beat);
-    const passStart = s.start + pos.pass * s.bars * 4;
+    if (!layer.board) layer.board = Board.make(s);
+    const ev = Board.events(layer.board, s, beat);
+    const bar = layer.board.trace;
+    bar.push({ start: beat, path: ev.path, idx: ev.idx, pass: ev.pass, label: ev.entry.label });
+    if (bar.length > 4) bar.shift();
     if (!layer.phase) layer.phase = new Map();
     layer.phaseBefore = new Map(layer.phase);
-    for (const it of s.byBar[pos.bar] || []) {
-      const start = passStart + it.at;
+    for (const it of s.byBar[ev.src] || []) {
+      const start = beat + it.at - ev.src * 4;
       if (layer.noteIteration) layer.noteIteration(it.loop, start, it.len);
       layer.phase.set(it.loop, { start, len: it.len, i: it.i });
     }
@@ -266,19 +288,12 @@ export class LiveCoder {
     if (layer.morph && !m) layer.morph = null;
     const k = m ? Math.round((beat - m.start) / 4) : 0;
     const kept = (at) => !m || Score.morphed(Score.weight(at), k, m.bars);
-    const out = []; // [at, hit], queued in time order (as the code wrote them)
-    const take = (sc, p, keep) => sc.tracks.forEach((t, ti) => {
-      Score.cellsAt(t, p.bar).forEach((cell, step) => {
-        if (!cell.length) return;
-        for (const h of Score.resolve(sc, ti, cell, p.pass, p.bar, step)) {
-          const at = step / t.res + h.off;
-          if (kept(at) === keep) out.push([at, h]);
-        }
-      });
-    });
-    take(s, pos, true);
-    if (m) take(m.score, Score.position(m.score, beat), false);
-    out.sort((a, b) => a[0] - b[0]);
+    const out = ev.out.filter(([at]) => kept(at)); // [at, hit], in time order
+    if (m) {
+      const old = Board.events(m.board || Board.make(m.score), m.score, beat).out.filter(([at]) => !kept(at));
+      out.push(...old);
+      out.sort((a, b) => a[0] - b[0]);
+    }
     for (const [at, h] of out) this.schedule(layer, beat + at, h);
   }
 

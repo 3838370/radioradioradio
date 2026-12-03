@@ -129,6 +129,7 @@ export class Layers {
   replace(layer, pattern, startBar) {
     const { locked, muted, fxAuto } = layer;
     const from = layer.scored && layer.score ? layer.score : null;
+    const fromBoard = from ? layer.board : null;
     this.exit(layer, startBar, this.c.transitions.fadeOut(layer.role, true));
     const fresh = this.enter(layer.role, pattern, startBar);
     if (fresh) {
@@ -137,7 +138,7 @@ export class Layers {
       fresh.fxAuto = fxAuto;
       const n = this.c.settings.get('morphBars');
       if (from && n > 0 && this.c.transitions.morphs(layer.role)) {
-        fresh.morph = { score: from, start: startBar * 4, end: (startBar + n) * 4, bars: n };
+        fresh.morph = { score: from, board: fromBoard, start: startBar * 4, end: (startBar + n) * 4, bars: n };
         this.c.logger.add(`compasso ${startBar}: ${PatternBank.roleLabel(layer.role)}: morph em ${n} compassos`);
       }
     }

@@ -8,6 +8,7 @@ import { loadTexts } from '../../lib/util/bundle.js';
 //   // genres: saw 1, space 0.6
 //   // energy: 0-1
 //   // odd: true             (patterns with odd-meter loops)
+//   // fora: edm             (out of the radio: kept on disk, never chosen; "idm sim, edm não")
 //   params({ bell: 'dx_bell' })
 //   loop('dx', (i) => { ... })
 // The same format exports and imports your own patterns (SavePanel).
@@ -28,6 +29,7 @@ export class PatternLoader {
     const [lo, hi] = (head.energy || '0-1').split('-').map(Number);
     const p = { id, role: head.role, genres, energy: [lo, hi], code: lines.slice(k).join('\n').trim() };
     if (head.odd === 'true') p.odd = true;
+    if (head.fora) p.off = head.fora;
     if (!p.role || !PatternBank.ROLES.includes(p.role)) throw new Error(`${file || id}: no valid "// role:" line`);
     return p;
   }
@@ -37,6 +39,7 @@ export class PatternLoader {
     const num = (v) => String(Math.round(v * 100) / 100);
     const head = [`// role: ${p.role}`, `// genres: ${Object.entries(p.genres || {}).map(([g, v]) => `${g} ${num(v)}`).join(', ')}`, `// energy: ${num(p.energy[0])}-${num(p.energy[1])}`];
     if (p.odd) head.push('// odd: true');
+    if (p.off) head.unshift(`// fora: ${p.off}`);
     if (p.user) head.unshift(`// id: ${p.id}`);
     return head.join('\n') + '\n' + p.code.trim() + '\n';
   }
