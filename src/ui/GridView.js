@@ -9,10 +9,10 @@ import * as Board from '../../lib/grid/board.js';
 //
 //   [2] TECLAS (C)                     [≈] [S] [M] [L] [↻]
 //   ┌─────┬─────┬─────┬─────┐
-//   │ D4  │  .  │ F4  │  .  │     D4 F#3  a note    Dm7  a chord    K S H  drums (upper
-//   │  .  │ A4  │  .  │ C5  │     case: accented)   .  rest
+//   │ D4  │  .  │ F4  │  .  │     D4 F#3  a note    Dm7  a chord    K S H  drums
+//   │  .  │ A4  │  .  │ C5  │                      .  rest
 //   │ D4  │  .  │  ?  │ >Dm │     > < ^ v  turn   ?  any way   #  jump the next cell
-//   │ G3  │  .  │  .  │  <  │     (a sign on a cell with a note: small, in its corner)
+//   │ G3  │  .  │  .  │  <  │     (a sign on a cell with a note: in its corner)
 //   └─────┴─────┴─────┴─────┘
 //   B' · 3/8 · muda daqui a 3 compassos                [4×4]
 //
@@ -216,7 +216,7 @@ export class GridView {
       b.h = rowH[b.row];
       if (b.y > top + vh || b.y + b.h < top) continue;
       const pic = this.picture(p, b, m);
-      ctx.globalAlpha = b.layer.muted || b.layer.silenced ? 0.45 : b.v.own ? 1 : 0.55; // a preview is dimmer
+      ctx.globalAlpha = b.layer.muted || b.layer.silenced ? 0.45 : b.v.own || b.v.board ? 1 : 0.55; // a preview is dimmer
       ctx.drawImage(pic.canvas, b.x, b.y, pic.canvas.width / pic.d, pic.canvas.height / pic.d);
       ctx.globalAlpha = 1;
       this.overlay(p, b, pic, beat, status);
@@ -260,10 +260,9 @@ export class GridView {
     const ch = (b.h - GridView.HEADER - GridView.FOOTER) / Math.max(1, v.rows.length);
     const cws = v.rows.map(() => cw);
     const part = { x: m.pad, y: GridView.HEADER, cw, cws, ch, w: wcells, h: v.rows.length };
-    // (a board's cells hold a note name or a chord, up to 4 characters)
-    const fs = Math.max(9, Math.min(v.board ? 22 : 16, Math.min(cw * (v.board ? 0.3 : 0.22), ch * (v.board ? 0.42 : 0.22))));
+    // (every grid in the same letters: a board's notes and signs as a grid()'s symbols)
+    const fs = Math.max(9, Math.min(16, Math.min(cw, ch) * 0.22));
     part.fs = fs;
-    part.fsSmall = Math.max(8, Math.round(fs * 0.62));
     g.strokeStyle = col(T.text, 0.45);
     v.rows.forEach((row, yy) => row.forEach((raw, xx) => {
       const rw = cws[yy];
@@ -274,9 +273,7 @@ export class GridView {
       g.fillStyle = col(T.bright, sh.big === '.' ? 0.45 : 1);
       g.fillText(sh.big, px + (rw - g.measureText(sh.big).width) / 2, py + ch / 2 + fs * 0.35);
       if (sh.small) {
-        g.font = `${part.fsSmall}px ${Theme.font}`;
-        g.fillStyle = col(T.bright, 0.85);
-        g.fillText(sh.small, px + 4, py + part.fsSmall + 2);
+        g.fillText(sh.small, px + 6, py + fs + 4);
       }
     }));
     const pic = { key, canvas, d, part };
@@ -317,7 +314,7 @@ export class GridView {
       p.fill(T.bg);
       p.textSize(part.fs);
       p.text(sh.big, px + (rw - p.textWidth(sh.big)) / 2, py + part.ch / 2 + part.fs * 0.35);
-      if (sh.small) { p.textSize(part.fsSmall); p.text(sh.small, px + 4, py + part.fsSmall + 2); }
+      if (sh.small) p.text(sh.small, px + 6, py + part.fs + 4);
     }
     p.noStroke();
     // the frame pulses each time the layer sounds (as the cards' border)
