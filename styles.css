@@ -147,11 +147,12 @@ input[type=checkbox]:checked { background: var(--bright); }
    sees these rules ───── */
 @media (pointer: coarse) {
   #app { height: 100dvh; } /* the visible height, under the browser's bars */
-  input[type=range] { height: 30px; }
-  input[type=range]::-webkit-slider-thumb { width: 16px; height: 26px; margin-top: -13px; }
-  input[type=range]::-moz-range-thumb { width: 16px; height: 26px; }
+  /* the whole strip answers the finger (24px high); the thumb itself stays small */
+  input[type=range] { height: 24px; }
+  input[type=range]::-webkit-slider-thumb { width: 8px; height: 16px; margin-top: -8px; }
+  input[type=range]::-moz-range-thumb { width: 8px; height: 16px; }
   .control input[type=range] { width: 110px; }
-  input[type=checkbox] { width: 20px; height: 20px; }
+  input[type=checkbox] { width: 14px; height: 14px; }
   .check label { gap: 6px; padding: 6px 2px; }
   select { padding: 6px 6px; }
   .btn { padding: 9px 12px; }
