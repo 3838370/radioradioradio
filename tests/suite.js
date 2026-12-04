@@ -81,6 +81,21 @@
     assert(!M.readsKey('space', 'bass', 'g:1') && !M.readsKey('idm', 'drums', 'g:1'), 'only lines read the key');
     let keyN = 0; for (let k = 0; k < 400; k++) if (M.readsKey('space', 'lead', 'g:' + k)) keyN++;
     assert(keyN > 160 && keyN < 280, `space: about half the lines from the key (${keyN}/400)`);
+    // M3: rhythm and order
+    const tok = (r) => r.map((c) => c.join('')).join('|');
+    equal(tok(M.augment(row)), "a1||||A3|||", 'augmented: the first half twice as slow');
+    equal(tok(M.diminish(row)), "a1|A3|a5|a2'|a1|A3|a5|a2'", 'diminished: twice as fast, twice');
+    equal(tok(M.displace(row, 1)), "|a1||A3||a5|h|a2'", 'displaced a step later');
+    equal(M.extend(row)[7], ["a4'"], 'extended: one more note, going on up');
+    equal(M.euclidSteps(3, 8), [0, 3, 6], 'euclid 3 of 8');
+    const eu = M.euclid([["a1"], ["a2"], ["a3"], [], [], [], [], []]);
+    equal(eu.map((c) => c.length ? 1 : 0).join(''), '10010010', 'notes spread evenly');
+    const p = M.permute(row, new RA.Rng(2));
+    equal(rhythm(p), rhythm(row), 'permuted: the rhythm stays');
+    equal(M.notes(p).map((n) => n.p.deg).sort().join(), M.notes(row).map((n) => n.p.deg).sort().join(), 'permuted: the same notes');
+    const long = [["a1"], ["a2"], ["a3"], ["a4"], ["a5"], ["a6"], [], []];
+    equal(M.group(long, new RA.Rng(1)).slice(0, 6).map((c) => c[0]), ['a1', 'a2', 'a3', 'a1', 'a2', 'a3'], 'grouped in three');
+    for (const name of Object.keys(M.LIKES.idm)) assert(M.NAMES[name], 'a name for ' + name);
   });
 
   runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {

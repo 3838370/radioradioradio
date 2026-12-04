@@ -259,12 +259,27 @@ export class GridComposer {
     if (n <= 2) return [C.copy(groove), calm ? C.copy(variation) : C.copy(fill)];
     const middle = [C.copy(groove), C.copy(variation)];
     const step = this.rng.pick([2, 3, 4, -1]);
+    // the motif rows develop (M3): each one is the one before, transformed, so the motif
+    // grows through the grid (the first is the groove moved along the mode, as before)
+    let dev = null, first = null;
+    const develop = (base) => {
+      const from = dev || this.motif(base, material, step);
+      const row = dev ? shaped(from, Math.min(1, cx * 1.3)) : shaped(from, cx);
+      if (!first) first = row;
+      dev = row;
+      return row;
+    };
     for (let k = 2; middle.length < n - 2; k++) {
       const m = k % 4;
       if (m === 2) middle.push(shaped(this.vary(groove, material), cx * 0.5));
-      else if (m === 3) middle.push(shaped(this.motif(groove, material, step), cx));
+      else if (m === 3) middle.push(develop(groove));
       else if (m === 0) middle.push(shaped(this.vary(variation, material), cx * 0.5));
-      else middle.push(shaped(this.motif(variation, material, step), cx));
+      else middle.push(develop(variation));
+    }
+    // and now and then the motif comes back, as it was, at the end of the middle
+    if (free && first && dev !== first && middle.length >= 6 && this.rng.chance(0.3 + 0.3 * cx)) {
+      middle[middle.length - 1] = C.copy(first);
+      this.transforms.push('back');
     }
     // a small box (4 rows) has no motif rows: its variation is the one that changes
     if (middle.length <= 2) middle[1] = shaped(middle[1], cx * 0.8);
@@ -508,7 +523,7 @@ export class GridComposer {
       const text = rows.map((row, y) => row.map((c, x) => (pre[y][x] + C.text(c)) || '.').join(' '));
       const semente = o.semente != null ? o.semente : this.rng.int(1, 99999);
       const c = this.check(text, material, semente, letters, W, H, cols);
-      if (!best || c.score > best.score) best = { rows: text, w: W, h: H, semente, letters, fails: c.fails, score: c.score, heard: { rows: c.rows, cols: c.cols, cover: c.cover }, shape: { W, H, odd: sh.odd, cols } };
+      if (!best || c.score > best.score) best = { rows: text, w: W, h: H, semente, letters, fails: c.fails, score: c.score, heard: { rows: c.rows, cols: c.cols, cover: c.cover }, shape: { W, H, odd: sh.odd, cols }, transforms: this.transforms.slice() };
       if (c.ok && t >= 8) break;
     }
     return best;

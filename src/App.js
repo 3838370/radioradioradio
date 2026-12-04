@@ -22,6 +22,7 @@ import { Composer } from './music/Composer.js';
 import { GenreDrift } from './music/GenreDrift.js';
 import { Genres } from './music/Genres.js';
 import { Harmony } from './music/Harmony.js';
+import { Melody } from './music/Melody.js';
 import { PatternBank } from './music/PatternBank.js';
 import { PatternLoader } from './music/PatternLoader.js';
 import { CardGrid } from './ui/CardGrid.js';
@@ -735,10 +736,12 @@ export class App {
     const rows = made.rows.map((r) => r.trim());
     if (!gen.health(rows, G.letters, null, G.seed).ok) return false;
     layer.gridBar = bar;
+    // the motif's story in the log (Melody: inversão → rotação → o motivo volta)
+    const story = made.transforms && made.transforms.length ? ` · motivo: ${made.transforms.map((t) => Melody.NAMES[t] || t).join(' → ')}` : '';
     const same = rows.length === G.g.h && rows.every((r) => r.split(/\s+/).length === G.g.w) && !!S;
     if (same) {
       layer.gridShape = made.shape;
-      layer.morph = { rows, order: this.rng.shuffle([...rows.keys()]), done: 0 };
+      layer.morph = { rows, order: this.rng.shuffle([...rows.keys()]), done: 0, story };
       this.morphRow(layer, G, gen, bar);
       return true;
     }
@@ -748,7 +751,7 @@ export class App {
     layer.gridShape = made.shape;
     layer.gridBase = gen.health(rows, G.letters, null, G.seed).density || layer.gridBase;
     layer.gridNext = bar + this.gridPace();
-    this.setLayerCode(layer, code, `grelha: música nova ${G.g.w}×${G.g.h} → ${made.w}×${made.h}${realign ? ' (alinha no pico)' : ''}`);
+    this.setLayerCode(layer, code, `grelha: música nova ${G.g.w}×${G.g.h} → ${made.w}×${made.h}${realign ? ' (alinha no pico)' : ''}${story}`);
     return true;
   }
 
@@ -774,7 +777,7 @@ export class App {
     m.done++;
     const code = CodeTools.setGridCells(layer.code, G.name, rows.map((r) => r.split(/\s+/)));
     const total = m.done + m.parts.length;
-    this.setLayerCode(layer, code, `grelha: música nova, parte ${m.done} de ${total}`);
+    this.setLayerCode(layer, code, `grelha: música nova, parte ${m.done} de ${total}${m.done === 1 && m.story ? m.story : ''}`);
     if (!m.order.length) {
       layer.morph = null;
       layer.gridBase = gen.health(rows, G.letters, null, G.seed).density || layer.gridBase;

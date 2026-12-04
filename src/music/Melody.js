@@ -14,6 +14,16 @@ import { MathUtil } from '../core/MathUtil.js';
 //     ornament  a quick neighbour note, softly, on the empty step before a note
 //     fragment  only its first 2-3 notes, then breath (BoC)
 //     answer    its last note comes home (the chord's root); question: it stops away (5th, 2nd)
+//   and (M3) the ones that change its rhythm or its order:
+//     augment   its first half stretched over the whole row (twice as slow: BoC, dub)
+//     diminish  its notes twice as fast, the phrase twice in the row
+//     displace  the whole phrase 1-2 steps later, round the row (dub's off-beat, Efdemin)
+//     extend    one more note after its last, going on the way it went
+//     permute   two of its notes swap places (Autechre)
+//     euclid    its notes spread evenly over the row (a euclidean rhythm, Autechre)
+//     group     its first 3 or 5 notes over and over, across the row's pulse (Drukqs)
+//   develop     a grid's motif rows are a chain: each one the one before, transformed (a
+//               motif that grows through the grid), and now and then the motif comes back.
 //   reading     a lead or keys line reads its degrees from the chord (it moves with every
 //               chord change, as written) or from the key, with its strong beats drawn to the
 //               chord (it stays where it is and the harmony moves under it: voice leading).
@@ -27,10 +37,17 @@ export class Melody {
   static SECTION = { sparse: 0.6, drift: 0.7, suspense: 0.7, release: 0.75, collapse: 0.6, build: 1, dread: 1, tension: 1.25, surge: 1.3, peak: 1.2 };
 
   static LIKES = {
-    acid: { leap: 3, ornament: 2, invert: 2, answer: 2, rotate: 1, retro: 0.5, fragment: 0.5 },
-    dub: { answer: 3, fragment: 2, invert: 0.5 },
-    space: { fragment: 3, answer: 3, leap: 1, invert: 1, ornament: 0.5 },
-    idm: { rotate: 3, invert: 2, retro: 2, leap: 2, ornament: 1.5, fragment: 0.5, answer: 0.5 },
+    acid: { leap: 3, ornament: 2, invert: 2, answer: 2, extend: 1.5, displace: 1, rotate: 1, permute: 0.5, retro: 0.5, fragment: 0.5 },
+    dub: { answer: 3, fragment: 2, displace: 1.5, augment: 1, invert: 0.5 },
+    space: { fragment: 3, answer: 3, augment: 2, extend: 1, leap: 1, invert: 1, displace: 0.5, ornament: 0.5 },
+    idm: { rotate: 3, permute: 2, euclid: 2, group: 2, invert: 2, retro: 2, leap: 2, displace: 1.5, ornament: 1.5, diminish: 1, extend: 0.5, fragment: 0.5, answer: 0.5 },
+  };
+
+  // The names heard in the radio's log.
+  static NAMES = {
+    invert: 'inversão', retro: 'retrógrado', rotate: 'rotação', leap: 'salto', ornament: 'ornamento', fragment: 'fragmento',
+    answer: 'resposta', augment: 'aumentação', diminish: 'diminuição', displace: 'deslocamento', extend: 'extensão',
+    permute: 'permutação', euclid: 'euclidiano', group: 'agrupamento', back: 'o motivo volta',
   };
 
   // How often a lead / keys line reads its degrees from the key (voice leading).
@@ -134,6 +151,82 @@ export class Melody {
 
   static answer(row) { return Melody.cadence(row, false); }
 
+  // ───── rhythm and order (M3) ─────
+
+  static busy(c) { return c.some((t) => t !== '%' && t !== '*'); }
+
+  static augment(row) {
+    const w = row.length, half = Math.ceil(w / 2);
+    if (row.slice(0, half).filter(Melody.busy).length < 2) return Melody.copy(row);
+    const out = row.map(() => []);
+    for (let k = 0; k < half; k++) if (2 * k < w) out[2 * k] = row[k].slice();
+    return out;
+  }
+
+  static diminish(row) {
+    const w = row.length, half = Math.floor(w / 2);
+    if (w < 4) return Melody.copy(row);
+    const out = row.map(() => []);
+    for (let k = 0; k < half; k++) out[k] = row[2 * k].slice();
+    for (let k = half; k < w; k++) out[k] = out[k - half].slice();
+    return out;
+  }
+
+  static displace(row, by = 1) {
+    const w = row.length, out = row.map(() => []);
+    row.forEach((c, k) => { out[MathUtil.mod(k + by, w)] = c.slice(); });
+    return out;
+  }
+
+  static extend(row) {
+    const out = Melody.copy(row), ns = Melody.notes(row);
+    if (ns.length < 2) return out;
+    const a = ns[ns.length - 2].p, b = ns[ns.length - 1].p;
+    const step = MathUtil.clamp(b.deg - a.deg, -2, 2) || 1;
+    const empty = row.map((c, k) => k).filter((k) => k > ns[ns.length - 1].k && !Melody.busy(row[k]));
+    if (!empty.length) return out;
+    out[empty[0]] = [Melody.format({ head: b.head.toLowerCase(), deg: b.deg + step, rest: '' })];
+    return out;
+  }
+
+  static permute(row, rng) {
+    const out = Melody.copy(row), ns = Melody.notes(row);
+    const kinds = new Set(ns.map((n) => n.p.deg));
+    if (kinds.size < 2) return out;
+    for (let tries = 0; tries < 8; tries++) {
+      const i = rng.int(0, ns.length - 1), j = rng.int(0, ns.length - 1);
+      if (ns[i].p.deg === ns[j].p.deg) continue;
+      Melody.put(out, ns[i], Object.assign({}, ns[i].p, { deg: ns[j].p.deg }));
+      Melody.put(out, ns[j], Object.assign({}, ns[j].p, { deg: ns[i].p.deg }));
+      return out;
+    }
+    return out;
+  }
+
+  // The k of n steps of an even (Bjorklund) rhythm, starting on the first.
+  static euclidSteps(k, n) {
+    const out = [];
+    for (let i = 0; i < n; i++) if (Math.floor((i * k) / n) !== Math.floor(((i - 1) * k) / n) || i === 0) out.push(i);
+    return out.slice(0, k);
+  }
+
+  static euclid(row) {
+    const w = row.length;
+    const cells = row.filter(Melody.busy);
+    if (cells.length < 2 || cells.length >= w) return Melody.copy(row);
+    const out = row.map(() => []);
+    Melody.euclidSteps(cells.length, w).forEach((k, j) => { out[k] = cells[j].slice(); });
+    return out;
+  }
+
+  static group(row, rng) {
+    const out = Melody.copy(row), ns = Melody.notes(row);
+    if (ns.length < 4) return out;
+    const g = ns.length > 5 && rng.chance(0.5) ? 5 : 3;
+    ns.forEach((n, j) => Melody.put(out, n, Object.assign({}, n.p, { deg: ns[j % g].p.deg })));
+    return out;
+  }
+
   // One of the genre's transforms, drawn by its likes. -> { name, row }
   static transform(row, genre, rng) {
     const likes = Melody.LIKES[genre] || Melody.LIKES.idm;
@@ -144,7 +237,9 @@ export class Melody {
     const f = {
       invert: () => Melody.invert(row), retro: () => Melody.retro(row), rotate: () => Melody.rotate(row, rng.pick([1, 2, -1])),
       leap: () => Melody.leap(row, rng), ornament: () => Melody.ornament(row, rng), fragment: () => Melody.fragment(row, rng),
-      answer: () => Melody.answer(row),
+      answer: () => Melody.answer(row), augment: () => Melody.augment(row), diminish: () => Melody.diminish(row),
+      displace: () => Melody.displace(row, rng.pick([1, 2, -1])), extend: () => Melody.extend(row), permute: () => Melody.permute(row, rng),
+      euclid: () => Melody.euclid(row), group: () => Melody.group(row, rng),
     }[name];
     return { name, row: f() };
   }
