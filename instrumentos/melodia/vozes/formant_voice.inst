@@ -1,24 +1,58 @@
 // nome: formant_voice
 // família: voice
 {
-  "osc": [
+  "layers": [
     {
-      "type": "sawtooth"
+      "osc": [
+        {
+          "type": "sawtooth",
+          "unison": {
+            "voices": 3,
+            "spread": 10
+          }
+        }
+      ],
+      "attack": 0.4,
+      "release": 1.2,
+      "ftype": "bandpass",
+      "cutoff": 730,
+      "res": 5,
+      "flfo": {
+        "rate": 0.3,
+        "depth": 250
+      },
+      "vibrato": {
+        "rate": 5,
+        "depth": 12,
+        "delay": 0.3
+      },
+      "gain": 0.1686
+    },
+    {
+      "osc": [
+        {
+          "type": "sawtooth",
+          "unison": {
+            "voices": 3,
+            "spread": 10
+          }
+        }
+      ],
+      "attack": 0.45,
+      "release": 1.2,
+      "ftype": "bandpass",
+      "cutoff": 1150,
+      "res": 6,
+      "flfo": {
+        "rate": 0.23,
+        "depth": 250
+      },
+      "vibrato": {
+        "rate": 5,
+        "depth": 12,
+        "delay": 0.3
+      },
+      "gain": 0.1011
     }
-  ],
-  "attack": 0.4,
-  "release": 1.2,
-  "ftype": "bandpass",
-  "cutoff": 800,
-  "res": 6,
-  "flfo": {
-    "rate": 0.3,
-    "depth": 600
-  },
-  "vibrato": {
-    "rate": 5,
-    "depth": 12,
-    "delay": 0.3
-  },
-  "gain": 0.16
+  ]
 }

@@ -1,11 +1,12 @@
 // role: perc
 // genres: space 1
 // energy: 0-0.9
+// frases: . p b . . . . . d . . . . . p b . d . d b | 8x . | p | 16x . | b . . . . . d | 11x .
 params({ metal: 'glasstap' })
 fx({ delay: 0.5, rev: 0.45, lpf: 7000 })
-loop('glass', (i) => {
-  for (let k = 0; k < 8; k++) {
-    if (one_in(vary('odds', [3, 4, 6], 8))) s(P.metal, { n: choose([0, 1, 2]), amp: 0.14, rate: choose([1, 1.5, 2]), pan: rrand(-0.7, 0.7) })
-    sleep(0.5)
-  }
-})
+grid('grelha', [
+  '@> >% > . d v%%',
+  '. >p b . v%% >%',
+  '. . v%% . >%d >d%',
+  '. v% >%p b > d*',
+], { b: { s: P.metal, n: 0, amp: 0.14, rate: 1.5 }, d: { s: P.metal, n: 1, amp: 0.14, rate: 2 }, p: { s: P.metal, n: 2, amp: 0.14 } }, { passo: 1/2, ciclo: 8, semente: 89437 })

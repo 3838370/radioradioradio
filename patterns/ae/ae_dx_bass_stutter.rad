@@ -1,11 +1,12 @@
 // role: bass
 // genres: ae 1
 // energy: 0.4-1
-params({ sub: 'dx_bass', odds: 3 })
+// frases: 4x a1 . | . . . . a1 . a1' . a1 . . | 2x . . . a1 | . a1 . a1' | 2x . . . a1 | 2x . a1 . . | 13x . | a1 . . . a1 a1 | 10x . | 2x a1 . . . | 4x a1 . | . . a1' . a1 a1 . . a1 | 2x . a1 . . | . . . . . . | 5x . a1 | . a1' .
+params({ sub: 'dx_bass' })
 fx({ lpf: 1600, crush: 0.12 })
-loop('bass', (i) => {
-  for (const b of bassline('b', { style: 'pedal' })) {
-    if (b.note && !one_in(P.odds)) synth(P.sub, b.note, { dur: b.len * 0.5, amp: 0.38 * b.vel })
-    sleep(b.dur)
-  }
-})
+grid('grelha', [
+  '@> . . >% a1 . . v%%',
+  'a1 a1 . > v%% . . >%',
+  'v%% . . . >%a3 . . >',
+  '>%a1 ?a1 . v% >a1 . a1* .',
+], { a: { som: P.sub, amp: 0.304, dur: 0.25, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 81063 })

@@ -1,9 +1,11 @@
 // role: bass
 // genres: dub 1
 // energy: 0-0.6
+// frases: 2x a1 . . .
 params({ sub: 'sub' })
 fx({ lpf: 450, wobble: 0.3 })
-loop('drone', (i) => {
-  synth(P.sub, ROOT, { dur: 13, attack: 2, release: 2, amp: 0.38 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>a1 . >% v%%',
+  'v%% . > >%a1',
+  '>%a7, . v% >',
+], { a: { som: P.sub, amp: 0.38, dur: 13, opts: { attack: 2, release: 2 }, oitava: 0 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 92581 })

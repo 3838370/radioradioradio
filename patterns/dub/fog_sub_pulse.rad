@@ -1,10 +1,12 @@
 // role: bass
 // genres: dub 1
 // energy: 0.3-1
+// frases: 32x . . a1 .
 params({ sub: 'sub' })
 fx({ lpf: 300, wobble: 0.1 })
-loop('sub', (i) => {
-  sleep(0.5)
-  synth(P.sub, ROOT, { dur: 0.3, amp: 0.38 })
-  sleep(0.5)
-})
+grid('grelha', [
+  '@> . a1 . . . >a1 v%%',
+  '> . v%%a1 . . . . >%a1',
+  '. . >%a1 . . . v%% >',
+  'v% . >a1 . . . >%a1* a3',
+], { a: { som: P.sub, amp: 0.38, dur: 0.3, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 66891 })

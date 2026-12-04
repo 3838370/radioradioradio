@@ -1,10 +1,10 @@
 // role: texture
 // genres: space 1
 // energy: 0-1
+// frases: p+b b . . . . . B . . . . . d b . d | 9x . | d . . . . .
 fx({ rev: 0.55, delay: 0.3, lpf: 4500 })
-loop('voices', (i) => {
-  for (const e of collage('c', { pool: ['speech', 'alphabet', 'east', 'outdoor'], rate: walk('r', 0.15, 0.4, 0.1) })) {
-    if (e.s) s(e.s, { n: e.n, rate: e.rate, begin: e.begin, pan: e.pan, amp: e.amp * 0.6, cut: 2 })
-    sleep(e.dur)
-  }
-})
+grid('grelha', [
+  '@>d >% . v%%',
+  'v%%pb >b . >%',
+  '>%d v% d% >',
+], { b: { s: 'speech', n: 6, amp: 0.2 }, d: { s: 'east', n: 7, amp: 0.246, rate: 0.75 }, p: { s: 'east', n: 0, amp: 0.288 } }, { passo: 1, ciclo: 4, semente: 28815 })

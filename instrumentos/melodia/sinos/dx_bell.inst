@@ -24,7 +24,7 @@
   "release": 2.2,
   "cutoff": 7000,
   "res": 0.4,
-  "gain": 0.024,
+  "gain": 0.2115,
   "drift": 33,
-  "drive": 1
+  "drive": 0.12
 }

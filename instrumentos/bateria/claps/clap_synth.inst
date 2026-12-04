@@ -1,19 +1,69 @@
 // nome: clap_synth
 {
-  "osc": [
+  "layers": [
     {
-      "type": "noise"
+      "at": 0,
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0.002,
+      "release": 0.012,
+      "ftype": "bandpass",
+      "cutoff": 1250,
+      "res": 1.4,
+      "hpf": 550,
+      "gain": 4.484
+    },
+    {
+      "at": 0.011,
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0.002,
+      "release": 0.012,
+      "ftype": "bandpass",
+      "cutoff": 1250,
+      "res": 1.4,
+      "hpf": 550,
+      "gain": 4.0357
+    },
+    {
+      "at": 0.022,
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0.002,
+      "release": 0.014,
+      "ftype": "bandpass",
+      "cutoff": 1250,
+      "res": 1.4,
+      "hpf": 550,
+      "gain": 3.8114
+    },
+    {
+      "at": 0.031,
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0.01,
+      "release": 0.17,
+      "ftype": "bandpass",
+      "cutoff": 1250,
+      "res": 1.4,
+      "hpf": 550,
+      "gain": 3.5872
     }
-  ],
-  "attack": 0.001,
-  "dur": 0.035,
-  "release": 0.14,
-  "ftype": "bandpass",
-  "cutoff": 1300,
-  "res": 1.6,
-  "trem": {
-    "rate": 95,
-    "depth": 0.85
-  },
-  "gain": 0.9
+  ]
 }

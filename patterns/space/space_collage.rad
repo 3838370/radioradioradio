@@ -1,12 +1,11 @@
 // role: texture
 // genres: space 1
 // energy: 0-1
-params({ odds: 2, odds2: 3 })
+// frases: . . . . p . . . b . . . d . . . . . p . p . d . . . . . e . . . f . g . i . f . j . . . . . l . l . j . f . . . . . . . i . i .
 fx({ rev: 0.55, delay: 0.35, lpf: 4500, wobble: 0.3 })
-loop('collage', (i) => {
-  const src = vary('src', ['speech', 'space', 'birds', 'mouth', 'outdoor'], 4)
-  for (let k = 0; k < 4; k++) {
-    if (one_in(P.odds)) s(src, { n: rrand_i(0, 5), begin: rrand(0, 0.7), cut: choose([0.5, 1, 2]), rate: choose([0.5, 0.75, 1, 1.5]), amp: 0.12, reverse: one_in(P.odds2), pan: rrand(-0.8, 0.8), attack: 0.05, release: 0.2 })
-    sleep(1)
-  }
-})
+grid('grelha', [
+  '@> . >% > v%%p',
+  '. v%%f >g b >%i',
+  '. >%j l v%%p% >p',
+  '? >d v%e >%p p*',
+], { b: { s: 'birds', n: 1, amp: 0.12, rate: 1.5 }, d: { s: 'birds', n: 5, amp: 0.12 }, e: { s: 'birds', n: 0, amp: 0.12, rate: 1.5 }, f: { s: 'mouth', n: 1, amp: 0.12, rate: 0.5 }, g: { s: 'mouth', n: 3, amp: 0.12 }, i: { s: 'mouth', n: 2, amp: 0.12, rate: 1.5 }, j: { s: 'mouth', n: 4, amp: 0.12, rate: 1.5 }, l: { s: 'mouth', n: 5, amp: 0.12, rate: 1.5 }, p: { s: 'birds', n: 2, amp: 0.12, rate: 1.5 } }, { passo: 1/2, ciclo: 8, semente: 31520 })

@@ -1,11 +1,12 @@
 // role: lead
 // genres: space 1
 // energy: 0-0.9
-params({ bell: 'dx_bell', odds: 3 })
+// frases: . . . a3 . . a1 . a3 . a5 | 13x . | a3 . a5 | 11x . | a1 . . . a5 . . | 2x . . . A5 . . a3 . . a1 . a3 . a5 . a7 | . . . . . . a3 . . . . . . a5 . a7 . . . A5 . . a3 . . a1 . a3 . . . a7 . . . . . a1' . a5 . . . . . . . a3 . . .
+params({ bell: 'dx_bell' })
 fx({ rev: 0.6, delay: 0.35 })
-loop('shimmer', (i) => {
-  for (const n of melody('o', { style: 'ostinato', octave: 3 })) {
-    if (n.note && !one_in(P.odds)) synth(P.bell, n.note, { amp: 0.12 * n.vel, pan: rrand(-0.6, 0.6) })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@>a3 . >%a5 . >a7 . v%%',
+  'v%% A5 > . a3 . >%',
+  '>%a3 . . . v%% . >',
+  '>a1 . v%a3 . >%a5 . a7*',
+], { a: { som: P.bell, amp: 0.096, oitava: 3 } }, { passo: 1/4, tom: 'a', semente: 13753 })

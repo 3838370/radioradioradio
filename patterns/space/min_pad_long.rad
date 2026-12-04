@@ -1,11 +1,12 @@
 // role: keys
 // genres: space 0.5
 // energy: 0-1
+// frases: c1 . . . . . c1 . c1 . . . . . C1 | 2x . c1 . . . . . . . c1 . . . . . c1 | 2x . c1 . . . . . c1 | .
 params({ pad: 'efd_pad' })
 fx({ rev: 0.4, lpf: 1800 })
-loop('pad', (i) => {
-  for (const c of chords('c', { voicing: 'sus2', rhythm: 'long', octave: 1 })) {
-    if (c.notes) synth(P.pad, c.notes, { dur: c.len, amp: 0.2 * c.vel })
-    sleep(c.dur)
-  }
-})
+grid('grelha', [
+  '@>c1 . >% . > v%%',
+  'v%%c1 . >c1 . . >%',
+  '>%c6, . . . v%% >',
+  '>c1 . v% . >%c3 c3*',
+], { c: { som: P.pad, amp: 0.167, dur: 3, acorde: 3, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 37102 })

@@ -1,21 +1,11 @@
 // role: drums
 // genres: ae 0.7
 // energy: 0.4-1
-params({ odds: 6 })
+// frases: p b p b d d+e f f+g p b p b D e F g i j i+j i+J l m n o i J i J l m n o q q r b b+t t t+u u+w q q r b t t u w x x y J z z z . x x y j j+z z . . | 2x q q r b t t u w | i i o . m . . . i . o . m . . . p . g . e . . . p . g g e | 2x . . . i . o . m | . . .
 fx({ lpf: 9000, crush: 0.3, delay: 0.1 })
-loop('break', (i) => {
-  const order = vary('order', [[0, 6, 2, 11, 4, 9, 13, 7], [3, 3, 8, 1, 12, 12, 5, 14], [0, 1, 0, 1, 10, 4, 15, 2]], 2)
-  for (let k = 0; k < 16; k++) {
-    const st = one_in(P.odds)
-    const n = order[k % 8] + 16 * (i % 2)
-    if (st) {
-      for (let r = 0; r < 3; r++) {
-        s('amencutup', { n, amp: 0.4, rate: 1.2 + r * 0.2, cut: 1 / 12 })
-        sleep(1 / 12)
-      }
-    } else {
-      s('amencutup', { n, amp: 0.55, rate: 1.21, cut: 0.25 })
-      sleep(0.25)
-    }
-  }
-})
+grid('grelha', [
+  '@>q q r b t >%t >u v%%w',
+  'v%%x x y J z >z z >%p',
+  '>%q d e f g i v%%l >m',
+  '>q ?qn ro b t* v%t* >%u w',
+], { b: { s: 'amencutup', n: 1, amp: 0.55, rate: 1.21 }, d: { s: 'amencutup', n: 10, amp: 0.4, rate: 1.4 }, e: { s: 'amencutup', n: 4, amp: 0.55, rate: 1.21 }, f: { s: 'amencutup', n: 15, amp: 0.4, rate: 1.4 }, g: { s: 'amencutup', n: 2, amp: 0.55, rate: 1.21 }, i: { s: 'amencutup', n: 16, amp: 0.55, rate: 1.21 }, j: { s: 'amencutup', n: 17, amp: 0.4, rate: 1.21 }, l: { s: 'amencutup', n: 26, amp: 0.55, rate: 1.21 }, m: { s: 'amencutup', n: 20, amp: 0.55, rate: 1.21 }, n: { s: 'amencutup', n: 31, amp: 0.55, rate: 1.21 }, o: { s: 'amencutup', n: 18, amp: 0.55, rate: 1.21 }, p: { s: 'amencutup', n: 0, amp: 0.55, rate: 1.21 }, q: { s: 'amencutup', n: 3, amp: 0.55, rate: 1.21 }, r: { s: 'amencutup', n: 8, amp: 0.55, rate: 1.21 }, t: { s: 'amencutup', n: 12, amp: 0.55, rate: 1.21 }, u: { s: 'amencutup', n: 5, amp: 0.55, rate: 1.21 }, w: { s: 'amencutup', n: 14, amp: 0.55, rate: 1.21 }, x: { s: 'amencutup', n: 19, amp: 0.55, rate: 1.21 }, y: { s: 'amencutup', n: 24, amp: 0.55, rate: 1.21 }, z: { s: 'amencutup', n: 28, amp: 0.55, rate: 1.21 } }, { passo: 1/4, semente: 39149 })

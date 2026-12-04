@@ -1,11 +1,12 @@
 // role: bass
 // genres: acid 0.5
 // energy: 0.35-1
+// frases: 3x a1 . . . . . . . a1 . . . . . a5 . | 5x a1 . . . . . . . a1 . . . . . a7, .
 params({ acid_bass: 'sh_bass' })
 fx({ lpf: walk('lpf', 400, 1100, 0.1) })
-loop('bass', (i) => {
-  for (const b of bassline('b', { style: 'dub' })) {
-    if (b.note) synth(P.acid_bass, b.note, { dur: 0.25, amp: 0.34 * b.vel, cutoff: 500 })
-    sleep(b.dur)
-  }
-})
+grid('grelha', [
+  '@>a1 . . . . >% > v%%',
+  'v%%a1 . . . . > a5 >%',
+  '>%a7, . . . . . v%% >',
+  '>a1 . . . . v% >%a3 a3*',
+], { a: { som: P.acid_bass, amp: 0.272, dur: 0.25, opts: { cutoff: 500 }, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 27531 })

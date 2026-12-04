@@ -1,9 +1,11 @@
 // role: texture
 // genres: space 0.5
 // energy: 0-1
+// frases: a7 . . . a2 . . .
 params({ pad: 'efd_pad' })
 fx({ rev: 0.55, lpf: 5000 })
-loop('air', (i) => {
-  synth(P.pad, degree(choose([4, 6]), 2), { dur: 12, attack: 4, release: 4, amp: 0.1 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>a7 . >% v%%',
+  'v%%a2 . > >%',
+  '>%A7 . v% >',
+], { a: { som: P.pad, amp: 0.1, dur: 12, opts: { attack: 4, release: 4 }, oitava: 2 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 59936 })

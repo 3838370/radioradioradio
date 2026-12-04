@@ -1,11 +1,12 @@
 // role: lead
 // genres: acid 0.5
 // energy: 0.3-1
+// frases: 8x A1 . . a3 . . a5 . | 4x A5 . . a3 . . a1 . a3 . a5 . a7 . . .
 params({ organ: 'efd_stab' })
 fx({ delay: 0.3, lpf: 3500 })
-loop('stab', (i) => {
-  for (const n of melody('o', { style: 'ostinato', octave: 2 })) {
-    if (n.note) synth(P.organ, n.note, { amp: 0.18 * n.vel })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@>A1 >% . >a3 . . v%%a5',
+  'v%% >A1 . . a3 . >%',
+  '>%A1 . . v%%a3 . . >',
+  '>a1 v% a3 >% a5 . a7*',
+], { a: { som: P.organ, amp: 0.144, oitava: 2 } }, { passo: 1/4, tom: 'a', semente: 55735 })

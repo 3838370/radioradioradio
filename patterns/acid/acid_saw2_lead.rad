@@ -1,11 +1,12 @@
 // role: lead
 // genres: acid 1
 // energy: 0.3-1
+// frases: 4x A5 . . . . . a4 . a3 . . . . . . . | 5x A1 . a4 . a2 . a5 . a3 . a6 . | A1 . a4 .
 params({ lead: 'saw2_square' })
 fx({ rev: 0.35, delay: 0.25, lpf: 3000 })
-loop('lead', (i) => {
-  for (const n of melody('m', { style: 'ostinato', octave: 2 })) {
-    if (n.note) synth(P.lead, n.note, { dur: n.len, amp: 0.2 * n.vel })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@>a3 . a6 >% A1 . v%%a4',
+  '. a2 . >a5 v%% a3 >%',
+  'v%%a3 . . . >%A1 . >',
+  '>%a3 . a6 v% >A1 a5 a4*',
+], { a: { som: P.lead, amp: 0.16, dur: 0.5, oitava: 2 } }, { passo: 1/4, tom: 'a', semente: 66291 })

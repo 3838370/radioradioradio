@@ -1,11 +1,11 @@
 // role: perc
 // genres: space 0.5
 // energy: 0.4-1
+// frases: p . b d e f . g i j l . m e n o l . q m i r . t u w x . f m y p z . . . . . . f g e e . b . w j u . d . z t . . j . . . . l . . x . . x . w u . m | 9x . | u n . q r . q . . . . . r | 9x . | x j . g . . w . . . . . . r y . . b . . l . d .
 fx({ rev: 0.2, delay: 0.1 })
-loop('tabla', (i) => {
-  const hits = spread(vary('h', [9, 11, 13], 4), 16, vary('r', [0, 3], 8))
-  for (let k = 0; k < 16; k++) {
-    if (hits[k]) s('tabla2', { n: rrand_i(0, 45), amp: 0.11, rate: 1.1, pan: rrand(-0.5, 0.5) })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>p w b d >%e v%%f',
+  '. g i v%%j >l >%n',
+  'v%%p o q >%r t >u',
+  '>%p m bx >dy v%ez f*',
+], { b: { s: 'tabla2', n: 9, amp: 0.11, rate: 1.1 }, d: { s: 'tabla2', n: 1, amp: 0.11, rate: 1.1 }, e: { s: 'tabla2', n: 16, amp: 0.11, rate: 1.1 }, f: { s: 'tabla2', n: 40, amp: 0.11, rate: 1.1 }, g: { s: 'tabla2', n: 8, amp: 0.11, rate: 1.1 }, i: { s: 'tabla2', n: 31, amp: 0.11, rate: 1.1 }, j: { s: 'tabla2', n: 33, amp: 0.11, rate: 1.1 }, l: { s: 'tabla2', n: 18, amp: 0.11, rate: 1.1 }, m: { s: 'tabla2', n: 19, amp: 0.11, rate: 1.1 }, n: { s: 'tabla2', n: 13, amp: 0.11, rate: 1.1 }, o: { s: 'tabla2', n: 25, amp: 0.11, rate: 1.1 }, p: { s: 'tabla2', n: 39, amp: 0.11, rate: 1.1 }, q: { s: 'tabla2', n: 7, amp: 0.11, rate: 1.1 }, r: { s: 'tabla2', n: 34, amp: 0.11, rate: 1.1 }, t: { s: 'tabla2', n: 38, amp: 0.11, rate: 1.1 }, u: { s: 'tabla2', n: 15, amp: 0.11, rate: 1.1 }, w: { s: 'tabla2', n: 4, amp: 0.11, rate: 1.1 }, x: { s: 'tabla2', n: 11, amp: 0.11, rate: 1.1 }, y: { s: 'tabla2', n: 36, amp: 0.11, rate: 1.1 }, z: { s: 'tabla2', n: 20, amp: 0.11, rate: 1.1 } }, { passo: 1/4, semente: 72460 })

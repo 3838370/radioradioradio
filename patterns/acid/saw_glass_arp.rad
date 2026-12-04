@@ -1,11 +1,12 @@
 // role: lead
 // genres: acid 0.5
 // energy: 0.2-1
+// frases: 7x A5 . . . . . a4 . a3 . . . . . . . | A4 . a3 . . . . . . . a5 . . . . .
 params({ bell: 'fm_glass' })
 fx({ delay: 0.3, rev: 0.3 })
-loop('arp', (i) => {
-  for (const n of melody('a', { style: 'ostinato', octave: 3, chord: true })) {
-    if (n.note) synth(P.bell, n.note, { amp: 0.16 * n.vel, pan: rrand(-0.4, 0.4) })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@>A5 >% . . . > v%%a4',
+  'v%% >a3 . . . . >%',
+  '>%A5 . . . . v%% >',
+  '>A5 v% . . . >%A7 a4*',
+], { a: { som: P.bell, amp: 0.133, oitava: 3 } }, { passo: 1/4, tom: 'a', semente: 7042 })

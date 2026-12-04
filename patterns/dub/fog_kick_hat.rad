@@ -2,14 +2,12 @@
 // role: drums
 // genres: dub 1
 // energy: 0.4-1
+// frases: 32x k . h .
 params({ kick: 'bd', hat: 'hh27' })
 fx({ lpf: 900, rev: 0.3, crush: 0.2 })
-loop('kick', (i) => {
-  s(P.kick, { n: 2, amp: 1.0 })
-  sleep(1)
-})
-loop('hat', (i) => {
-  sleep(0.5)
-  s(P.hat, { n: 0, amp: 0.07, pan: 0.2 })
-  sleep(0.5)
-})
+grid('grelha', [
+  '@>k . h . k . >%h v%%',
+  'k h . . v%%k . >h >%',
+  'v%%k . . . >%k . . >',
+  '>%k . h . >k* . v%h* h',
+], { h: { s: P.hat, n: 0, amp: 0.07 }, k: { s: P.kick, n: 2, amp: 1 } }, { passo: 1/4, semente: 84295 })

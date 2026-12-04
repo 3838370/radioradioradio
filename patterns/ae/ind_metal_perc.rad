@@ -1,11 +1,11 @@
 // role: perc
 // genres: ae 1
 // energy: 0.3-1
+// frases: p . b . d . . e . f . g . f . . f . b . i . . j . l . m . m . . g . e . m . . e . e . i . e . . i . j . f . . i . j . b . m . . i . j . . j . i . i . d . . i . j . b . . i . f . g . f . . b . j . . . i . . g . . b . . j . . n . . . o . . q . . r . . n . .
 fx({ rev: 0.25, delay: 0.15, lpf: 7000 })
-loop('metal', (i) => {
-  const hits = spread(vary('h', [5, 7, 9], 8), 16, vary('r', [0, 3, 5], 4))
-  for (let k = 0; k < 16; k++) {
-    if (hits[k]) s(vary('src', ['metal', 'can', 'industrial'], 8), { n: rrand_i(0, 9), amp: 0.14, rate: walk('rate', 0.6, 1.6, 0.15), pan: rrand(-0.7, 0.7) })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>p . >%b . >d v%%',
+  '. e >l v%%f m >%g',
+  'p n o >%q v%%r >',
+  'p i v%b >j >%d p*',
+], { b: { s: 'metal', n: 7, amp: 0.14, rate: 0.915 }, d: { s: 'metal', n: 0, amp: 0.14, rate: 0.937 }, e: { s: 'metal', n: 3, amp: 0.14, rate: 0.688 }, f: { s: 'metal', n: 2, amp: 0.14, rate: 0.784 }, g: { s: 'metal', n: 6, amp: 0.14, rate: 0.857 }, i: { s: 'metal', n: 1, amp: 0.14, rate: 0.915 }, j: { s: 'metal', n: 4, amp: 0.14, rate: 0.888 }, l: { s: 'metal', n: 5, amp: 0.14, rate: 0.606 }, m: { s: 'metal', n: 9, amp: 0.14, rate: 0.662 }, n: { s: 'industrial', n: 1, amp: 0.14, rate: 1.214 }, o: { s: 'industrial', n: 5, amp: 0.14, rate: 1.217 }, p: { s: 'metal', n: 8, amp: 0.14, rate: 0.947 }, q: { s: 'industrial', n: 2, amp: 0.14, rate: 1.199 }, r: { s: 'industrial', n: 8, amp: 0.14, rate: 1.202 } }, { passo: 1/4, semente: 80414 })

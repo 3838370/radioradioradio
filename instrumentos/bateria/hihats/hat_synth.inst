@@ -1,24 +1,61 @@
 // nome: hat_synth
 {
-  "osc": [
+  "layers": [
     {
-      "type": "square",
-      "fm": {
-        "ratio": 1.47,
-        "index": 6,
-        "decay": 0.05
-      }
+      "osc": [
+        {
+          "type": "square",
+          "ratio": 0.785,
+          "level": 0.4
+        },
+        {
+          "type": "square",
+          "ratio": 1.163,
+          "level": 0.4
+        },
+        {
+          "type": "square",
+          "ratio": 1.413,
+          "level": 0.4
+        },
+        {
+          "type": "square",
+          "ratio": 1.998,
+          "level": 0.4
+        },
+        {
+          "type": "square",
+          "ratio": 2.064,
+          "level": 0.4
+        },
+        {
+          "type": "square",
+          "ratio": 3.058,
+          "level": 0.4
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0,
+      "release": 0.05,
+      "ftype": "bandpass",
+      "cutoff": 10000,
+      "res": 0.9,
+      "hpf": 7000,
+      "gain": 1.4762
     },
     {
-      "type": "noise",
-      "level": 0.15
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0,
+      "release": 0.035,
+      "ftype": "highpass",
+      "cutoff": 9000,
+      "res": 0.5,
+      "gain": 0.5167
     }
-  ],
-  "attack": 0.001,
-  "dur": 0,
-  "release": 0.035,
-  "ftype": "bandpass",
-  "cutoff": 9000,
-  "res": 1.2,
-  "gain": 0.16
+  ]
 }

@@ -9,6 +9,8 @@
 //   a-z        a sound (v is the down arrow)       A-Z  the same, accented
 //   1-7        a degree for the grid's tonal sound;  b3  sound b on degree 3
 //   ' ,        octave up / down after a degree      *  ratchet (2, ** 3)   %  half the time
+//   v% >%% ?%  % right after an arrow: it turns half the time (%% a quarter, %%% an eighth);
+//              the other times the cursor goes on its way (the cell still plays)
 //
 // Chance (? and %) comes from a fixed draw on (seed, step, cursor): the same code walks the
 // same way when probed and when heard, and after copy and paste.
@@ -56,16 +58,20 @@ export class Grid {
     return h / 4294967296;
   }
 
-  // One cell's text -> { raw, start, dir, kind, hits, ratchet, chance }
+  // One cell's text -> { raw, start, dir, turn, kind, hits, ratchet, chance }
+  //   turn: the chance its arrow turns the cursor (1, or 1/2 for v%, 1/4 for v%%...)
   //   kind: rest | skip | wait | hold | play;  hits: [{ letter, accent, degree, octave }]
   static cell(raw, where) {
-    const out = { raw, start: false, dir: null, kind: 'rest', hits: [], ratchet: 1, chance: 1 };
+    const out = { raw, start: false, dir: null, turn: 1, kind: 'rest', hits: [], ratchet: 1, chance: 1 };
     let s = raw;
     if (s[0] === '@') { out.start = true; s = s.slice(1); }
     if (s && '><^v?'.includes(s[0])) {
       // a 'v' at the start is always the down arrow (v is never a sound)
       out.dir = s[0];
       s = s.slice(1);
+      const n = /^%*/.exec(s)[0].length;
+      out.turn = Math.pow(0.5, n);
+      s = s.slice(n);
     }
     const mods = /[*%]+$/.exec(s);
     if (mods) {
@@ -184,8 +190,9 @@ export class Grid {
       for (let guard = 0; cell.kind === 'skip' && guard < g.w * g.h; guard++) { c = Grid.move(g, Grid.move(g, c)); cell = Grid.at(g, c); }
       if (cell.kind === 'wait') return { cursor: c, cell: null, x: c.x, y: c.y };
     }
-    if (cell.dir === '?') c.dir = '><^v'[Math.floor(Grid.draw(g.opts.semente, step, ci, 3) * 4)];
-    else if (cell.dir) c.dir = cell.dir;
+    const turns = cell.dir && (cell.turn >= 1 || Grid.draw(g.opts.semente, step, ci, 5) < cell.turn);
+    if (turns && cell.dir === '?') c.dir = '><^v'[Math.floor(Grid.draw(g.opts.semente, step, ci, 3) * 4)];
+    else if (turns) c.dir = cell.dir;
     const played = cell.kind === 'play' && (cell.chance >= 1 || Grid.draw(g.opts.semente, step, ci, 7) < cell.chance) ? cell : null;
     const at = { x: c.x, y: c.y };
     return { cursor: Grid.move(g, c), cell: played, x: at.x, y: at.y, hold: cell.kind === 'hold' };

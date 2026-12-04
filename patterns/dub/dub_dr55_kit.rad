@@ -1,15 +1,12 @@
 // role: drums
 // genres: dub 1
 // energy: 0.3-1
+// frases: P+H . . . p | 3x . . h s+p . p+h . p . p . P+H . . . . | . . h s+p . p+h . . . . p | 3x P+H . . . . . . h s+p . p+h . p . p . | P+H . . . . . . h s+p . p+h . . . . .
 params({ kit: 'dr55' })
 fx({ lpf: 7000, delay: 0.12, rev: 0.1 })
-loop('kit', (i) => {
-  const b = beat('b', { style: vary('style', ['halftime_dread', 'downtempo'], 32), density: 0.5 })
-  for (let k = 0; k < b.length; k++) {
-    const st = b[k]
-    if (st.k) s(P.kit, { n: 0, amp: 0.85 * st.v })
-    if (st.s) s(P.kit, { n: 3, amp: 0.2 * st.v })
-    if (st.h) s(P.kit, { n: 2, amp: 0.12 * st.v, pan: 0.15 })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>PH . >% . . . . v%%h',
+  'sp . >ph . p . v%%p >%',
+  'v%%P . . . . . >% >',
+  '>%PH . v% . . . >h h*',
+], { h: { s: P.kit, n: 0, amp: 0.602 }, p: { s: P.kit, n: 2, amp: 0.097 }, s: { s: P.kit, n: 3, amp: 0.162 } }, { passo: 1/4, semente: 13555 })

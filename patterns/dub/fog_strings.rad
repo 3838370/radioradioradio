@@ -1,9 +1,11 @@
 // role: keys
 // genres: dub 1
 // energy: 0-1
+// frases: 2x c1 . . .
 params({ pad: 'strings' })
 fx({ wobble: 0.5, rev: 0.6, lpf: 1300, crush: 0.1 })
-loop('strings', (i) => {
-  synth(P.pad, harm(1, '7'), { dur: 13, attack: 3, release: 4, amp: 0.45 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>c1 >% . v%%',
+  'v%% > . >%c1',
+  '>%c7, v% . >',
+], { c: { som: P.pad, amp: 0.45, dur: 13, acorde: 4, opts: { attack: 3, release: 4 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'c', semente: 72801 })

@@ -1,8 +1,10 @@
 // role: texture
 // genres: acid 1
 // energy: 0-1
+// frases: 2x a1 . . .
 fx({ lpf: 700 })
-loop('hum', (i) => {
-  synth('hum_bed', ROOT - 12, { dur: 14, attack: 3, release: 4, amp: 0.35 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>a1 >% . v%%',
+  'v%% > . >%a1',
+  '>%a3 v% . >',
+], { a: { som: 'hum_bed', amp: 0.35, dur: 14, opts: { attack: 3, release: 4 }, oitava: -1 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 45101 })

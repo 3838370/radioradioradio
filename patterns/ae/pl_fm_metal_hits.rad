@@ -1,12 +1,11 @@
 // role: perc
 // genres: ae 1
 // energy: 0.3-1
+// frases: a1' . . a4 . a7 . . a1 . a1' . a1 . . a4 . a4 . . a4 . a1 . a1 . . a7 . a4 . . a1 . a7 . a1' . . a1 . a4 . . a7 . a1' . a7 . . a4 . a1 . . a1' . a1' . a1' . . a4 . a3 . . a3, . a6, . a3, . . a3 . a2 . . a2 . a2 . a3, . . a6, . a3 . . a2 . a3 | 2x . p . . p . p . . p . p | . p . . p . p . .
 fx({ rev: 0.3, delay: 0.25, crush: 0.15 })
-loop('metal', (i) => {
-  const steps = vary('steps', [12, 16, 20], 16)
-  const hits = spread(vary('h', [3, 4, 5], 8), steps)
-  for (let k = 0; k < steps; k++) {
-    if (hits[k]) synth(vary('v', ['fm_metal', 'anvil'], 8), KEY + choose([0, 6, 11, 13]), { amp: 0.5, pan: rrand(-0.8, 0.8) })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>p . . >p >% v%%p',
+  'v%% . p . >p >%',
+  '>%p . . v%% . >',
+  ">p a1' . >%p* v%p p",
+], { a: { som: 'fm_metal', amp: 0.5, oitava: 0 }, p: { som: 'anvil', amp: 0.5 } }, { passo: 1/4, tom: 'a', semente: 16982 })

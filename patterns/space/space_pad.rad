@@ -1,9 +1,10 @@
 // role: keys
 // genres: space 1
 // energy: 0-1
+// frases: 2x c1 . . .
 fx({ rev: 0.6, wobble: 0.25 })
-loop('pad', (i) => {
-  fx({ lpf: walk('lpf', 900, 3200, 0.2) })
-  synth(vary('voice', ['choir', 'haze', 'strings'], 32), harm(1, '9'), { dur: 12, attack: 3, release: 5, amp: 0.42 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>c1 >% . v%%',
+  'v%% > . >%c1',
+  '>%C1 v% . >',
+], { c: { som: 'choir', amp: 0.42, dur: 12, acorde: 4, opts: { attack: 3, release: 5 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'c', semente: 15895 })

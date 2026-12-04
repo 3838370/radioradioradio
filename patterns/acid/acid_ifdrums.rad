@@ -1,14 +1,11 @@
 // role: drums
 // genres: acid 1
 // energy: 0.45-1
+// frases: 3x K+S . s . S+h s k s S . k+S s S+h s s+h s | 4x K+S . . . S+h s k s S . k+s s S+h s s+h s | K+S . . . S+h s k s S . k+s s s+h s+h S+h S+h
 fx({ lpf: 7000, crush: 0.1 })
-loop('kit', (i) => {
-  const b = beat('b', { style: 'braindance', density: 0.55 })
-  for (let k = 0; k < b.length; k++) {
-    const st = b[k]
-    if (st.k) s('ifdrums', { n: 0, amp: 0.8 * st.v })
-    if (st.s) s('ifdrums', { n: 1, amp: 0.45 * st.v })
-    if (st.h) s('ifdrums', { n: 2, amp: 0.12 * st.v, pan: rrand(-0.3, 0.3) })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>KS . . . Sh s >%k v%%s',
+  'S . ks s v%%Sh s >sh >%s',
+  'v%%KS . . . >%S . . >',
+  '>%S . kS s >Sh s v%sh s*',
+], { h: { s: 'ifdrums', n: 1, amp: 0.354 }, k: { s: 'ifdrums', n: 0, amp: 0.542 }, s: { s: 'ifdrums', n: 2, amp: 0.077 } }, { passo: 1/4, semente: 14261 })

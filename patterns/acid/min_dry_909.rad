@@ -2,15 +2,12 @@
 // role: drums
 // genres: acid 0.5
 // energy: 0.4-1
+// frases: k h h h | 2x k+H h H . k h h . k . h h k h h . | 2x k h H . k h h . k . h h k h h . | 2x k h H . k h h . k . h s+h k h h . | k h H . k h . . k . h s+h | 2x k h H . | k h . . k . h s+h
 params({ clap: 'realclaps', hat: 'linnhats' })
 fx({ lpf: 9000 })
-loop('kit', (i) => {
-  const b = beat('b', { style: 'efdemin', density: 0.55 })
-  for (let k = 0; k < b.length; k++) {
-    const st = b[k]
-    if (st.k) s('909', { n: 0, amp: 0.8 * st.v })
-    if (st.s) s(P.clap, { n: 0, amp: 0.15 * st.v })
-    if (st.h) s(P.hat, { n: 0, amp: 0.1 * st.v, pan: 0.2 })
-    sleep(swing(0.25, k, 0.06))
-  }
-})
+grid('grelha', [
+  '@>k h h . k >h H v%%',
+  '>k h h . v%%k . h >%h',
+  'k . . . >%k v%% . >',
+  'v%k h h s >k >%h H h*',
+], { h: { s: P.hat, n: 0, amp: 0.061 }, k: { s: '909', n: 0, amp: 0.711 }, s: { s: P.clap, n: 0, amp: 0.083 } }, { passo: 1/4, semente: 86813, swing: 0.05 })

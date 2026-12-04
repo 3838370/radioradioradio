@@ -21,8 +21,19 @@
     assert(RA.PATTERNS.length >= 200, 'loaded: ' + RA.PATTERNS.length);
     for (const p of RA.PATTERNS) {
       const back = P.parse(P.format(p), p.id + '.rad');
-      equal([back.id, back.role, back.genres, back.energy, !!back.odd, back.code], [p.id, p.role, p.genres, p.energy, !!p.odd, p.code], p.id);
+      equal([back.id, back.role, back.genres, back.energy, !!back.odd, back.code, back.material], [p.id, p.role, p.genres, p.energy, !!p.odd, p.code, p.material], p.id);
+      // only grids: no code that plays (loop, sleep, s(), synth()...), and the phrases its grid
+      // is composed again from, only with the grid's own sounds
+      assert(/^grid\('grelha'/m.test(p.code) && !/\b(loop|sleep|synth|melody|beat)\(/.test(p.code), p.id + ': not a grid');
+      assert(p.material && p.material.length >= 8, p.id + ': no phrases');
+      assert(!RA.PatternBank.oldGrid(p.code), p.id + ': taken for an old grid');
     }
+    // the phrases line: repeats written once, in parts
+    const cells = [['k', 'H'], [], ['h'], [], ['k', 'H'], [], ['h'], [], ['s'], ['a1\''], ['*', 'k']];
+    const line = P.frases([...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(8)]);
+    equal(line, "3x k+H . h . | s a1' *+k");
+    equal(P.cells(line), [...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(8)]);
+    assert(RA.PatternBank.oldGrid("grid('g', [\n  '@>k . . . k . . . k . . . k',\n], {})"), 'a long @> row is an old grid');
     const mine = P.parse(P.format({ id: 'user_x', user: true, role: 'lead', genres: { dub: 0.5 }, energy: [0, 1], code: "loop('a', () => sleep(4))" }), 'whatever.rad');
     equal(mine.id, 'user_x', 'your patterns keep their id');
     let bad = null;
@@ -466,10 +477,16 @@
       if (mu) assert(gen.health(mu.rows, ['k', 's', 'h']).ok, 'a change stays healthy: ' + mu.rows.join('|'));
       const sw = gen.safe(rows, ['k', 's', 'h'], () => gen.swap(rows));
       if (sw) {
-        const count = (rs) => rs.join(' ').split(/\s+/).sort().join('');
-        equal(count(sw.rows), count(rows));
+        const parts = (rs) => rs.join(' ').split(/\s+/).map(RA.GridGen.split);
+        const count = (rs) => parts(rs).map((c) => c.body + c.mods).filter(Boolean).sort().join(' ');
+        equal(count(sw.rows), count(rows), 'the same sounds');
+        equal(parts(sw.rows).map((c) => c.pre), parts(rows).map((c) => c.pre), 'the arrows stay');
         assert(gen.health(sw.rows, ['k', 's', 'h']).ok, 'a swap stays healthy');
       }
+      // a change keeps the arrows where they are (only how often they turn)
+      const mu2 = gen.mutate(rows, ['k', 's', 'h']);
+      const pre = (c) => RA.GridGen.split(c).pre.replace(/%/g, '');
+      equal(pre(mu2.to), pre(mu2.from), 'an arrow stays: ' + mu2.from + ' -> ' + mu2.to);
     }
     // a grid stuck from the start: any healthy change unsticks it
     const stuck = ['> < K .', '. . . .', 'S . . .', '. . . .'];
@@ -509,11 +526,11 @@
     // a new piece as busy as the old one
     const prof = G.profile(['> a k a', '. . . .'], ['a', 'k']);
     assert(prof.density > 0 && prof.rates.a > prof.rates.k, JSON.stringify(prof));
-    // a saved grid from the abandoned version (rows starting with @>) is never chosen; a grid
-    // the radio makes now is
+    // a saved grid from the abandoned version (one long row per sound, starting with @>) is
+    // never chosen; a grid the radio makes now (rows of 4 to 8, @> at the top left) is
     const bank = new RA.PatternBank([]);
-    bank.upsert({ id: 'user_x', user: true, role: 'lead', code: "grid('grelha', [\n  \"@>a1 a1' . a3\",\n], { a: { som: 'pluck' } })" });
-    bank.upsert({ id: 'user_y', user: true, role: 'lead', code: "grid('grelha', [\n  '> a1 . a3',\n  '. . . .',\n], { a: { som: 'pluck' } })" });
+    bank.upsert({ id: 'user_x', user: true, role: 'lead', code: "grid('grelha', [\n  \"@>a1 a1' . a3 . . a1 . a5 . . .\",\n], { a: { som: 'pluck' } })" });
+    bank.upsert({ id: 'user_y', user: true, role: 'lead', code: "grid('grelha', [\n  \"@>a1 a1' . >a3 v%%\",\n  'v%% a1 . a3 >',\n], { a: { som: 'pluck' } })" });
     equal(bank.byRole('lead').map((p) => p.id), ['user_y']);
     equal(bank.userPatterns().length, 2, 'it stays saved');
   });
@@ -527,6 +544,19 @@
     equal(G.cell('kh', 'x').hits.map((h) => h.letter), ['k', 'h']);
     equal(['.', '#', '=', '~', 'v'].map((t) => G.cell(t, 'x').kind), ['rest', 'skip', 'wait', 'hold', 'rest']);
     equal(G.cell('vh', 'x').dir, 'v');
+    // % right after an arrow: how often it turns (the cell still plays, all the time)
+    equal([G.cell('v%%a3', 'x').turn, G.cell('v%%a3', 'x').chance, G.cell('v%%a3', 'x').hits[0].degree], [0.25, 1, 3]);
+    equal([G.cell('>%h%', 'x').turn, G.cell('>%h%', 'x').chance], [0.5, 0.5]);
+    equal([G.cell('v%', 'x').turn, G.cell('v%', 'x').kind, G.cell('?', 'x').turn], [0.5, 'rest', 1]);
+    {
+      // a row whose last cell turns down half the time (it loops twice on average); the
+      // row below comes back up
+      const g = G.parse('t', ['@>a . . v%b', '^ . . >'], { a: 'x', b: 'y' }, { semente: 3 });
+      let passes = 0, turns = 0;
+      const xs = G.walk(g, G.init(g), 4000).path.map((q) => q[0]);
+      xs.forEach(([x, y], k) => { if (y === 0 && x === 3) { passes++; if (k + 1 < xs.length && xs[k + 1][1] === 1) turns++; } });
+      assert(passes > 100 && turns / passes > 0.4 && turns / passes < 0.6, `v% turns half the time (${turns}/${passes})`);
+    }
     const err = (f) => { try { f(); } catch (e) { return e.message; } return ''; };
     assert(/máximo 4/.test(err(() => G.parse('t', ['@a @a @a @a @a'], { a: 'x' }))), 'at most 4 cursors');
     assert(/não está nos sons/.test(err(() => G.parse('t', ['@>z'], { a: 'x' }))), 'unknown letter');
@@ -660,7 +690,7 @@
     };
     const before = run("loop('b', (i) => { synth('acid_303', harmony_note = 45, { dur: 0.5, amp: 0.21, cutoff: 600 }); sleep(1); s('drumtraks', { n: 6, amp: 0.7, rate: 1.5 }); sleep(1) })".replace('harmony_note = 45', '45'));
     const f = new RA.GridFreeze({ harmony, instruments: lib, sampleCount: () => 16 });
-    const sounds = f.soundsOf(before, 0, 8);
+    const sounds = f.profileOf(before, 0, 8).sounds;
     const a = Object.values(sounds).find((s) => s.som === 'acid_303');
     const p = Object.values(sounds).find((s) => s.s === 'drumtraks');
     equal([a.amp, a.dur, a.opts.cutoff, a.seq.length], [0.21, 0.5, 600, 4], 'the instrument: level, length, cutoff, its notes in order');
@@ -671,36 +701,103 @@
     equal([hit.key, hit.amp, hit.rate], ['drumtraks:6', 0.7, 1.5]);
   });
 
-  runner.test('Freeze into a grid: what a layer played comes back the same from the grid', () => {
+  runner.test('Grid from code: the code runs ahead unheard; its phrases become the rows, joined by columns', () => {
     const lib = new RA.InstrumentLibrary(RA.SOUND_FILES);
     const harmony = new RA.Harmony();
-    const coderWith = () => {
-      const clock = new RA.Clock(120);
-      const coder = new RA.LiveCoder({ scheduler: { clock, at() {} }, audio: { bus: () => null, createBus: () => ({ setFx() {} }) }, emitter: new RA.Emitter(), logger: new RA.Logger() });
-      coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, clock, energy: () => 0.5, instruments: lib }));
-      return coder;
-    };
-    const play = (code) => {
-      const coder = coderWith();
-      const layer = new RA.Layer({ id: 'F', role: 'bass', pattern: { id: 'f', code } });
-      const r = coder.load(layer, code, 0);
-      if (!r.ok) throw new Error(r.error);
-      coder.pump(0, 4);
-      return layer.played.filter((e) => e.beat < 4);
-    };
-    // a bar with drums, notes in two octaves, a held note and an accent
-    const original = play("fx({ lpf: 900 })\ngrid('o', [\"@>K . h . s . h b1 ~ ~ b3 . b5' . k b7,\"], { k: 'bombo_808bd_05', s: 'tarola_808sd_12', h: 'hihat_808_01', b: 'acid_303' }, { tom: 'b' })");
-    const f = new RA.GridFreeze({ harmony, instruments: lib });
-    const r = f.freeze(original.concat([{ kind: 's', key: 'amencutup:3', name: 'amencutup', n: 3, beat: 1 }]), 0, 16, RA.GridFreeze.fxLine("fx({ lpf: 900 })\nloop('x', () => sleep(4))"));
-    assert(r.code.startsWith('fx({ lpf: 900 })\ngrid('), r.code);
-    equal(r.left, ['amencutup:3'], 'a sample with no sound in code is left out');
-    equal(r.offKey, 0);
-    const again = play(r.code);
-    const sig = (evs) => evs.map((e) => `${e.beat}:${e.key}:${(e.notes || []).join(',')}`).sort().join(' ');
-    equal(sig(again), sig(original), 'the same sounds and notes at the same times');
-    // the held note keeps its length (the ~ came back)
-    const held = (evs) => evs.find((e) => e.key === 'acid_303' && e.beat === 1.75);
-    equal(held(again).dur, held(original).dur);
+    const clock = new RA.Clock(120);
+    const coder = new RA.LiveCoder({ scheduler: { clock, at() {} }, audio: { bus: () => null, createBus: () => ({ setFx() {} }) }, emitter: new RA.Emitter(), logger: new RA.Logger() });
+    coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, clock, energy: () => 0.5, instruments: lib }));
+    // a bar of drums: its first half (A) and its second (B) differ
+    const drums = "fx({ lpf: 9000 })\nloop('d', (i) => {\n"
+      + "  const A = 'k.h.s.hh', B = 'k.hks.h.'\n"
+      + "  for (const c of A + B) {\n"
+      + "    if (c === 'k') synth('bombo_808bd_05', 36, { amp: 0.9 })\n"
+      + "    if (c === 's') synth('tarola_808sd_12', 60, { amp: 0.7 })\n"
+      + "    if (c === 'h') synth('hihat_808_01', 60, { amp: 0.3 })\n"
+      + "    sleep(0.25)\n  }\n})";
+    // capture: what it would play, without a sound (nothing scheduled, no layer)
+    const evs = coder.capture(drums, 0, 8);
+    equal(evs.filter((e) => e.beat < 4).map((e) => e.key[0]).join(''), 'bhthhbhbth', 'a bar, in order');
+    assert(evs.every((e) => e.beat < 8), 'only the beats asked for');
+    equal(coder.capture('nothing(', 0, 8), null, 'a code that does not run: null');
+    // the material: step by step, a letter each (k s h); the grid: four rows of 8
+    const freezer = new RA.GridFreeze({ harmony, instruments: lib, sampleCount: () => 16 });
+    const maker = new RA.GridMaker({ coder, freezer });
+    const m = maker.material(drums, 'drums', 0);
+    equal(m.passo, 0.25);
+    equal(m.cells.slice(0, 16).map((c) => c.join('') || '.').join(' '), 'k . h . s . h h k . h k s . h .');
+    const made = maker.make(drums, { role: 'drums', genre: 'idm', seed: 7 });
+    equal(made.fails, [], 'it passes its own checks');
+    const cells = made.rows.map((r) => r.split(' '));
+    equal([cells.length, cells.every((r) => r.length === 8)], [4, true], '4 rows of 8');
+    const body = (c) => RA.GridGen.split(c).body + RA.GridGen.split(c).mods || '.';
+    equal(cells[0].map(body).join(' '), 'k . h . s . h h', 'the first row is the groove, as the code played it');
+    assert(cells[0][0].startsWith('@>'), 'the cursor starts there, going right');
+    // each row has one junction (v and how often it turns); its column has an exit (>)
+    cells.forEach((r, y) => {
+      const j = r.findIndex((c) => /^v%+/.test(c));
+      assert(j >= 0 && r.filter((c) => /^v/.test(c)).length === 1, 'one junction in row ' + y + ': ' + r.join(' '));
+      assert(cells.some((rr, yy) => yy !== y && /^@?>/.test(rr[j])), 'an exit below the junction of row ' + y);
+    });
+    assert(/semente: \d+/.test(made.code) && made.code.startsWith('fx({ lpf: 9000 })'), made.code);
+    // the grid runs, plays only its sounds, and the cursor reaches every row
+    const layer = new RA.Layer({ id: 'G', role: 'drums', pattern: { id: 'g', code: made.code } });
+    const r = coder.load(layer, made.code, 0);
+    assert(r.ok, r.error);
+    coder.pump(0, 64);
+    const keys = new Set(layer.played.map((e) => e.key));
+    assert([...keys].every((k) => ['bombo_808bd_05', 'tarola_808sd_12', 'hihat_808_01'].includes(k)), [...keys].join());
+    const g = RA.Grid.parse('grelha', made.rows, { k: 'k', s: 's', h: 'h' }, { semente: +/semente: (\d+)/.exec(made.code)[1] });
+    equal(new Set(RA.Grid.walk(g, RA.Grid.init(g), 512).path.map((q) => q[0][1])).size, 4, 'every row is heard');
+    // no swing in a straight code; a swung one (its odd sixteenths 0.2 of a step late) keeps it
+    assert(!/swing/.test(made.code), 'straight');
+    const swung = "loop('h', (i) => {\n  for (let k = 0; k < 16; k++) {\n    synth('hihat_808_01', 60, { amp: k % 4 ? 0.3 : 0.5 })\n    sleep(swing(0.25, k, 0.2))\n  }\n})";
+    const sw = maker.make(swung, { role: 'drums', seed: 3 });
+    assert(/swing: 0\.2\b/.test(sw.code), sw.code);
+    const hl = new RA.Layer({ id: 'H', role: 'drums', pattern: { id: 'h', code: sw.code } });
+    assert(coder.load(hl, sw.code, 0).ok);
+    coder.pump(0, 4);
+    const offs = hl.played.filter((e) => e.beat < 4).map((e) => Math.round((e.beat * 4 - Math.floor(e.beat * 4 + 1e-6)) * 100) / 100);
+    assert(offs.length && offs.every((x) => x === 0 || x === 0.2), 'odd steps 0.2 of a step late: ' + offs.join(' '));
+    assert(offs.includes(0.2), 'some are late');
+    // a pattern of the bank (a grid with its phrases) comes in as another arrangement of them:
+    // only its rows change (its sounds, step and seed stay as written)
+    const pat = RA.PATTERNS.find((p) => p.id === 'dub_broken_rims');
+    const again = maker.recompose(pat.code, pat.material, coder.probe(pat.code).grids, { role: 'drums', genre: 'dub', seed: 9 });
+    assert(again.code !== pat.code && coder.probe(again.code).ok, 'recomposed: ' + again.code);
+    const rowsOut = (c) => c.replace(/grid\('grelha', \[\n[\s\S]*?\n\]/, '');
+    equal(rowsOut(again.code), rowsOut(pat.code));
+    equal(again.material.cells, pat.material);
+    equal(RA.GridMaker.notesOf([['a1', 'k'], [], ["A5'"]]), { a: ['1', "5'"] }, 'the notes of the phrases');
+  });
+
+  runner.test('GridComposer: groove, variation, break and fill; a sparse code stays sparse; an odd cycle keeps its length', () => {
+    const C = RA.GridComposer;
+    const mat = (text, times = 4, passo = 0.25) => ({ cells: Array.from({ length: times }, () => text.split(' ')).flat().map((t) => (t === '.' ? [] : t.match(/[a-zA-Z][1-7]?['’,]*/g))), passo, sounds: {} });
+    // drums: the groove is the most heard phrase; the break keeps the strong steps; the fill rolls
+    const comp = new C(new RA.Rng(11));
+    const drums = mat('K . h . s . h h K . h k s . h h');
+    const made = comp.compose(drums, { role: 'drums', genre: 'idm' });
+    equal(made.fails, []);
+    const body = (c) => { const p = RA.GridGen.split(c); return p.body + p.mods || '.'; };
+    const rows = made.rows.map((r) => r.split(' ').map(body));
+    equal(rows[0].join(' '), 'K . h . s . h h');
+    assert(rows[2].every((c, k) => c === '.' || k === 0 || k === 4 || /[A-Z]/.test(c)), 'the break: strong steps only: ' + rows[2].join(' '));
+    assert(rows[3].some((c) => c.includes('*')), 'the fill rolls: ' + rows[3].join(' '));
+    assert(new Set(rows.map((r) => r.join(' '))).size === 4, 'four different rows');
+    // the same material and seed: the same grid
+    equal(new C(new RA.Rng(11)).compose(drums, { role: 'drums', genre: 'idm' }).rows, made.rows);
+    // a bass in 7: rows of 7 (its own cycle), the notes it played
+    const bass = mat('a1 . a3 a5 . a1\' .', 8);
+    const b = new C(new RA.Rng(2)).compose(bass, { role: 'bass' });
+    equal([b.w, b.fails], [7, []]);
+    assert(b.rows[0].split(' ').map(body).join(' ') === "a1 . a3 a5 . a1' .", b.rows[0]);
+    // a pad, one note a bar, in cells of a beat: 3 rows of 4, about as sparse
+    const pad = mat('c1 . . . c5 . . .', 4, 1);
+    const p = new C(new RA.Rng(3)).compose(pad, { role: 'texture' });
+    equal([p.w, p.h, p.fails], [4, 3, []]);
+    // nothing played: no grid
+    equal(new C(new RA.Rng(1)).compose(mat('. . . .'), { role: 'lead' }), null);
   });
 
   runner.test('Sequencer lines: mute() and hits() rows round-trip in the code', () => {
@@ -754,20 +851,20 @@
     assert(text.includes('// ── BATERIA · x') && text.includes("hits('bd:1'") && text.includes("mute('sn:0')"), 'the full code has it all');
   });
 
-  runner.test('STEPS: patterns are measured by cycle, and a chosen count picks fitting ones', () => {
+  runner.test('STEPS: a grid is measured by its rows\' length, and a chosen count picks fitting ones', () => {
     const coder = makeCoder();
     const bank = new RA.PatternBank(RA.PATTERNS);
     const probe = (code) => coder.probe(code, 8);
-    const metal = bank.cycles(bank.get('pl_fm_metal_hits'), probe); // 12, 16 or 20, picked at random
-    assert(metal.length && metal.every((c) => [12, 16, 20].includes(c)), 'pl_fm_metal_hits: ' + metal);
-    equal(bank.cycles(bank.get('fog_kick'), probe), [4]);
-    const seven = bank.cycles(bank.get('pl_seven'), probe); // it picks its meter at random (14, 20, 22)
-    assert(seven.length >= 2 && seven.every((c) => [14, 20, 22].includes(c)), 'pl_seven: ' + seven);
+    // (a row of 7 at 1/4 is a cycle of 7 sixteenths; a row of 6 at 1/2, of 12)
+    for (const p of RA.PATTERNS.slice(0, 40)) {
+      const g = Object.values(probe(p.code).grids)[0];
+      const n = Math.round(g.w * g.opts.passo * 4);
+      equal(bank.cycles(p, probe), n <= 32 ? [n] : [], p.id);
+    }
     const fits = RA.PatternBank.fits;
     assert(fits([4, 16], 16) && !fits([4], 16) && fits([4], 4) && fits([], 12) && !fits([12], 16) && fits([12, 20], 20) && !fits([16], 12), 'fits');
     const w = Object.assign(RA.Genres.zeroWeights(), { ae: 1 });
-    // (roles with no pattern of that cycle fall back to the usual pick)
-    for (const [role, steps] of [['perc', 12], ['perc', 16], ['drums', 20]]) {
+    for (const [role, steps] of [['perc', 6], ['perc', 12], ['drums', 8], ['lead', 7]]) {
       const meter = { steps, probe };
       for (let k = 0; k < 10; k++) {
         const p = bank.pick(role, w, 0.5, new RA.Rng(k), [], meter);
@@ -1364,7 +1461,7 @@
     const lib = new RA.InstrumentLibrary(RA.SOUND_FILES);
     const p = RA.PATTERNS.find((x) => x.id === 'ae_glitch_hats');
     const code = RA.CodeTools.withInstruments(p.code, lib);
-    assert(code.startsWith("inst('hat_synth', { osc: ["), code.split('\n')[0]);
+    assert(code.startsWith("inst('hat_synth', { layers: [{ osc: ["), code.split('\n')[0]);
     // the generated line, run as code, defines exactly the library's instrument
     const coder = makeCoder();
     const api = new RA.LanguageApi({ coder, audio: null, harmony: new RA.Harmony(), clock: new RA.Clock(90), energy: () => 0.5, instruments: lib });
@@ -1374,10 +1471,10 @@
     const layer = new RA.Layer({ id: 'L', role: 'perc', pattern: p });
     assert(coder.load(layer, code, 0).ok, 'loads');
     equal(changes, 0, 'unchanged instrument is not rewritten');
-    // editing a number in the inst line changes the instrument
+    // editing a number in the inst line changes the instrument (the noise part's release)
     const edited = code.replace('release: 0.035', 'release: 0.2');
     assert(coder.load(layer, edited).ok, 'edited loads');
-    equal(lib.get('hat_synth').release, 0.2);
+    equal(lib.get('hat_synth').layers[1].release, 0.2);
     assert(coder.probe(RA.CodeTools.updateInstrument(edited, 'hat_synth', RA.SOUNDS.hat_synth)).ok, 'probe ok');
     // a sound made of parts, with the sample it replaces: inst(name, { layers }, { substitui })
     const drum = RA.InstrumentLibrary.clone(lib.get('bombo_808bd_05'));

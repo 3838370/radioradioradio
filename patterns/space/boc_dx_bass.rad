@@ -1,11 +1,12 @@
 // role: bass
 // genres: space 0.5
 // energy: 0.2-1
+// frases: 9x a1 . . . | 3x a5, . . . a1 . . . | a5, . . .
 params({ sub: 'dx_bass' })
 fx({ lpf: 900 })
-loop('bass', (i) => {
-  for (const b of bassline('b', { style: 'sub' })) {
-    if (b.note) synth(P.sub, b.note, { dur: b.len, amp: 0.38 * b.vel, detune: rrand(-10, 10) })
-    sleep(b.dur)
-  }
-})
+grid('grelha', [
+  '@>a1 . . . >a1 >% . v%%',
+  'v%%a1 . . . a5, > . >%',
+  '>%a3 . . . v%%a1 . . >',
+  '>a1 . . . >%a1 v% a3 a3*',
+], { a: { som: P.sub, amp: 0.304, dur: 2, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 63161 })

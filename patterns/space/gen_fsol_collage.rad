@@ -1,10 +1,11 @@
 // role: texture
 // genres: space 1
 // energy: 0-1
+// frases: . . . . . . P . . . . . . p p | 8x . | p . . b . . . . . . . p p . . . b b b b b P . . b . . . . B p . b . . B . . . . .
 fx({ rev: 0.5, delay: 0.35, lpf: 5000 })
-loop('collage', (i) => {
-  for (const e of collage('c', { rate: walk('rate', 0.25, 0.8, 0.1) })) {
-    if (e.s) s(e.s, { n: e.n, rate: e.rate, begin: e.begin, pan: e.pan, amp: e.amp, cut: 2.5 })
-    sleep(e.dur)
-  }
-})
+grid('grelha', [
+  '@> >% b > v%%',
+  '. >P v%% . >%',
+  '. . >%b v%% >b%',
+  '. v% >b >%b b*',
+], { b: { s: 'space', n: 4, amp: 0.367, rate: 0.5 }, p: { s: 'speechless', n: 8, amp: 0.348, rate: 1.5 } }, { passo: 1/2, ciclo: 8, semente: 1820 })

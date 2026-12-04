@@ -1,9 +1,11 @@
 // role: texture
 // genres: space 0.7
 // energy: 0-0.8
+// frases: 2x c1 . . .
 params({ pad: 'shimmer_pad' })
 fx({ rev: 0.6, lpf: 6000 })
-loop('wash', (i) => {
-  synth(P.pad, harm(2, ''), { dur: 12, attack: 4, release: 5, amp: 0.18 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>c1 . >% v%%',
+  'v%% . > >%c1',
+  '>%c2 . v% >',
+], { c: { som: P.pad, amp: 0.18, dur: 12, acorde: 3, opts: { attack: 4, release: 5 }, oitava: 2 } }, { passo: 4, ciclo: 1, tom: 'c', semente: 4755 })

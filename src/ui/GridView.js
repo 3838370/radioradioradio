@@ -1,7 +1,5 @@
 import { PatternBank } from '../music/PatternBank.js';
-import { GridGen } from '../music/GridGen.js';
 import { Grid } from '../lang/Grid.js';
-import { Rng } from '../core/Rng.js';
 import { Theme } from './Theme.js';
 
 // GridView: the GRELHA view. Every layer is a box with a small grid, like a little 2D
@@ -15,10 +13,10 @@ import { Theme } from './Theme.js';
 //   ...
 //   MUTA: A CADA 8 C   ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬ (the time to the next change)
 //
-// A layer written with grid() shows its own grid (click a cell to edit it). Any other layer
-// shows its last bar as a 4×4 grid (GridFreeze.compact), the cursor on the step playing;
-// [congelar] turns it into a real grid(). Each box is drawn once into a picture and redrawn
-// only when its cells change; each frame draws only the cursor and the bar.
+// Every layer plays a grid() from its first bar (GridMaker): the box shows it, the cursor on
+// the step playing (click a cell to edit it). A layer whose code isn't a grid (the listener's
+// own code) shows an empty box. Each box is drawn once into a picture and redrawn only when
+// its cells change; each frame draws only the cursor and the bar.
 export class GridView {
   static RULER = ['.', '>', '<', '^', 'v', '?', '#', '=', '~', '*', '%'];
   static HEADER = 26;
@@ -32,9 +30,7 @@ export class GridView {
     this.boxes = [];
     this.hits = [];
     this.pictures = new Map();  // layer id -> { key, canvas, d }
-    this.derived = new Map();   // layer id -> { bar, grid } (a layer's last bar as a 4×4 grid)
     this.sel = null;            // the selected cell: { layerId, name, x, y, draft, error }
-    this.freezer = null;        // GridFreeze (set by the App)
     this.harmony = null;        // the radio's harmony (set by the App): a cell's note by name
   }
 
@@ -56,47 +52,16 @@ export class GridView {
     return null;
   }
 
-  // What a box shows: { name, g (grid), own (a grid() of the layer) } or a derived 4×4 grid.
-  shown(layer, beat) {
+  // What a box shows: { name, g (grid), own: true, legend }, or an empty box.
+  shown(layer) {
     const own = GridView.gridsOf(layer).find((x) => x.g.opts.tipo === 'instrumento') || GridView.gridsOf(layer)[0];
     if (own) {
       const rows = own.g.rows.map((r) => r.map((c) => c.raw));
       this.noteChanges(layer.id, rows);
       return { name: own.name, rows, g: own.g, own: true, legend: GridView.legendOf(own.g) };
     }
-    // any other layer: the program it would get with its own sounds (a preview; [pôr em
-    // grelha] installs exactly this), made again only when its sounds change
-    const bar = Math.floor(beat / 4);
-    const d = this.derived.get(layer.id);
-    if (d && d.bar === bar) return d.view;
-    // (the last 4 bars, or since it came in: a layer that has played one bar isn't half as dense)
-    const from = Math.min(beat - 1, Math.max(beat - 16, (layer.enteredBar || 0) * 4));
-    const prof = this.freezer ? this.freezer.profileOf(layer.played || [], from, beat) : { sounds: {}, counts: {}, steps: 64 };
-    const sounds = prof.sounds;
-    // how often it played (hits per step, with chords and kicks counted once a step) and how
-    // much each sound: the grid keeps both
-    // A slow tonal layer (a drone, a pad: a sound a bar or less) gets longer steps (1, 2 or 4
-    // beats a cell), or a 4×4 of sixteenths would play it far more often than it did; drums
-    // and percussion keep their sixteenths.
-    const onsets = prof.onsets || 0;
-    const perBar = onsets * 16 / Math.max(1, prof.steps);
-    const slow = onsets > 0 && perBar <= 1 && !['drums', 'perc'].includes(layer.role);
-    const passo = slow ? (perBar >= 0.5 ? 1 : perBar >= 0.25 ? 2 : 4) : 0.25;
-    // and each sound as often as it played (hits a grid step)
-    const rates = Object.fromEntries(Object.entries(prof.counts).map(([l, n]) => [l, n * 16 / Math.max(1, prof.steps) * passo / 4]));
-    const target = { density: perBar * passo / 4, weights: prof.counts, rates };
-    const [w, h] = this.sizeOf(layer.id);
-    // (made again when its sounds, the size or how dense it plays change)
-    const key = `${w}x${h}|${passo}|${Math.round(target.density * 10)}|` + Object.entries(sounds).map(([l, s]) => l + (s.som || `${s.s}:${s.n}`)).sort().join('|');
-    if (d && d.key === key) { d.bar = bar; return d.view; }
-    const letters = Object.keys(sounds);
-    let seed = 7;
-    for (const c of layer.id) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
-    // (each cell of a tonal sound with its note: the sound's own notes, in the order it played them)
-    const rows = letters.length ? GridGen.withNotes(new GridGen(new Rng(seed)).make(letters, layer.role, this.genre, w, h, target), sounds) : Array.from({ length: h }, () => new Array(w).fill('.').join(' '));
-    const view = { name: null, rows: rows.map((r) => r.split(' ')), own: false, legend: GridView.legendOf({ sounds }), empty: !letters.length, sounds, passo, preview: true };
-    this.derived.set(layer.id, { bar, key, view });
-    return view;
+    // (the listener's own code, not a grid: nothing to show)
+    return { name: null, rows: [['.']], own: false, legend: '', empty: true };
   }
 
   // A cell that changed (a mutation, an edit) is typed in like the cards' code: for
@@ -116,8 +81,6 @@ export class GridView {
 
   // The grid sizes a box goes through, clicking its size in the footer.
   static SIZES = [[2, 2], [3, 3], [4, 4], [6, 4], [8, 4], [8, 8]];
-
-  sizeOf(layerId) { return (this.sizes && this.sizes.get(layerId)) || [4, 4]; }
 
   // The next size after [w, h].
   static nextSize(w, h) {
@@ -152,7 +115,7 @@ export class GridView {
     const gap = 12;
     const bw = (w - gap * (cols - 1)) / cols;
     const bh = Math.max(GridView.HEADER + GridView.FOOTER + 80, (vh - gap * (rowsN - 1)) / Math.min(rowsN, 2));
-    const views = layers.map((l) => this.shown(l, beat));
+    const views = layers.map((l) => this.shown(l));
     // what each cell shows this bar (a note's name follows the chord)
     const bar = Math.floor(beat / 4 + 1e-6);
     for (const v of views) v.labels = v.rows.map((r) => r.map((raw) => this.label(raw, v, bar)));
@@ -186,7 +149,7 @@ export class GridView {
       this.boxes.push({ layer: b.layer, x: b.x, y: b.y, w: b.w, h: b.h, part: pic.part, v: b.v });
     }
     ctx.restore();
-    for (const id of this.pictures.keys()) if (!live.has(id)) { this.pictures.delete(id); this.derived.delete(id); }
+    for (const id of this.pictures.keys()) if (!live.has(id)) this.pictures.delete(id);
     if (this.sel && !live.has(this.sel.layerId)) this.sel = null;
     if (!layers.length) { p.fill(T.dim); p.text('ainda nada a tocar', x0 + m.pad, top + 24); }
   }
@@ -241,10 +204,12 @@ export class GridView {
     return pic;
   }
 
-  // A cell's text as shown: upper case, at most 3 characters (v stays the down arrow).
+  // A cell's text as shown: its arrow as it is (v is the arrow, never a sound) without the %
+  // of how often it turns, its sounds in upper case; 3 characters at most.
   static symbol(raw) {
-    const s = raw === '.' ? '.' : raw.length > 3 ? raw.slice(0, 3) : raw;
-    return s === 'v' ? 'v' : s.toUpperCase();
+    if (raw === '.') return '.';
+    const m = /^(@?)([><^v?]?)%*(.*)$/.exec(raw);
+    return (m[1] + m[2] + m[3].toUpperCase()).slice(0, 3) || '.';
   }
 
   // What a cell shows in bar `bar`: where a tonal sound plays a degree (a3, c5'), the note it
@@ -372,26 +337,18 @@ export class GridView {
     const still = layer.locked || status.freeze;
     p.fill(T.dim);
     p.textSize(m.small - 1);
-    p.text(!v.own ? 'ainda é código: esta grelha é só uma ideia'
+    p.text(!v.own ? 'não é uma grelha: código teu'
       : still ? (layer.locked ? 'bloqueada: não muda' : 'BLOQUEAR ligado: não muda')
       : `muda daqui a ${left} compasso${left > 1 ? 's' : ''}`, b.x + m.pad, fy + 8);
-    const act = !v.own && !v.empty ? ['freeze', '[pôr em grelha]'] : null;
-    let ax = b.x + b.w - m.pad;
-    if (act) {
-      const aw = p.textWidth(act[1]);
-      ax -= aw;
-      p.fill(T.text);
-      p.text(act[1], ax, fy + 8);
-      this.hits.push({ type: act[0], layerId: layer.id, x: ax - 3, y: fy - 4, w: aw + 6, h: 16 });
-      ax -= 12;
-    }
     // the grid's size: click for the next one (2×2 … 8×8)
-    const size = `[${v.own ? `${v.g.w}×${v.g.h}` : this.sizeOf(layer.id).join('×')}]`;
-    const sw = p.textWidth(size);
-    ax -= sw;
-    p.fill(T.bright);
-    p.text(size, ax, fy + 8);
-    this.hits.push({ type: 'size', layerId: layer.id, x: ax - 3, y: fy - 4, w: sw + 6, h: 16 });
+    if (v.own) {
+      const size = `[${v.g.w}×${v.g.h}]`;
+      const sw = p.textWidth(size);
+      const ax = b.x + b.w - m.pad - sw;
+      p.fill(T.bright);
+      p.text(size, ax, fy + 8);
+      this.hits.push({ type: 'size', layerId: layer.id, x: ax - 3, y: fy - 4, w: sw + 6, h: 16 });
+    }
     if (v.own && !still) {
       const bwid = b.w - 2 * m.pad;
       p.fill(T.faint);

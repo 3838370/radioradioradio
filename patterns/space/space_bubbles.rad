@@ -1,11 +1,12 @@
 // role: perc
 // genres: space 1
 // energy: 0-1
-params({ space: 'bubble', odds: 3 })
+// frases: 8x . | p . b | 19x . | d . . . . . e | 13x . | b . f . . . . . g . . . . . i . d . j . . . i . . . j . . . . . . . d . . . j . b | 13x . | j . j . . . j . f | 9x . | i . j . p .
+params({ space: 'bubble' })
 fx({ rev: 0.45, delay: 0.3 })
-loop('bubbles', (i) => {
-  for (let k = 0; k < 8; k++) {
-    if (one_in(P.odds)) s(P.space, { n: rrand_i(0, 7), amp: 0.1, rate: choose([0.75, 1, 1.5]), pan: rrand(-0.7, 0.7) })
-    sleep(0.5)
-  }
-})
+grid('grelha', [
+  '@> . >p . b v%%',
+  '>d . . v%% . >%',
+  '. . v%%p >% . >',
+  'v%i e >%d >f j* g',
+], { b: { s: P.space, n: 1, amp: 0.1, rate: 0.75 }, d: { s: P.space, n: 5, amp: 0.1 }, e: { s: P.space, n: 7, amp: 0.1 }, f: { s: P.space, n: 4, amp: 0.1, rate: 1.5 }, g: { s: P.space, n: 0, amp: 0.1, rate: 1.5 }, i: { s: P.space, n: 2, amp: 0.1, rate: 1.5 }, j: { s: P.space, n: 3, amp: 0.1 }, p: { s: P.space, n: 6, amp: 0.1, rate: 1.5 } }, { passo: 1/4, semente: 25124 })

@@ -1,11 +1,12 @@
 // role: keys
 // genres: space 1
 // energy: 0-0.9
+// frases: 2x c1 . . . . . c1 . c1 . . . . . . . c1 . . . . . c1 . | 2x c1 . . . . . c1 .
 params({ pad: 'space_choir' })
 fx({ rev: 0.6, lpf: 2400 })
-loop('choir', (i) => {
-  for (const c of chords('c', { voicing: vary('v', ['sus2', 'wide'], 16), rhythm: 'long', octave: 1 })) {
-    if (c.notes) synth(P.pad, c.notes, { dur: c.len, amp: 0.18 * c.vel })
-    sleep(c.dur)
-  }
-})
+grid('grelha', [
+  '@>c1 . > >% . v%%',
+  'v%%c3 . . > . >%',
+  '>%c7, . v%% . . >',
+  '>c1 . >%c1* v% . .',
+], { c: { som: P.pad, amp: 0.166, dur: 2.75, acorde: 4, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 52600 })

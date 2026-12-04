@@ -1,10 +1,11 @@
 // role: perc
 // genres: acid 0.7
 // energy: 0.2-1
+// frases: 4x P . . b . . b . b . p . p . . . | 4x B . . b . . b . b . b . p . . .
 fx({ rev: 0.3, delay: 0.2 })
-loop('toms', (i) => {
-  for (const n of melody('t', { style: 'ostinato', octave: 1 })) {
-    if (n.note) s(n.note % 3 == 0 ? '808lt' : n.note % 3 == 1 ? '808mt' : '808ht', { n: 0, amp: 0.16 * n.vel, rate: 1 + (n.note % 5) * 0.03 })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@>b . >%b . >p v%%',
+  'v%% . >b . b >%',
+  '>%b . . . v%% >',
+  '>b . v%b . >%p b*',
+], { b: { s: '808mt', n: 0, amp: 0.134, rate: 1.06 }, p: { s: '808ht', n: 0, amp: 0.132, rate: 1.06 } }, { passo: 1/4, semente: 8769 })

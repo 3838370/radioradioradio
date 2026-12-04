@@ -128,6 +128,8 @@ export class Composer {
       else if (!this.settings.get('densityAuto')) this.moveCount(bar);
       this.nextMove = bar + this.interval();
     }
+    // the grids change as they play, every bar, whatever view is open (App.gridTick)
+    if (this.onBarHook) this.onBarHook(bar);
     this.scheduler.at((bar + 1) * 4, () => this.onBar(bar + 1));
   }
 
@@ -303,7 +305,7 @@ export class Composer {
   }
 
   // The PARAMS weight for each kind of move.
-  static WEIGHTS = { swap: 'wSwap', reroll: 'wReroll', timbre: 'wTimbre', mutate: 'wMutate', reset: 'wMutate', dropout: 'wDropout', reharm: 'wReharm', collage: 'wCollage' };
+  static WEIGHTS = { swap: 'wSwap', reroll: 'wReroll', timbre: 'wTimbre', mutate: 'wMutate', dropout: 'wDropout', reharm: 'wReharm', collage: 'wCollage' };
 
   static hasNumbers(code) { return Object.values(CodeTools.paramsOf(code)).some((v) => typeof v === 'number'); }
 
@@ -330,7 +332,6 @@ export class Composer {
         out.push({ score: 0.12 * (0.5 + v) * I('timbre') / free.length, run: () => this.timbre(l, bar) });
       }
       if (Composer.hasNumbers(l.code)) out.push({ score: 0.35 * I('mutate') / free.length, run: () => this.mutate(l, bar) });
-      if (l.code !== this.deck.fullCode(l.base || l.pattern.code)) out.push({ score: 0.15 * (1 - v) * I('reset') / free.length, run: () => this.deck.reset(l, bar) });
       if (free.length >= 2 && !l.muted) out.push({ score: (0.04 + 0.25 * dubby) * I('dropout') / free.length, run: () => this.dropout(l, bar) });
     }
     if (this.settings.get('key') === 'auto' || this.settings.get('mode') === 'auto') {

@@ -1,11 +1,12 @@
 // role: bass
 // genres: acid 0.6
 // energy: 0.4-1
+// frases: 7x a1 . . . . a7, . . | . a1 . . . a7, . .
 params({ sub: 'sub808' })
 fx({ lpf: 900, crush: 0.04 })
-loop('bass', (i) => {
-  for (const b of bassline('b', { style: '808' })) {
-    if (b.note) synth(P.sub, b.note, { dur: b.len, amp: 0.48 * b.vel })
-    sleep(b.dur)
-  }
-})
+grid('grelha', [
+  '@>a1 >% . . . >a7, . v%%',
+  'v%% >a7, . . a1 . . >%',
+  '>%a1 . . . . v%% . >',
+  '>a1 v% . . . >%a7, a3 a3*',
+], { a: { som: P.sub, amp: 0.384, dur: 2, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 84712 })

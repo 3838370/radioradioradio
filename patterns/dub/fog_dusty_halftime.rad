@@ -1,17 +1,12 @@
 // role: drums
 // genres: dub 1, space 0.5
 // energy: 0.2-0.8
-// influências: Boards of Canada (hip-hop lento e gasto), Burial (o estalido), Aphex Twin SAW (o 808 solto)
+// frases: 3x K+H . h . s+h . h . H . k+h . s+h . . h | K+H . h . s+h . h . H . k+h . k+h . k H | 4x K+H . h . s+h . h k H . k+h . s+h . . h
 params({ kick: '808bd', snare: '808sd', hat: 'hh27' })
 fx({ lpf: 3200, crush: 0.1, rev: 0.22, wobble: 0.2 })
-loop('kit', (i) => {
-  const b = beat('b', { style: vary('style', ['boc_hiphop', 'downtempo'], 32), density: 0.45 })
-  for (let k = 0; k < b.length; k++) {
-    const st = b[k]
-    if (st.k) s(P.kick, { n: 3, amp: 0.75 * st.v })
-    if (st.s) s(P.snare, { n: 6, amp: 0.32 * st.v, rate: 0.85 })
-    if (st.h) s(P.hat, { n: 4, amp: 0.07 * st.v, pan: 0.2 })
-    if (st.p) s('click', { n: 1, amp: 0.05 * st.v, pan: -0.3 })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>H . kh . sh . >% v%%h',
+  'KH . h . v%%sh . >h >%',
+  'v%% . . . >%s . . >',
+  '>%KH . h . >sh . v%h k*',
+], { h: { s: P.hat, n: 4, amp: 0.055 }, k: { s: P.kick, n: 3, amp: 0.556 }, s: { s: P.snare, n: 6, amp: 0.281, rate: 0.85 } }, { passo: 1/4, semente: 2332 })

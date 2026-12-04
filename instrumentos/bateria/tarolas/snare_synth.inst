@@ -1,24 +1,44 @@
 // nome: snare_synth
 {
-  "osc": [
+  "layers": [
     {
-      "type": "noise",
-      "level": 0.9
+      "osc": [
+        {
+          "type": "triangle",
+          "ratio": 0.7
+        },
+        {
+          "type": "sine",
+          "ratio": 1.32,
+          "level": 0.35,
+          "decay": 0.05
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0,
+      "release": 0.11,
+      "pitch": {
+        "from": 5,
+        "time": 0.02
+      },
+      "cutoff": 3000,
+      "res": 0.5,
+      "gain": 1.1771
     },
     {
-      "type": "triangle",
-      "level": 0.5
+      "osc": [
+        {
+          "type": "noise"
+        }
+      ],
+      "attack": 0.001,
+      "dur": 0.012,
+      "release": 0.2,
+      "ftype": "bandpass",
+      "cutoff": 5200,
+      "res": 0.6,
+      "hpf": 1200,
+      "gain": 1.0594
     }
-  ],
-  "attack": 0.001,
-  "dur": 0,
-  "release": 0.18,
-  "ftype": "bandpass",
-  "cutoff": 1800,
-  "res": 0.7,
-  "pitch": {
-    "from": 7,
-    "time": 0.03
-  },
-  "gain": 0.5
+  ]
 }

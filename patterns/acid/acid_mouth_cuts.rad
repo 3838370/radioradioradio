@@ -1,10 +1,11 @@
 // role: texture
 // genres: acid 1
 // energy: 0.3-1
+// frases: 19x . | p . . . . . p b . . . . . . d | 2x . . . P | 2x . . b . . | 8x . | d p . .
 fx({ delay: 0.2, crush: 0.1, lpf: 6000 })
-loop('mouth', (i) => {
-  for (const e of collage('c', { pool: ['mouth', 'diphone', 'glitch'], rate: walk('r', 0.3, 0.7, 0.1) })) {
-    if (e.s) s(e.s, { n: e.n, rate: e.rate, begin: e.begin, pan: e.pan, amp: e.amp * 0.6, cut: 0.3 })
-    sleep(e.dur)
-  }
-})
+grid('grelha', [
+  '@> . . > v%%p',
+  '>p v%%b . . >%',
+  'p% >% . v%% >p',
+  'v% >d ? >%p p*',
+], { b: { s: 'diphone', n: 1, amp: 0.221 }, d: { s: 'mouth', n: 3, amp: 0.249 }, p: { s: 'glitch', n: 0, amp: 0.174 } }, { passo: 1/2, ciclo: 8, semente: 95074 })

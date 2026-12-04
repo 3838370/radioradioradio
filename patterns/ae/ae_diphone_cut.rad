@@ -1,10 +1,11 @@
 // role: texture
 // genres: ae 1
 // energy: 0.2-1
+// frases: . . p . b . b . . . B . . . . . . . b . d | 9x . | p . p . . . b | 9x . | 2x p . . . . . . . | d . p . D . B . b | 9x . | b . . . D . p . . . . . D . . . p . . . . . d . D . d | 13x . | b . . . . . d .
 fx({ crush: 0.1, delay: 0.2, lpf: 5000 })
-loop('speech', (i) => {
-  for (const e of collage('c', { pool: ['diphone2', 'numbers'], rate: walk('r', 0.3, 0.7, 0.1) })) {
-    if (e.s) s(e.s, { n: e.n, rate: e.rate * choose([1, 1.5]), begin: e.begin, pan: e.pan, amp: e.amp * 0.6, cut: 0.25 })
-    sleep(e.dur)
-  }
-})
+grid('grelha', [
+  '@> >p . . v%%',
+  '> . v%% . >%p',
+  '. v%%p >% p% >',
+  'v%p >% >D . B*',
+], { b: { s: 'diphone2', n: 4, amp: 0.223, rate: 1.125 }, d: { s: 'numbers', n: 2, amp: 0.197, rate: 0.75 }, p: { s: 'numbers', n: 7, amp: 0.252, rate: 1.5 } }, { passo: 1/4, semente: 24462 })

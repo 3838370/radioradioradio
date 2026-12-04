@@ -85,13 +85,33 @@ export class Layers {
       probe = coder.probe(code);
     }
     if (!probe.ok) { logger.add(`saltei ${pattern.id}: ${probe.error}`, 'err'); return null; }
+    const startBeat = startBar * 4;
+    let made = null;
+    // only grids are heard. A pattern is a grid: with its phrases (// frases:) it comes in as
+    // another arrangement of them; a grid without them plays as written. Code (one the
+    // listener pasted) comes in as the grid made from what it plays, from its first bar.
+    const gm = this.c.gridMaker;
+    const grid = Object.keys(probe.grids || {}).length > 0;
+    const o = { role, genre: this.c.drift.dominant(), start: startBeat, seed: this.c.rng.int(1, 999999) };
+    if (gm && !grid) {
+      made = gm.make(code, o);
+      if (!made) { logger.add(`saltei ${pattern.id}: não tem sons para uma grelha`, 'err'); return null; }
+      code = this.fullCode(made.code);
+    } else if (gm && pattern.material && !asIs) {
+      made = gm.recompose(base, pattern.material, probe.grids, o);
+      if (made) code = this.fullCode(made.code);
+    }
+    if (made) {
+      probe = coder.probe(code);
+      if (!probe.ok) { logger.add(`saltei ${pattern.id}: a grelha não corre (${probe.error})`, 'err'); return null; }
+    }
     samples.preload(probe.samples);
     const layer = new Layer({ id: `${role}-${++this.serial}`, role, pattern });
-    const startBeat = startBar * 4;
     const res = coder.load(layer, code, startBeat);
     if (!res.ok) { logger.add(`saltei ${pattern.id}: ${res.error}`, 'err'); return null; }
     layer.base = base;
     layer.enteredBar = startBar;
+    if (made) layer.gridSource = made.material; // (what a new piece of its grid is made of)
     layer.changes = base === r.code ? r.changes : [];
     this.memory.note(pattern.id, base === r.code ? r.sig : null, startBar);
     const at = Math.max(audio.ac.currentTime, clock.timeOf(startBeat));
@@ -108,6 +128,7 @@ export class Layers {
     const { audio, clock, scheduler, coder, emitter } = this.c;
     if (this.map.get(layer.role) === layer) this.map.delete(layer.role);
     const startBeat = startBar * 4;
+    let made = null;
     const bus = audio.bus(layer.id);
     if (bus) bus.fade(0, seconds, Math.max(audio.ac.currentTime, clock.timeOf(startBeat)));
     scheduler.at(startBeat + Math.ceil(seconds / clock.spb()) + 1, () => {
@@ -135,12 +156,6 @@ export class Layers {
     return fresh;
   }
 
-  // Back to the version it came in with, before any tweaks or timbre moves.
-  reset(layer, bar) {
-    if (!this.c.coder.load(layer, this.fullCode(layer.base || layer.pattern.code)).ok) return;
-    this.c.emitter.emit('layer:change', { layer, desc: 'de volta ao original' });
-    this.c.logger.add(`compasso ${bar}: ${PatternBank.roleLabel(layer.role)} de volta ao código original`);
-  }
 
   // ───── the listener's actions ─────
 

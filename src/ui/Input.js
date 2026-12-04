@@ -112,7 +112,6 @@ export class Input {
     if (b.type === 'size') return this.app.cycleGridSize(b.layerId);
     if (b.type === 'sound') return this.app.openLayerPanel(b.layerId);
     if (b.type === 'regen') return this.app.composer.regenerate(b.layerId);
-    if (b.type === 'freeze') return this.app.freezeLayer(b.layerId);
     if (b.type !== 'ruler' || !gv.sel) return;
     if (b.key === 'OK') return this.app.commitGridCell();
     if (b.key === '×') { gv.sel = null; return; }

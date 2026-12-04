@@ -1,11 +1,12 @@
 // role: lead
 // genres: space 0.5
 // energy: 0-1
+// frases: a3' . . . a1' . . . . . a5' . . . . . A3' . . . a1' . . . . . a5' | 2x . . . . . a6 . . . a3 . . . . . a7 | . . . . .
 params({ boc_lead: 'boc_flute' })
 fx({ rev: 0.45, delay: 0.25, wobble: 0.2 })
-loop('flute', (i) => {
-  for (const n of melody('f', { style: 'drift', octave: 2 })) {
-    if (n.note) synth(P.boc_lead, n.note, { dur: n.len, amp: 0.22 * n.vel, detune: n.detune })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  '@> . >% . a6 . v%%',
+  '. . >a7 . v%% . >%',
+  'v%% . . . >%a5 . >',
+  ">%a3' . v% . >a1'* . .",
+], { a: { som: P.boc_lead, amp: 0.157, dur: 2, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 64788 })

@@ -1,12 +1,12 @@
 // role: keys
 // genres: dub 1
 // energy: 0.15-1
+// frases: 2x . . c1 . | . . C1 | 4x . . . c1 | . . . . | 8x . . . c1 | .
 params({ stab: 'stab' })
 fx({ delay: 0.55, rev: 0.3, lpf: 2600 })
-loop('stab', (i) => {
-  const voicing = vary('voicing', ['m7', 'dub', 'sus4', 'm7'], 16)
-  for (const c of chords('c', { voicing, rhythm: 'stab', density: 0.6 })) {
-    if (c.notes) synth(P.stab, c.notes, { dur: c.len, amp: 0.36 * c.vel, cutoff: walk('cut', 600, 2200, 0.12) })
-    sleep(c.dur)
-  }
-})
+grid('grelha', [
+  '@> . >c1 >% . v%%',
+  'c1 . . > v%%C1 >%',
+  '. . v%%c3 . >% >',
+  'c1 . >% v% >C1* .',
+], { c: { som: P.stab, amp: 0.306, dur: 0.25, acorde: 4, opts: { cutoff: 1894 }, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 71010 })

@@ -1,11 +1,12 @@
 // role: keys
 // genres: space 0.5
 // energy: 0.2-1
+// frases: 2x c1 . . . c1 . . . c1 . . . . . . . | 2x c1 . . . . c1 . . | c1 . . . | 2x . . . . c1 | . .
 params({ pad: 'dx_pad' })
 fx({ rev: 0.45, delay: 0.2 })
-loop('pad', (i) => {
-  for (const c of chords('c', { voicing: vary('v', ['add9', 'sus2', 'wide'], 16), rhythm: 'long', octave: 1 })) {
-    if (c.notes) synth(P.pad, c.notes, { dur: c.len, amp: 0.18 * c.vel })
-    sleep(c.dur)
-  }
-})
+grid('grelha', [
+  '@> >% >c1 . . v%%',
+  '. > . . v%%c1 >%',
+  '. . v%%c7, . >% >',
+  'c1 v% >% . >c1* .',
+], { c: { som: P.pad, amp: 0.16, dur: 2, acorde: 4, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 60523 })

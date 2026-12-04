@@ -1,11 +1,12 @@
 // role: bass
 // genres: acid 1, ae 0.5
 // energy: 0.4-1
+// frases: 5x A1 A7 a1' a1 a7 a5 . . a7, . a1 a5 . . . . | 3x A1 A7 a1' a1 a1' a5 . . a7, . a1 a5 . . . .
 params({ acid: 'tb303_square' })
 fx({ lpf: 4000, crush: 0.06 })
-loop('acid', (i) => {
-  for (const b of bassline('b', { style: 'acid' })) {
-    if (b.note) synth(P.acid, b.note, { dur: b.len * 0.7, amp: 0.34 * b.vel, cutoff: b.accent ? 1400 : walk('cut', 220, 900, 0.15) })
-    sleep(b.dur)
-  }
-})
+grid('grelha', [
+  '@>a7, . >a1 a5 . . . v%%',
+  ">A1 A7 a1' a1 a7 a5 v%% >%",
+  'a7, . v%% . . . >% >',
+  'v%a7, . >%a1 a5 . . >a2 a2*',
+], { a: { som: P.acid, amp: 0.272, dur: 0.175, opts: { cutoff: 754 }, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 24847 })

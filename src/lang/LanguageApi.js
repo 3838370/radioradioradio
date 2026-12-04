@@ -175,9 +175,12 @@ export class LanguageApi {
     state.trace.push({ start: it.start + it.cursor, passo: o.passo, step0, path });
     if (state.trace.length > 4) state.trace.shift();
     const base = it.cursor;
+    // swing: the odd steps (counted in time, from the start of the song) a little late
+    const swing = Math.max(0, Math.min(0.5, +o.swing || 0)) * o.passo;
+    const pos0 = Math.round((it.start + base) / o.passo);
     try {
       for (const h of hits) {
-        const at = base + h.k * o.passo;
+        const at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
         const beat = it.start + at;
         const bar = Math.floor(beat / 4 + 1e-6);
         for (const hit of h.cell.hits) {

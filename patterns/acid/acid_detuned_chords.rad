@@ -1,11 +1,12 @@
 // role: keys
 // genres: acid 1
 // energy: 0.3-1
+// frases: . . . . c1 . . . | 4x . . . . c1 . . c1 | . . . . c1 . . . | 2x . . . . c1 . . c1
 params({ lead: 'aphex_lead' })
 fx({ rev: 0.3, lpf: 3000 })
-loop('chords', (i) => {
-  for (const c of chords('c', { voicing: vary('v', ['cluster', 'm7'], 16), rhythm: 'push', octave: 1, density: 0.5 })) {
-    if (c.notes) synth(P.lead, c.notes, { dur: Math.max(0.3, c.len * 0.8), amp: 0.14 * c.vel })
-    sleep(c.dur)
-  }
-})
+grid('grelha', [
+  '@> . > >% c1 v%%',
+  'c1 . . >c1 v%% >%',
+  '. . v%% . >%c6, >',
+  '? . >%c1 v% > c1*',
+], { c: { som: P.lead, amp: 0.123, dur: 0.3, acorde: 4, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 6999 })

@@ -1,10 +1,12 @@
 // role: lead
 // genres: dub 1
 // energy: 0.2-1
+// frases: 2x a5' . . . a4' . . . a3' . . . a4' . . . | 2x a7 . . . a6 . . . a5 . . . a6 . . .
 params({ stab: 'brass' })
 fx({ wobble: 0.4, rev: 0.55, delay: 0.2, lpf: 1100 })
-loop('horns', (i) => {
-  const line = ring(4, 3, 2, 3)
-  synth(P.stab, degree(line.tick(), 1), { dur: 1.6, attack: 0.5, release: 1.5, amp: 0.32 })
-  sleep(2)
-})
+grid('grelha', [
+  "@>a5' >% . . >a4' . v%%",
+  "v%% >a3' . . . a4' >%",
+  ">%a5' . . . v%% . >",
+  ">a5' v% . . >%a4'* a7' a7'",
+], { a: { som: P.stab, amp: 0.32, dur: 1.6, opts: { attack: 0.5, release: 1.5 }, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 89867 })

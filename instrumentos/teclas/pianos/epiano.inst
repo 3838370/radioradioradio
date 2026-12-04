@@ -27,5 +27,6 @@
     "depth": 4,
     "delay": 0.2
   },
-  "drift": 4
+  "drift": 4,
+  "hpf": 25
 }

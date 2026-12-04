@@ -1,10 +1,11 @@
 // role: texture
 // genres: ae 1
 // energy: 0.2-1
+// frases: . p b . . . d . P . d . . d | 9x . | e . . . . . . . d . . e . P . b D . e | 2x . p . . . . . . . . | . .
 fx({ crush: 0.15, delay: 0.25, rev: 0.25 })
-loop('arcade', (i) => {
-  for (const e of collage('c', { pool: ['tacscan', 'subroc3d', 'invaders', 'glitch'], rate: walk('r', 0.3, 0.8, 0.1) })) {
-    if (e.s) s(e.s, { n: e.n, rate: e.rate, begin: e.begin, pan: e.pan, amp: e.amp * 0.6, cut: 0.6 })
-    sleep(e.dur)
-  }
-})
+grid('grelha', [
+  '@> p >b >% v%%',
+  '. v%%p b >p% >%',
+  '. >%p v%% . >',
+  '? >P >%e v%b D*',
+], { b: { s: 'tacscan', n: 0, amp: 0.263 }, d: { s: 'subroc3d', n: 7, amp: 0.186 }, e: { s: 'tacscan', n: 3, amp: 0.253, rate: 0.5 }, p: { s: 'glitch', n: 7, amp: 0.197, rate: 0.5 } }, { passo: 1/2, ciclo: 8, semente: 76149 })

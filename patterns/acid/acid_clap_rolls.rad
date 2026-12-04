@@ -1,11 +1,12 @@
 // role: perc
 // genres: acid 1
 // energy: 0.45-1
-params({ clap: 'realclaps', odds: 2, odds2: 12 })
+// frases: . . . . s . s . . . . . s . S . s | 11x . | s S S | 2x . . . . . . s | S | 8x . | s . . . s . s | 12x . | s . . s . S . . s | 2x . . s . | . . s S S S | 12x . | s . S S | 10x . | s . s S . .
+params({ clap: 'realclaps' })
 fx({ rev: 0.2, lpf: 8000 })
-loop('claps', (i) => {
-  for (let k = 0; k < 16; k++) {
-    if (k == 12 || (k > 12 && one_in(P.odds)) || one_in(P.odds2)) s(P.clap, { n: 3, amp: 0.12 + (k > 12 ? 0.04 : 0), pan: -0.2 })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>s . . . >% v%%',
+  's v%% . . >s >%',
+  'v%%s >%s% . . . >',
+  '>%s > . . v%s s*',
+], { s: { s: P.clap, n: 3, amp: 0.12 } }, { passo: 1/4, semente: 45556 })

@@ -165,6 +165,43 @@ export class LiveCoder {
     return { ok: !error, error, samples: [...found].map((k) => JSON.parse(k)), lengths, params, grids };
   }
 
+  // Runs code ahead without sound and returns what it would play from `start` for `beats`
+  // beats, in time order: [{ beat, loop, kind, key, name, n, notes, amp, dur, rate, opts }].
+  // A pattern's code is only ever heard through the grid made from this (GridMaker).
+  // null when the code doesn't run.
+  capture(code, start = 0, beats = 16) {
+    const defined = {};
+    const saved = { compiling: this.compiling, cur: this.cur, probing: this.probing, inProbe: this.inProbe };
+    this.inProbe = true; // side effects such as inst() are skipped
+    this.compiling = { defined, fx: null, params: null };
+    const out = [];
+    let ok = true;
+    try {
+      this.compile(code)(this.env);
+      if (!Object.keys(defined).length) throw new Error('no loop() defined');
+      const params = this.compiling.params || {};
+      const mutes = new Set(this.compiling.mute || []);
+      this.compiling = null;
+      this.probing = null;
+      const layer = { id: 'capture', vars: new Map(), params, mutes };
+      for (const [name, fn] of Object.entries(defined)) {
+        const loop = new Loop(name, fn, start);
+        let at = start;
+        for (let k = 0; at < start + beats - 1e-9 && k < 1024; k++) {
+          this.cur = new Iteration(layer, loop, at);
+          fn(k);
+          if (this.cur.cursor <= 0) throw new Error(`loop '${name}' did not sleep`);
+          for (const ev of this.cur.events) if (ev.meta) out.push(Object.assign({ beat: at + ev.offset, loop: name }, ev.meta));
+          at += this.cur.cursor;
+        }
+      }
+    } catch (e) {
+      ok = false;
+    }
+    Object.assign(this, saved);
+    return ok ? out.filter((e) => e.beat < start + beats - 1e-9).sort((a, b) => a.beat - b.beat) : null;
+  }
+
   noteSample(name, n) {
     if (this.probing) this.probing.add(JSON.stringify([name, n || 0]));
   }

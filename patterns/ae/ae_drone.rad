@@ -1,9 +1,11 @@
 // role: keys
 // genres: ae 1
 // energy: 0-0.8
+// frases: 2x a1 . . .
 params({ pad_dark: 'dark_pad' })
 fx({ rev: 0.5, wobble: 0.3 })
-loop('drone', (i) => {
-  synth(P.pad_dark, [ROOT + 12, ROOT + 18], { dur: 12, attack: 3, release: 4, amp: 0.4 })
-  sleep(16)
-})
+grid('grelha', [
+  '@>a1 . >% v%%',
+  'v%% . > >%a1',
+  '>%a6, . v% >',
+], { a: { som: P.pad_dark, amp: 0.4, dur: 12, opts: { attack: 3, release: 4 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 8494 })

@@ -1,11 +1,12 @@
 // role: lead
 // genres: ae 0.5
 // energy: 0.2-1
+// frases: c3'' . . . c5' . c5' . . . c3'' . c3' . c5'' . c5' . c3' . c3'' . C5' . c3' . c5' . C5' . c3'' . c7'' . C5' . c5' . c4'' . C3'' . C3' . . . c5' . C3' . c3'' . C5' . C3' . C5' . C5' . c3'' . . . c7 . c7 . . . C5' . c5 . c2'' . c7 . c5 . c5' . c7 . c5 . c7 . c7 . c5' . . . c7 . c7 . c7' . c5' . c5 . . . c7 . c5 . c5' . C7 . c5 . c7 . c7 . C5' . c6' . c7 . c7 .
 params({ bell: 'dx_marimba' })
 fx({ delay: 0.2, rev: 0.25 })
-loop('marimba', (i) => {
-  for (const n of melody('c', { style: 'cells', octave: 2 })) {
-    if (n.notes.length) synth(P.bell, n.notes, { amp: 0.2 * n.vel })
-    sleep(n.dur)
-  }
-})
+grid('grelha', [
+  "@>c3'' . . . >c5' >% v%%c5'",
+  "v%% . . c3'' . >c3' >%",
+  ">%c3'' . . . v%% . >",
+  ">c3'' . . . >%c5' v%c5'' c5'*",
+], { c: { som: P.bell, amp: 0.149, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 55839 })

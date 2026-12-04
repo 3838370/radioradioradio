@@ -21,9 +21,15 @@ export class PatternBank {
     return out;
   }
 
-  // Whether code is a grid() written by that version: a row that starts with @> (the grids
-  // the radio makes now start with > at the top left, and keep their cursor there).
-  static oldGrid(code) { return /\bgrid\(/.test(code) && /^\s*['"]@>/m.test(code); }
+  // Whether code is a grid() written by that version: a long row (9 cells or more) that
+  // starts with @> (one per sound). The grids the radio makes now have rows of 4 to 8 cells.
+  static oldGrid(code) {
+    if (!/\bgrid\(/.test(code)) return false;
+    return code.split('\n').some((l) => {
+      const m = /^\s*(['"])(@>.*)\1,?\s*$/.exec(l);
+      return m && m[2].trim().split(/\s+/).length >= 9;
+    });
+  }
 
   constructor(patterns) {
     this.patterns = patterns.map(PatternBank.normalize);
@@ -67,6 +73,8 @@ export class PatternBank {
   // The short cycles (2-32 steps) of a pattern's loops, measured with `probe` (code ->
   // { lengths: { loop: [beats...] } }), a few times since some patterns pick their meter
   // at random (vary('meter', ...)). Longer loops (pads, drones) set no meter.
+  // A grid's cycle is its rows' length (a row is a phrase; rows of 5, 6, 7 against 8 are the
+  // radio's polymeter): its width in 16th steps.
   cycles(p, probe) {
     this.cycleCache = this.cycleCache || new Map();
     if (this.cycleCache.size > 400) this.cycleCache.clear(); // live code keeps changing
@@ -74,6 +82,14 @@ export class PatternBank {
       const set = new Set();
       for (let run = 0; run < 8; run++) {
         const r = probe(p.code);
+        const grids = Object.values((r && r.grids) || {});
+        if (grids.length) {
+          for (const g of grids) {
+            const n = Math.round(g.w * g.opts.passo * 4);
+            if (n >= 2 && n <= 32) set.add(n);
+          }
+          break; // (a grid is the same each time)
+        }
         for (const ls of Object.values((r && r.lengths) || {})) for (const l of ls) {
           const n = Math.round(l * 4);
           if (n >= 2 && n <= 32) set.add(n);

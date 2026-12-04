@@ -1,16 +1,12 @@
 // role: drums
 // genres: acid 1
 // energy: 0.4-1
+// frases: K+H h+b . k s+H h k+H h H k+h | 2x k+H b s+H k+h h h K+H h+b . h s+H h k+H h H h | k+H b s+H k+h H+B h K+H h+b . h s+H h k+H | 2x h H h k+H b s+H k+h H+B h K+H h+b . h s+H h k+B | h H h k+h b s+H k+h H+B h K+H h+b . h s+H h k+B h H h k+h b s+H k+h H+B h K+H h . h s+H h k+B h H h k+h b k+h H k+H H
 params({ kick: '808bd', snare: '808sd', hat: '808oh' })
 fx({ lpf: 9000, crush: 0.05 })
-loop('kit', (i) => {
-  const b = beat('b', { style: 'braindance', density: walk('d', 0.4, 0.8, 0.1) })
-  for (let k = 0; k < b.length; k++) {
-    const st = b[k]
-    if (st.k) s(P.kick, { n: 4, amp: 0.85 * st.v })
-    if (st.s) s(P.snare, { n: 12, amp: 0.4 * st.v })
-    if (st.h) s('808', { n: 1, amp: 0.12 * st.v, pan: 0.2 })
-    if (st.p) s(P.hat, { n: 0, amp: 0.1 * st.v, pan: -0.2 })
-    sleep(0.25)
-  }
-})
+grid('grelha', [
+  '@>KH >%hb . h sH >h kH v%%h',
+  'H >h kH b v%%sH kh h >%h',
+  'K . . . >%s v%% k >',
+  'H v%h kh b >sH >%kh HB h*',
+], { b: { s: P.hat, n: 0, amp: 0.052 }, h: { s: '808', n: 1, amp: 0.072 }, k: { s: P.kick, n: 4, amp: 0.595 }, s: { s: P.snare, n: 12, amp: 0.347 } }, { passo: 1/4, semente: 18030 })
