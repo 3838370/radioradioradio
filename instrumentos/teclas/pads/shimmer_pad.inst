@@ -29,5 +29,6 @@
     "depth": 6,
     "delay": 0
   },
-  "gain": 0.1
+  "gain": 0.1,
+  "width": 0.7
 }

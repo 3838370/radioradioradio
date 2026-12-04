@@ -19,7 +19,7 @@
   "res": 2,
   "fenv": 1.6,
   "fdecay": 0.4,
-  "gain": 0.16,
+  "gain": 0.2313,
   "vibrato": {
     "rate": 5,
     "depth": 6,

@@ -18,11 +18,12 @@
   "res": 0.6,
   "fenv": 1.6,
   "fdecay": 0.8,
-  "gain": 0.14,
+  "gain": 0.2793,
   "vibrato": {
     "rate": 4,
     "depth": 4,
     "delay": 0.6
   },
-  "drift": 6
+  "drift": 6,
+  "width": 0.5
 }

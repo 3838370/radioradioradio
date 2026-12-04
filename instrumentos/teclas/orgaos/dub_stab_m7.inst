@@ -19,5 +19,6 @@
   "fenv": 3,
   "fdecay": 0.08,
   "gain": 0.22,
-  "drift": 3
+  "drift": 3,
+  "width": 0.4
 }

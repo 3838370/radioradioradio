@@ -23,6 +23,7 @@
   "release": 2,
   "cutoff": 9000,
   "res": 0.4,
-  "gain": 0.18,
-  "drift": 3
+  "gain": 0.24,
+  "drift": 3,
+  "width": 0.4
 }

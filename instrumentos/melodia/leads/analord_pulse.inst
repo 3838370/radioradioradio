@@ -21,6 +21,6 @@
   "fdecay": 0.18,
   "veltrack": 0.8,
   "drive": 0.35,
-  "gain": 0.17,
+  "gain": 0.1136,
   "drift": 3
 }

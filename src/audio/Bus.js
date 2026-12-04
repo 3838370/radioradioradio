@@ -1,8 +1,9 @@
 import { MathUtil } from '../core/MathUtil.js';
 
 // Bus: one per layer. input (level) -> crush -> wobble -> lowpass -> transition lowpass and
-// highpass -> mute -> out (fades) -> dry, plus reverb and delay sends; and a throw send from
-// before the fade to the delay (dub exits).
+// highpass -> pan (the layer's place in the stereo field, Mixer.panFor) -> mute -> out
+// (fades) -> dry, plus reverb and delay sends; and a throw send from before the fade to the
+// delay (dub exits).
 export class Bus {
   static CRUSH_RANGE = 4;
 
@@ -47,6 +48,8 @@ export class Bus {
     this.xhi.type = 'highpass';
     this.xhi.frequency.value = Bus.OPEN_HI;
     this.xhi.Q.value = 0.7;
+    this.pan = ac.createStereoPanner();
+    this.pan.pan.value = 0;
     this.thr = ac.createGain();
     this.thr.gain.value = 0;
     this.mute = ac.createGain();
@@ -64,7 +67,8 @@ export class Bus {
     this.wobbleDelay.connect(this.lpf);
     this.lpf.connect(this.xlo);
     this.xlo.connect(this.xhi);
-    this.xhi.connect(this.mute);
+    this.xhi.connect(this.pan);
+    this.pan.connect(this.mute);
     this.mute.connect(this.out);
     this.mute.connect(this.thr);
     this.thr.connect(delay);
@@ -179,6 +183,6 @@ export class Bus {
 
   dispose() {
     this.wobbleLfo.stop();
-    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
+    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.pan, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
   }
 };

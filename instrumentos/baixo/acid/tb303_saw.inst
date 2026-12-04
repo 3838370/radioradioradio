@@ -13,6 +13,6 @@
   "fenv": 6,
   "fdecay": 0.18,
   "drive": 0.35,
-  "gain": 0.24,
+  "gain": 0.1719,
   "drift": 2
 }

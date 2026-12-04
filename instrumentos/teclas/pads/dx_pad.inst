@@ -24,11 +24,12 @@
   "release": 3,
   "cutoff": 3200,
   "res": 0.4,
-  "gain": 0.15,
+  "gain": 0.07518,
   "vibrato": {
     "rate": 4.5,
     "depth": 5,
     "delay": 1
   },
-  "drift": 6
+  "drift": 6,
+  "width": 0.7
 }

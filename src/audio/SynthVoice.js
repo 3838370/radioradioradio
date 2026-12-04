@@ -18,6 +18,10 @@ import { MathUtil } from '../core/MathUtil.js';
 //   pitch: { from (semitones), time (s) }   pitch envelope: + drops into the note (kicks,
 //                                           lasers), - rises into it (hoover)
 //   drive: 0..1                         saturation before the filter: fat, loud synths
+//                                       (oversampled from 0.25 up: no digital fizz on high notes)
+//   width: 0..1                         stereo: unison voices fan out from left to right, and
+//                                       with 2+ oscillators the odd ones lean left and the
+//                                       even ones right (0 or missing: mono, as before)
 //   decay (s), sustain (0..1)           amp falls from the peak to sustain*peak while held
 //                                       (sustain 0 + long decay = a struck string)
 //   veltrack: 0..1                      opts.vel opens the filter (soft notes are darker)
@@ -131,6 +135,7 @@ export class SynthVoice {
     if (P.drive) {
       const shaper = this.node(ac.createWaveShaper());
       shaper.curve = SynthVoice.driveCurve(P.drive);
+      if (P.drive >= 0.25) shaper.oversample = '2x';
       shaper.connect(filt);
       input = shaper;
     }
@@ -138,12 +143,27 @@ export class SynthVoice {
     const vib = P.vibrato ? this.vibrato(P.vibrato, time, end) : null;
     // Partials that fade (spec.decay) stop once inaudible; cleanup waits for the last one.
     let last = null;
+    const width = clamp(+P.width || 0, 0, 1);
+    let tonal = 0;
+    for (const s of P.osc) if (s.type !== 'noise') tonal++;
+    let index = 0;
     for (const spec of P.osc) {
       const stop = spec.decay ? Math.min(end, time + spec.decay * 2.5) : end;
-      for (const src of this.sources(spec, freq, drift, vib, time, stop)) {
-        src.connect(input);
+      const srcs = this.sources(spec, freq, drift, vib, time, stop);
+      const lean = width && tonal > 1 && spec.type !== 'noise' && srcs.length === 1 ? (index++ % 2 ? 0.5 : -0.5) * width : 0;
+      srcs.forEach((src, v) => {
+        // width: each unison voice (or each oscillator) at its own place in the stereo field
+        const at = srcs.length > 1 && width ? (v / (srcs.length - 1) * 2 - 1) * width : lean;
+        if (at) {
+          const p = this.node(ac.createStereoPanner());
+          p.pan.value = at;
+          src.connect(p);
+          p.connect(input);
+        } else {
+          src.connect(input);
+        }
         if (!last || stop > last.stop) last = { node: src.node, stop };
-      }
+      });
     }
     last.node.onended = () => {
       for (const n of this.nodes) n.disconnect();

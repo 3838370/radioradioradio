@@ -22,5 +22,6 @@
     "delay": 0.25
   },
   "drift": 25,
-  "gain": 0.3
+  "gain": 0.3,
+  "width": 0.4
 }

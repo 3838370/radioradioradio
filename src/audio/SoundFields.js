@@ -28,6 +28,7 @@ export const SoundFields = {
     { group: 'som', path: 'release', scale: 'time', label: 'release (s)', min: 0.003, max: 10, log: true, required: true, hint: 'tempo a apagar depois de largada' },
     { group: 'som', path: 'drift', label: 'drift (cents)', min: 0, max: 60, step: 1, def: 0, hint: 'desafinação ao acaso em cada nota (escalada pelo parâmetro desafinação)' },
     { group: 'som', path: 'drive', label: 'drive', min: 0, max: 1, step: 0.01, def: 0, hint: 'saturação antes do filtro' },
+    { group: 'som', path: 'width', label: 'largura', min: 0, max: 1, step: 0.01, def: 0, hint: 'estéreo: as vozes do unison (ou os osciladores) abrem da esquerda para a direita; 0 = mono' },
 
     { group: 'filtro', path: 'ftype', label: 'tipo', options: 'FILTERS', def: 'lowpass' },
     { group: 'filtro', path: 'cutoff', scale: 'freq', label: 'filtro (Hz)', min: 20, max: 20000, log: true, required: true },

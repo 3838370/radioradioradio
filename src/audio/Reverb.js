@@ -2,7 +2,9 @@ import { MathUtil } from '../core/MathUtil.js';
 
 // Reverb: an algorithmic (Freeverb-style) stereo reverb built from native nodes:
 // 8 damped feedback combs in parallel, then 4 allpass diffusers, per channel (the right
-// channel's delays are slightly longer for width).
+// channel's delays are slightly longer for width). Before them a low cut (no bass or kick
+// mud in the tail, as on a mixing desk's reverb send) and a short pre-delay (the note
+// stays clear, the room comes after it).
 //
 // It replaced a 6-second ConvolverNode reverb, which caused ~20% audio underruns
 // (crackling) in real time: Chrome computes long convolution tails on a background thread
@@ -15,12 +17,22 @@ export class Reverb {
   static SCALE = 1.6;   // longer than classic Freeverb, for ambient tails
   static ALLPASS_GAIN = 0.5;
   static LEVEL = 0.37;  // matches the loudness of the old 6 s convolution reverb, measured
+  static LOW_CUT = 220; // Hz
+  static PRE_DELAY = 0.022; // s
 
   constructor(ac, { size = 0.9, damp = 3200 } = {}) {
     this.ac = ac;
     this.input = ac.createGain();
     this.output = ac.createGain();
     this.output.gain.value = Reverb.LEVEL;
+    this.lowCut = ac.createBiquadFilter();
+    this.lowCut.type = 'highpass';
+    this.lowCut.frequency.value = Reverb.LOW_CUT;
+    this.lowCut.Q.value = 0.6;
+    this.pre = ac.createDelay(0.2);
+    this.pre.delayTime.value = Reverb.PRE_DELAY;
+    this.input.connect(this.lowCut);
+    this.lowCut.connect(this.pre);
     this.feedbacks = [];
     this.dampers = [];
     const merger = ac.createChannelMerger(2);
@@ -48,7 +60,7 @@ export class Reverb {
       // 0.9 feedback loop, makes the comb grow instead of decay. -6 dB has no peak.
       damp.Q.value = -6;
       const fb = ac.createGain();
-      this.input.connect(delay);
+      this.pre.connect(delay);
       delay.connect(damp);
       damp.connect(fb);
       fb.connect(delay);

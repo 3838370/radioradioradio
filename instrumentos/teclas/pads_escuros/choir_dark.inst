@@ -24,6 +24,7 @@
     "rate": 0.3,
     "depth": 0.3
   },
-  "gain": 0.16,
-  "drift": 8
+  "gain": 0.09641,
+  "drift": 8,
+  "width": 0.7
 }

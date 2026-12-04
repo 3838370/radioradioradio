@@ -19,6 +19,6 @@
   "release": 0.2,
   "cutoff": 1200,
   "res": 0.6,
-  "gain": 0.45,
+  "gain": 0.6656,
   "drift": 2
 }

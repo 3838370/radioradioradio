@@ -19,6 +19,7 @@
     "depth": 6,
     "delay": 0.6
   },
-  "gain": 0.09,
-  "drift": 6
+  "gain": 0.12,
+  "drift": 6,
+  "width": 0.7
 }

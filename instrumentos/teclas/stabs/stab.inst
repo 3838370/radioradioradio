@@ -19,6 +19,7 @@
   "fenv": 1.5,
   "fdecay": 0.08,
   "drive": 0.15,
-  "gain": 0.15,
-  "hpf": 25
+  "gain": 0.1185,
+  "hpf": 25,
+  "width": 0.5
 }

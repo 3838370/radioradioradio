@@ -15,5 +15,5 @@
   "fdecay": 0.12,
   "veltrack": 1,
   "drive": 0.6,
-  "gain": 0.13
+  "gain": 0.1714
 }

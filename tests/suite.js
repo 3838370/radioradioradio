@@ -61,6 +61,36 @@
     assert(Gv.swing(Gv.of('idm'), 16) !== Gv.swing(Gv.of('idm'), 48), 'idm: the swing drifts');
   });
 
+  runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {
+    const sr = 44100;
+    const render = async (preset) => {
+      const ac = new OfflineAudioContext(2, sr * 0.5, sr);
+      new RA.SynthVoice(ac, preset, 60, { amp: 0.5, dur: 0.2 }).start(0, ac.destination, () => {});
+      const b = await ac.startRendering();
+      const L = b.getChannelData(0), R = b.getChannelData(1);
+      let d = 0, s = 0;
+      for (let n = 0; n < L.length; n++) { d += (L[n] - R[n]) ** 2; s += L[n] ** 2 + R[n] ** 2; }
+      return d / (s || 1);
+    };
+    const pad = { osc: [{ type: 'sawtooth', unison: { voices: 3, spread: 12 } }], attack: 0.01, release: 0.1, cutoff: 3000, res: 0.5, gain: 0.3 };
+    assert(await render(pad) < 1e-6, 'width 0: mono, as before');
+    assert(await render(Object.assign({}, pad, { width: 0.7 })) > 0.01, 'width: the voices spread out');
+    const M = RA.Mixer;
+    equal([M.panFor('bass-3'), M.panFor('drums-1'), M.panFor('preview')], [0, 0, 0], 'drums and bass in the middle');
+    assert(M.panFor('keys-1') * M.panFor('keys-2') < 0, 'two keys layers on opposite sides');
+    assert(Math.abs(M.panFor('texture-5')) > Math.abs(M.panFor('lead-5')), 'textures wider than leads');
+    // a 50 Hz sine into the reverb comes out far quieter than a 1 kHz one
+    const tail = async (f) => {
+      const ac = new OfflineAudioContext(2, sr, sr);
+      const rv = new RA.Reverb(ac);
+      const o = ac.createOscillator(); o.frequency.value = f; o.connect(rv.input); o.start(0); o.stop(0.3);
+      rv.output.connect(ac.destination);
+      const x = (await ac.startRendering()).getChannelData(0);
+      let s = 0; for (const v of x) s += v * v; return s;
+    };
+    assert(await tail(50) < (await tail(1000)) / 20, 'the reverb cuts the lows');
+  });
+
   runner.test('Genres: one table, every genre complete and consistent', () => {
     const G = RA.Genres;
     const sections = Object.keys(RA.Arc.SECTIONS);

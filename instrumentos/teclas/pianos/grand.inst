@@ -40,6 +40,6 @@
   "fdecay": 0.6,
   "veltrack": 0.8,
   "keytrack": 0.6,
-  "gain": 0.3,
+  "gain": 0.3865,
   "drift": 2
 }

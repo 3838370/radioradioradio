@@ -97,6 +97,7 @@ export class AudioEngine {
 
   createBus(id) {
     const bus = new Bus(this.ac, id, { dry: this.mixer.inputFor(id), reverb: this.reverb.input, delay: this.delayIn });
+    bus.pan.pan.value = Mixer.panFor(id);
     this.buses.set(id, bus);
     return bus;
   }

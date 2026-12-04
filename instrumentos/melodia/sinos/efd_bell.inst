@@ -25,5 +25,6 @@
   "cutoff": 8000,
   "res": 0.4,
   "gain": 0.22,
-  "drift": 2
+  "drift": 2,
+  "width": 0.4
 }

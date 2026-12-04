@@ -22,6 +22,8 @@ export class FxRack extends Emitter {
     { id: 'tapestop', label: 'TAPE STOP', key: '8', hint: 'a fita abranda e para' },
   ];
 
+  static DELAY_SPREAD = 0.013; // s: the right echo after the left
+
   static DELAY_NOTES = [
     ['1/16', 0.25], ['1/8', 0.5], ['1/4T', 2 / 3], ['3/16', 0.75], ['1/4', 1], ['3/8', 1.5], ['1/2', 2], ['3/4', 3],
   ];
@@ -112,13 +114,17 @@ export class FxRack extends Emitter {
     this.wasStutter = stutter;
 
     if (!on('warp') && !stutter) {
-      const dt = clamp(S.get('delayBeats') * spb, 0.01, 0.99);
-      for (const d of [a.delay.leftDelay, a.delay.rightDelay]) target(d.delayTime, dt, glide / 3);
+      // the right side a few ms behind the left: the echoes open out in stereo
+      const dt = clamp(S.get('delayBeats') * spb, 0.01, 0.97);
+      target(a.delay.leftDelay.delayTime, dt, glide / 3);
+      target(a.delay.rightDelay.delayTime, dt + FxRack.DELAY_SPREAD, glide / 3);
     }
     const fb = stutter ? 0.97 : on('dub') ? 0.88 : on('warp') ? 0.6 : clamp(S.get('feedback') + this.arc.feedback, 0, 0.85);
     for (const g of [a.delay._leftGain, a.delay._rightGain]) target(g.gain, fb, 0.03);
     const dfilt = stutter ? 14000 : on('dub') ? 1100 : 2400;
     for (const f of [a.delay._leftFilter, a.delay._rightFilter]) target(f.biquad.frequency, dfilt, stutter ? 0.01 : 0.2);
+    // the loop's low cut: open for STUTTER (a true repeat), higher for DUB ECHO (each echo thinner)
+    if (a.delay.highpass) a.delay.highpass(stutter ? 20 : on('dub') ? 260 : 150, stutter ? 0.01 : 0.2);
 
     // DELAY THROW, DUB ECHO, REVERB WASH, FILTER and VIBRATO move the layers' own sends,
     // filters and wobble (see Automation), so you can watch them on the sound panel.

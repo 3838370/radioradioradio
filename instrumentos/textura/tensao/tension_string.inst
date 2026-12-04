@@ -19,5 +19,6 @@
     "depth": 0.5
   },
   "gain": 0.1,
-  "drift": 6
+  "drift": 6,
+  "width": 0.6
 }

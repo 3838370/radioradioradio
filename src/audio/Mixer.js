@@ -18,6 +18,20 @@ export class Mixer {
   // sample folders that are kicks (when a kick plays from a file, not from code)
   static KICK_FOLDERS = new Set(['808bd', 'bd', 'clubkick', 'kicklinn', '909']);
 
+  // A layer's place in the stereo field: drums, bass and auditions in the middle; the others
+  // to one side or the other by their number (two layers of a role rarely share a side), keys
+  // a little, leads less (they lead), textures and perc further out. Mono mixes sound small:
+  // these are where the parts sit on a desk.
+  static PAN = { keys: 0.25, lead: 0.15, texture: 0.4, perc: 0.2 };
+
+  static panFor(busId) {
+    const [role, n] = String(busId).split('-');
+    const amount = Mixer.PAN[role];
+    if (!amount) return 0;
+    const k = Math.abs(parseInt(n, 10) || 0);
+    return (k % 2 ? -1 : 1) * amount * (k % 4 >= 2 ? 0.7 : 1);
+  }
+
   static ceilingCurve(n = 4096) {
     const c = Mixer.CEILING, curve = new Float32Array(n);
     for (let k = 0; k < n; k++) { const x = ((k / (n - 1)) * 2 - 1) * 4; curve[k] = c * Math.tanh(x / c); }
