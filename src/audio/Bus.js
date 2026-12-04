@@ -50,6 +50,14 @@ export class Bus {
     this.xhi.Q.value = 0.7;
     this.pan = ac.createStereoPanner();
     this.pan.pan.value = 0;
+    // the auto-pan: a slow LFO around the layer's place (depth 0: still)
+    this.panLfo = ac.createOscillator();
+    this.panLfo.frequency.value = 0.05;
+    this.panDepth = ac.createGain();
+    this.panDepth.gain.value = 0;
+    this.panLfo.connect(this.panDepth);
+    this.panDepth.connect(this.pan.pan);
+    this.panLfo.start();
     this.thr = ac.createGain();
     this.thr.gain.value = 0;
     this.mute = ac.createGain();
@@ -176,6 +184,12 @@ export class Bus {
     g.linearRampToValueAtTime(0, time + seconds + 0.05);
   }
 
+  // The layer drifts from side to side around its place: depth (0..1) at rate (Hz).
+  autoPan(depth, rate = null, time = this.ac.currentTime) {
+    this.panDepth.gain.setTargetAtTime(MathUtil.clamp(depth, 0, 1), time, 0.5);
+    if (rate) this.panLfo.frequency.setTargetAtTime(rate, time, 0.5);
+  }
+
   setMuted(muted, time = this.ac.currentTime) {
     this.muted = !!muted; // (a muted kick doesn't duck the mix)
     this.mute.gain.setTargetAtTime(muted ? 0 : 1, time, 0.15);
@@ -183,6 +197,7 @@ export class Bus {
 
   dispose() {
     this.wobbleLfo.stop();
-    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.pan, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
+    this.panLfo.stop();
+    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.pan, this.panLfo, this.panDepth, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
   }
 };

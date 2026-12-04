@@ -89,6 +89,22 @@
       let s = 0; for (const v of x) s += v * v; return s;
     };
     assert(await tail(50) < (await tail(1000)) / 20, 'the reverb cuts the lows');
+    // scatter: hats and perc each at their own place, the same every time round; kick central
+    const idm = RA.Groove.of('idm');
+    equal([RA.Groove.pan(idm, 'k', 'g:0,0'), RA.Groove.pan(idm, 'S', 'g:1,0')], [0, 0], 'kick and snare central');
+    const hats = [0, 1, 2, 3, 4, 5].map((x) => RA.Groove.pan(idm, 'h', `g:${x},0`));
+    assert(new Set(hats.map((p) => p.toFixed(3))).size > 3 && hats.every((p) => Math.abs(p) <= 1), 'hats spread out');
+    equal(RA.Groove.pan(idm, 'h', 'g:2,0'), hats[2], 'the same cell, the same place');
+    for (const g of RA.Genres.LIST) assert(RA.Genres.get(g, 'stereo'), `${g}: stereo`);
+    // ping-pong: an impulse into the left comes back on the right
+    const ac = new OfflineAudioContext(2, sr, sr);
+    const { StereoDelay } = await import('../lib/audio/effects.js');
+    const d = new StereoDelay(ac);
+    const src = ac.createBufferSource(); const b = ac.createBuffer(2, 64, sr); b.getChannelData(0)[0] = 1; src.buffer = b;
+    d.process(src, 0.1, 0.6, 8000); d.pingpong(1, 0.001); d.connect(ac.destination); src.start(0);
+    const out = await ac.startRendering();
+    const energy = (ch, a, z) => { let s = 0; const x = out.getChannelData(ch); for (let n = Math.floor(a * sr); n < z * sr; n++) s += x[n] * x[n]; return s; };
+    assert(energy(1, 0.15, 0.25) > energy(0, 0.15, 0.25) * 4, 'the second echo on the other side');
   });
 
   runner.test('Genres: one table, every genre complete and consistent', () => {

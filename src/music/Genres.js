@@ -21,7 +21,12 @@ import { Settings } from '../core/Settings.js';
 //                grid's own swing wins), swingDrift (the swing breathes ± this over 64 bars),
 //                late (ms the backbeat of the drums sits behind), jitter (ms, ± on drums and
 //                percussion), ghost (how much softer the off-beat 16ths of drums and
-//                percussion are), slide (the share of a 303's notes that glide into the next)
+//                percussion are), slide (the share of a 303's notes that glide into the next),
+//                scatter (how far hats and percussion hits spread over the stereo field, each
+//                cell at its own place)
+//   stereo       autopan (× how much layers drift from side to side), pingpong (0..1: the
+//                delay's echoes bounce from side to side), width (the mix's width, 1 = as
+//                played; the section opens or narrows it, AudioEngine.setStereo)
 export class Genres {
   static TABLE = {
     // Aphex Twin's acid and braindance (Analord, the Richard D. James Album): raw 303,
@@ -29,7 +34,9 @@ export class Genres {
     acid: {
       label: 'acid', tempo: 132, intensity: 0.75, chordBars: [8, 16], wow: 0.8,
       // machine-tight 808/909, 16ths accented on the offbeat; the 303 slides
-      groove: { swing: 0.04, swingDrift: 0, late: 0, jitter: 0, ghost: 0.35, slide: 0.3 },
+      groove: { swing: 0.04, swingDrift: 0, late: 0, jitter: 0, ghost: 0.35, slide: 0.3, scatter: 0.3 },
+      // hard and central: the 303 and the kick in the middle, the hats ticking around them
+      stereo: { autopan: 0.5, pingpong: 0.35, width: 1 },
       tends: { idm: 2.5, dub: 1.5, space: 0.5 },
       sections: { prefer: ['build', 'tension', 'surge'], avoid: ['sparse'], cap: 6 },
       modes: ['phrygian', 'aeolian', 'dorian'],
@@ -43,7 +50,9 @@ export class Genres {
     dub: {
       label: 'dub', tempo: 120, intensity: 0.5, chordBars: [8, 16], wow: 1.1,
       // Basic Channel: a light shuffle in the hats, the snare a touch behind, soft ghosts
-      groove: { swing: 0.1, swingDrift: 0.02, late: 6, jitter: 3, ghost: 0.45, slide: 0 },
+      groove: { swing: 0.1, swingDrift: 0.02, late: 6, jitter: 3, ghost: 0.45, slide: 0, scatter: 0.2 },
+      // Basic Channel: the chord's echoes bounce wall to wall
+      stereo: { autopan: 0.6, pingpong: 0.85, width: 1.1 },
       tends: { space: 2, acid: 1.5, idm: 1 },
       sections: { prefer: ['drift', 'build', 'dread'], avoid: ['peak'], cap: 5 },
       modes: ['dorian', 'aeolian'],
@@ -57,7 +66,9 @@ export class Genres {
     space: {
       label: 'space', tempo: 84, intensity: 0.3, chordBars: [4, 8], wow: 1.2,
       // SAW 85-92 and Boards of Canada: a loose, lazy hip-hop swing, the snare well behind
-      groove: { swing: 0.18, swingDrift: 0.03, late: 14, jitter: 6, ghost: 0.4, slide: 0.1 },
+      groove: { swing: 0.18, swingDrift: 0.03, late: 14, jitter: 6, ghost: 0.4, slide: 0.1, scatter: 0.4 },
+      // FSOL, Aethereon: everything floats, slowly, wide
+      stereo: { autopan: 1, pingpong: 0.5, width: 1.2 },
       tends: { dub: 2, idm: 1.5, acid: 0.8 },
       sections: { prefer: ['sparse', 'suspense', 'drift'], avoid: ['surge', 'peak'], cap: 4 },
       modes: ['lydian', 'dorian', 'aeolian'],
@@ -71,7 +82,9 @@ export class Genres {
     idm: {
       label: 'idm', tempo: 118, intensity: 0.65, chordBars: [8, 16], wow: 0.7,
       // Autechre: no human hand, but the swing itself drifts (straight → shuffled → straight)
-      groove: { swing: 0.06, swingDrift: 0.08, late: 0, jitter: 0, ghost: 0.5, slide: 0.15 },
+      groove: { swing: 0.06, swingDrift: 0.08, late: 0, jitter: 0, ghost: 0.5, slide: 0.15, scatter: 0.8 },
+      // Autechre: the hits jump around the room
+      stereo: { autopan: 0.8, pingpong: 0.5, width: 1.1 },
       tends: { acid: 2, space: 1.5, dub: 1 },
       sections: { prefer: ['surge', 'suspense', 'collapse', 'dread'], avoid: ['drift'], cap: 6 },
       modes: ['phrygian', 'locrian', 'dorian'],

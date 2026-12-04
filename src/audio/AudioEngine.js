@@ -40,7 +40,19 @@ export class AudioEngine {
     this.master.biquad.Q.value = 0.7;
     this.eq = new Equalizer(ac);
     this.master.disconnect();
-    this.master.connect(this.eq.input);
+    // the mix's width (mid/side): L' = L·(1+w)/2 + R·(1-w)/2, and the mirror for R'
+    this.widthIn = ac.createChannelSplitter(2);
+    this.widthOut = ac.createChannelMerger(2);
+    this.widthGains = [0, 1, 2, 3].map(() => ac.createGain());
+    const [ll, rl, rr, lr] = this.widthGains;
+    this.master.connect(this.widthIn);
+    this.widthIn.connect(ll, 0); ll.connect(this.widthOut, 0, 0);
+    this.widthIn.connect(rl, 1); rl.connect(this.widthOut, 0, 0);
+    this.widthIn.connect(rr, 1); rr.connect(this.widthOut, 0, 1);
+    this.widthIn.connect(lr, 0); lr.connect(this.widthOut, 0, 1);
+    this.widthOut.connect(this.eq.input);
+    this.stereo = { autopan: 0, pingpong: 0, width: 1 };
+    this.setWidth(1);
     this.eq.output.connect(this.comp.input);
 
     this.tape = new TapeMotion(ac);
@@ -98,11 +110,31 @@ export class AudioEngine {
   createBus(id) {
     const bus = new Bus(this.ac, id, { dry: this.mixer.inputFor(id), reverb: this.reverb.input, delay: this.delayIn });
     bus.pan.pan.value = Mixer.panFor(id);
+    const ap = Mixer.autoPanFor(id);
+    bus.autoPan(ap.depth * this.stereo.autopan, ap.rate);
     this.buses.set(id, bus);
     return bus;
   }
 
   bus(id) { return this.buses.get(id) || null; }
+
+  // The mix's width: 1 as played, 0 mono, up to 1.5 wider.
+  setWidth(w, time = this.ac.currentTime) {
+    const v = MathUtil.clamp(w, 0, 1.5);
+    const [ll, rl, rr, lr] = this.widthGains;
+    for (const g of [ll, rr]) g.gain.setTargetAtTime((1 + v) / 2, time, 0.5);
+    for (const g of [rl, lr]) g.gain.setTargetAtTime((1 - v) / 2, time, 0.5);
+  }
+
+  // The genre's and section's stereo (Composer, every bar): { autopan, pingpong, width }.
+  setStereo(s, time = this.ac.currentTime) {
+    const changed = ['autopan', 'pingpong', 'width'].some((k) => Math.abs((s[k] || 0) - (this.stereo[k] || 0)) > 0.01);
+    if (!changed) return;
+    Object.assign(this.stereo, s);
+    this.setWidth(this.stereo.width, time);
+    if (this.delay.pingpong) this.delay.pingpong(this.stereo.pingpong);
+    for (const [id, bus] of this.buses) bus.autoPan(Mixer.autoPanFor(id).depth * this.stereo.autopan, null, time);
+  }
 
   dropBus(id) {
     const bus = this.buses.get(id);

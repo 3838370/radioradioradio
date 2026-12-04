@@ -24,6 +24,17 @@ export class Mixer {
   // these are where the parts sit on a desk.
   static PAN = { keys: 0.25, lead: 0.15, texture: 0.4, perc: 0.2 };
 
+  // How far each role drifts from side to side (× the genre's autopan) and how slowly: one
+  // sweep every 8-30 s, its own rate per layer so they never move together.
+  static AUTOPAN = { keys: 0.2, lead: 0.12, texture: 0.45, perc: 0.3 };
+
+  static autoPanFor(busId) {
+    const [role, n] = String(busId).split('-');
+    const depth = Mixer.AUTOPAN[role] || 0;
+    const k = Math.abs(parseInt(n, 10) || 0);
+    return { depth, rate: 0.033 + ((k * 37) % 10) * 0.01 };
+  }
+
   static panFor(busId) {
     const [role, n] = String(busId).split('-');
     const amount = Mixer.PAN[role];

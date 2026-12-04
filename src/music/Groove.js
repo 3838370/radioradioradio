@@ -9,9 +9,18 @@ import { Genres } from './Genres.js';
 //   offset    drums: the backbeat (beats 2 and 4) a few ms behind (BoC, dub) and a small
 //             ± jitter; always the same for the same step, so a loop stays a loop
 //   slide     a 303's note glides from the one before (acid), on the cells drawn for it
+//   pan       hats and percussion: each cell at its own place in the stereo field (scatter),
+//             so the pattern of places loops with the grid; kick, snare and clap stay central
 // Nothing here is random at play time: the same grid in the same place plays the same.
 export class Groove {
-  static NONE = { swing: 0, swingDrift: 0, late: 0, jitter: 0, ghost: 0, slide: 0 };
+  static NONE = { swing: 0, swingDrift: 0, late: 0, jitter: 0, ghost: 0, slide: 0, scatter: 0 };
+  static CENTRAL = new Set(['k', 's', 'c']); // kick, snare, clap: in the middle
+
+  // A hit's pan (-1..1): 0 for the central letters, else fixed by its cell (`key`).
+  static pan(gr, letter, key) {
+    if (!gr.scatter || Groove.CENTRAL.has(String(letter || '').toLowerCase())) return 0;
+    return (Groove.hash(`pan:${key}`) * 2 - 1) * Math.min(1, gr.scatter);
+  }
 
   static of(genre) { return Object.assign({}, Groove.NONE, (genre && Genres.get(genre, 'groove')) || {}); }
 

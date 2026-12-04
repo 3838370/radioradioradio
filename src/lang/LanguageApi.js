@@ -155,6 +155,8 @@ export class LanguageApi {
           if (snd.s) {
             // a sample: its n, level, rate (and start, length, pan, reverse when given)
             const so = { n: snd.n || 0, amp: (snd.amp != null ? snd.amp : 0.8) * o.vol * acc };
+            // hats and percussion scattered over the stereo field (a sound's own pan wins)
+            if (drums) so.pan = Groove.pan(gr, hit.letter || o.tom, `${g.name}:${h.x},${h.y}`);
             for (const k of ['rate', 'pan', 'begin', 'cut', 'reverse']) if (snd[k] != null) so[k] = snd[k];
             for (let r = 0; r < n; r++) {
               it.cursor = at + (r * o.passo) / n;
@@ -202,6 +204,10 @@ export class LanguageApi {
               opts = Object.assign({}, opts, { slide: { from: prev.midi, time: Math.min(0.09, (o.passo / beatsPerMs) / 1000 * 0.6) } });
             }
             last[key] = { step: now, midi: notes[0] };
+          }
+          if (drums && opts.pan == null) {
+            const p = Groove.pan(gr, hit.letter || o.tom, `${g.name}:${h.x},${h.y}`);
+            if (p) opts = Object.assign({}, opts, { pan: p });
           }
           for (let r = 0; r < n; r++) {
             it.cursor = at + (r * o.passo) / n;

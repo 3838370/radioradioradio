@@ -96,6 +96,12 @@ export class Composer {
     if (this.settings.get('paceAuto') && (section || bar >= this.paceUntil)) this.rollPace(bar);
     // the tape's wow: the section's, times the genre's (Genres: wow; boc bends the most)
     if (this.fx) this.fx.setArc(Object.assign({}, this.arc.value, { wow: this.arc.value.wow * Genres.blend(this.drift.weights(), (g) => g.wow) }));
+    // the stereo: the genre's, opened in calm sections and focused at the peak (Arc: space)
+    if (this.audio && this.audio.setStereo) {
+      const w = this.drift.weights(), st = (k, d) => Genres.blend(w, (g) => (g.stereo ? g.stereo[k] : d));
+      const space = this.arc.value.space || 1;
+      this.audio.setStereo({ autopan: st('autopan', 0) * Math.min(1.4, space), pingpong: st('pingpong', 0), width: MathUtil.clamp(st('width', 1) * (0.7 + 0.3 * space), 0.8, 1.4) });
+    }
     if (this.push && bar >= this.push.until) this.push = null;
     // a key change held back for a calm moment lands right after a break
     if (bar === this.keyAfterBreak) this.applyHarmony(bar, true);
