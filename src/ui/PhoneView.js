@@ -112,9 +112,10 @@ export class PhoneView {
     // the note at the foot; above it one row: the EQ (dragged), the spectrum, the level and
     // the XY pad (filter ←→, space ↕), as on the computer
     const noteY = h - 30;
-    const rowH = 86, rowY = noteY - 24 - rowH;
-    const xyX = w - 12 - rowH;
-    app.xy.draw(p, xyX, rowY, rowH, rowH);
+    // (a low row: 3/4 of the computer's; the XY pad keeps its width)
+    const rowH = 65, rowY = noteY - 24 - rowH, xyW = 86;
+    const xyX = w - 12 - xyW;
+    app.xy.draw(p, xyX, rowY, xyW, rowH);
     app.meter.draw(p, xyX - 14, rowY, 5, rowH, app.audio && app.audio.mixer ? app.audio.mixer.level() : null);
     if (app.eqCurve && app.spectrum) {
       const room = xyX - 22 - 12;
