@@ -110,7 +110,10 @@ export class Composer {
     // the last bar of a section: a break or a fill (not while frozen or steered by hand)
     const lastBar = !this.arc.held && bar === this.arc.start + this.arc.length - 1;
     if (lastBar && !this.settings.get('freeze') && this.deck.size >= 2 && this.rng.chance(0.6)) {
-      if (this.fxAuto.fill(bar) === 'break' && this.harmony.keyPending) this.keyAfterBreak = bar + 1;
+      const fill = this.fxAuto.fill(bar);
+      if (fill === 'break' && this.harmony.keyPending) this.keyAfterBreak = bar + 1;
+      // a beat or bass coming in right after it drops in at once (Transitions: a composed drop)
+      if (fill) this.dropBar = bar + 1;
     }
     if (this.fx) {
       this.fx.syncTempo(this.clock.bpm);
@@ -417,7 +420,7 @@ export class Composer {
       const pattern = this.pickPattern(role);
       if (!pattern) continue;
       const layer = this.deck.enter(role, pattern, this.phraseStart(bar));
-      if (layer) this.logger.add(`compasso ${bar}: + ${PatternBank.roleLabel(role)} (${pattern.id}${layer.changes.length ? ': ' + layer.changes.slice(0, 2).join(', ') : ''})`);
+      if (layer) this.logger.add(`compasso ${bar}: + ${PatternBank.roleLabel(role)} (${pattern.id}${layer.changes.length ? ': ' + layer.changes.slice(0, 2).join(', ') : ''}) · ${Transitions.describe(layer.transIn)}`);
       return;
     }
   }
@@ -433,15 +436,15 @@ export class Composer {
     const sec = (l) => ((spec.no || []).includes(l.role) ? -2 : (spec.first || []).includes(l.role) ? 1 : 0);
     const score = (l) => this.bank.fit(l.pattern, w) + 0.1 * (order.length - order.indexOf(l.role)) + beat(l) + sec(l);
     const layer = free.slice().sort((a, b) => score(a) - score(b))[0];
-    this.logger.add(`compasso ${bar}: − ${PatternBank.roleLabel(layer.role)} (${layer.patternId})`);
     this.deck.exit(layer, this.phraseStart(bar));
+    this.logger.add(`compasso ${bar}: − ${PatternBank.roleLabel(layer.role)} (${layer.patternId}) · ${Transitions.describe(layer.transOut)}`);
   }
 
   // Another pattern in this layer's role, from the next phrase.
   swap(layer, bar, why, startBar = this.phraseStart(bar)) {
     const pattern = this.pickPattern(layer.role, [layer.patternId]);
     if (!pattern) return;
-    if (this.deck.replace(layer, pattern, startBar)) this.logger.add(`compasso ${bar}: ${PatternBank.roleLabel(layer.role)} ${layer.patternId} → ${pattern.id} (${why})`);
+    if (this.deck.replace(layer, pattern, startBar)) this.logger.add(`compasso ${bar}: ${PatternBank.roleLabel(layer.role)} ${layer.patternId} → ${pattern.id} (${why}) · ${Transitions.describe(layer.transOut)}`);
   }
 
   // ───── the listener's requests ─────

@@ -174,16 +174,36 @@
       settings: { get: (k) => vals[k] }, clock: { spb: () => 0.5 }, rng: new RA.Rng(3),
       arc: over.arc || new RA.Arc(new RA.Rng(1)), deck: { size: over.layers == null ? 5 : over.layers },
       harmony: new RA.Harmony(), logger: new RA.Logger(), fast: false, nextMove: 99, genre: 'saw',
-      drift: { dominant: () => over.genre || 'acid' },
+      drift: { dominant: () => over.genre || 'acid', weights: () => ({ [over.genre || 'acid']: 1 }) },
     };
     c.transitions = new RA.Transitions(c);
     return c;
   }
 
-  runner.test('Transitions: swapped drums and bass stop at once; pads crossfade', () => {
-    const t = fakeComposer().transitions; // 0.5 s per beat
-    equal([t.fadeOut('drums', true), t.fadeOut('bass', true)], [0.125, 0.125]);
-    equal([t.fadeOut('drums'), t.fadeOut('keys', true), t.fadeIn('keys', 8), t.fadeIn('drums', 8)], [4, 4, 2, 0.03]);
+  runner.test('Transitions: layers come in and go out over phrases, in styles of the section and genre', () => {
+    const at = (section) => { const a = new RA.Arc(new RA.Rng(1)); a.enter(section, 0); return a; };
+    const calm = fakeComposer({ arc: at('drift') }).transitions; // 0.5 s per beat
+    const pick = (p) => [p.style, p.bars];
+    equal(pick(calm.entry('keys', 0)), ['corte', 0], 'the first layers at once');
+    equal([pick(calm.entry('drums', 8)), pick(calm.entry('bass', 8))], [['graves', 8], ['filtro', 8]], 'calm: two phrases');
+    equal(calm.entry('bass', 8).seconds, 16);
+    const busy = fakeComposer({ arc: at('peak') }).transitions;
+    equal([pick(busy.entry('drums', 8)), busy.length('in'), busy.length('out')], [['graves', 2], 2, 4], 'busy: half');
+    // drum and bass swaps: the old plays on for the swap's bars, the new bass only on the "1"
+    equal([pick(busy.exit('drums', 8, { replaced: true })), pick(busy.exit('bass', 8, { replaced: true })), pick(busy.entry('bass', 10, { swap: true })), pick(busy.entry('drums', 8, { swap: true }))],
+      [['troca', 2], ['troca', 2], ['troca', 0], ['troca', 2]]);
+    // a beat right after a break drops in; a pad doesn't
+    const c = fakeComposer({ arc: at('build') });
+    c.dropBar = 8;
+    equal([c.transitions.entry('drums', 8).style, c.transitions.entry('drums', 8).drop, c.transitions.entry('drums', 16).style === 'corte'], ['corte', true, false]);
+    assert(c.transitions.entry('keys', 8).style !== 'corte', 'a pad still fades in after a break');
+    // "fade in" at 0: at once; dub stretches up to 16 bars
+    equal(fakeComposer({ arc: at('build'), settings: { fadeIn: 0 } }).transitions.entry('keys', 8).style, 'corte');
+    equal(fakeComposer({ arc: at('drift'), genre: 'dub' }).transitions.length('out'), 16);
+    // how they leave: dub throws into the echo, ae empties its grids
+    const styles = (genre) => { const t = fakeComposer({ arc: at('drift'), genre }).transitions; const s = new Set(); for (let k = 0; k < 60; k++) s.add(t.exit('keys', 8).style); return s; };
+    assert(styles('dub').has('eco') && styles('ae').has('esvaziar') && styles('acid').has('filtro'), 'styles per genre');
+    equal([RA.Transitions.describe(calm.entry('keys', 8)).replace(/^fade/, 'filtro'), RA.Transitions.describe({ style: 'corte', bars: 0, drop: true })], ['filtro, 8 compassos', 'drop']);
   });
 
   runner.test('Transitions: key changes wait for a calm moment; the listener\'s key does not', () => {
@@ -859,16 +879,19 @@
     const bars = [];
     for (let b = 0; b < 32; b++) bars.push({ bar: b, section: b < 16 ? 'tension' : 'sparse', genre: 'dub', layers: 2, bpm: 120 });
     const events = [
-      { bar: 0, at: 0, role: 'drums', kind: 'in', seconds: 0.03 },
-      { bar: 0, at: 0, role: 'keys', kind: 'in', seconds: 2 },
+      { bar: 0, at: 0, role: 'drums', kind: 'in', style: 'corte', seconds: 0 },
+      { bar: 0, at: 0, role: 'keys', kind: 'in', style: 'corte', seconds: 0 },
       { bar: 4, role: 'keys', kind: 'grid' }, { bar: 4, role: 'drums', kind: 'grid' },
       { bar: 8, role: 'keys', kind: 'grid' },
-      { bar: 12, at: 16, role: 'drums', kind: 'out', seconds: 0.05 },
+      { bar: 12, at: 16, role: 'drums', kind: 'out', style: 'corte', seconds: 0 },
+      { bar: 18, at: 20, role: 'bass', kind: 'in', style: 'corte', drop: true, seconds: 0 },
+      { bar: 18, at: 20, role: 'keys', kind: 'out', style: 'eco', seconds: 2 },
     ];
     const r = RA.Simulator.report({ minutes: 1, bars, events, log: [{ bar: 3, msg: 'compasso 3: break' }] });
     equal([r.grid.changes, r.grid.perLayerPer4Bars, r.grid.barsBetween], [3, 0.19, 4]);
-    equal([r.layers.in, r.layers.out, r.layers.cuts, r.layers.cutRoles], [2, 1, 1, ['drums']], 'the first layers are not cuts');
-    equal([r.together.barsWithChange, r.together.barsWithTwoOrMore, r.together.most], [4, 2, 2]);
+    equal([r.layers.in, r.layers.out, r.layers.cuts, r.layers.cutRoles, r.layers.drops], [3, 2, 1, ['drums'], 1], 'the first layers and drops are not cuts');
+    equal(r.layers.styles, { in: { corte: 1 }, out: { corte: 1, eco: 1 } });
+    equal([r.together.barsWithChange, r.together.barsWithTwoOrMore, r.together.most], [5, 3, 2]);
     equal([r.sections.count, r.sections.jumpsBusyToCalm.length, r.events.breaks], [2, 1, 1]);
     assert(/1 min, 32 compassos/.test(RA.Simulator.text(r)), 'the text');
   });

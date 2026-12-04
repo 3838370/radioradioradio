@@ -1,7 +1,8 @@
 import { MathUtil } from '../core/MathUtil.js';
 
-// Bus: one per layer. input (level) -> crush -> wobble -> lowpass -> mute -> out (fades)
-// -> dry, plus reverb and delay sends.
+// Bus: one per layer. input (level) -> crush -> wobble -> lowpass -> transition lowpass and
+// highpass -> mute -> out (fades) -> dry, plus reverb and delay sends; and a throw send from
+// before the fade to the delay (dub exits).
 export class Bus {
   static CRUSH_RANGE = 4;
 
@@ -34,6 +35,20 @@ export class Bus {
     this.lpf.type = 'lowpass';
     this.lpf.frequency.value = 20000;
     this.lpf.Q.value = 0.7;
+    // the transition stage (Transitions: how a layer comes in and goes out): a lowpass and a
+    // highpass of its own, open unless a transition moves them, so they never fight the code's
+    // filter or the automation; and a throw send that feeds the delay before the fade, so an
+    // echo can ring on after the layer has gone
+    this.xlo = ac.createBiquadFilter();
+    this.xlo.type = 'lowpass';
+    this.xlo.frequency.value = Bus.OPEN_LO;
+    this.xlo.Q.value = 0.9;
+    this.xhi = ac.createBiquadFilter();
+    this.xhi.type = 'highpass';
+    this.xhi.frequency.value = Bus.OPEN_HI;
+    this.xhi.Q.value = 0.7;
+    this.thr = ac.createGain();
+    this.thr.gain.value = 0;
     this.mute = ac.createGain();
     this.out = ac.createGain();
     this.out.gain.value = 0;
@@ -47,8 +62,12 @@ export class Bus {
     this.crusher.connect(this.crushOut);
     this.crushOut.connect(this.wobbleDelay);
     this.wobbleDelay.connect(this.lpf);
-    this.lpf.connect(this.mute);
+    this.lpf.connect(this.xlo);
+    this.xlo.connect(this.xhi);
+    this.xhi.connect(this.mute);
     this.mute.connect(this.out);
+    this.mute.connect(this.thr);
+    this.thr.connect(delay);
     this.out.connect(dry);
     this.out.connect(this.rev);
     this.out.connect(this.del);
@@ -126,6 +145,33 @@ export class Bus {
     g.linearRampToValueAtTime(to, time + Math.max(0.01, seconds));
   }
 
+  // The transition stage's filters (Hz), open.
+  static OPEN_LO = 20000;
+  static OPEN_HI = 10;
+
+  // A transition filter ('lo' or 'hi') moves from `from` to `to` over `seconds` from `time`,
+  // exponentially (as a hand on a knob is heard). step: it holds `from` and jumps to `to` at
+  // the end (the lows coming in on the "1").
+  sweep(which, from, to, seconds, time = this.ac.currentTime, step = false) {
+    const f = (which === 'hi' ? this.xhi : this.xlo).frequency;
+    f.cancelScheduledValues(time);
+    f.setValueAtTime(from, time);
+    if (seconds <= 0) f.setValueAtTime(to, time);
+    else if (step) f.setValueAtTime(to, time + seconds);
+    else f.exponentialRampToValueAtTime(to, time + seconds);
+  }
+
+  // A dub throw: the delay is fed hard for `seconds` from `time`, then closed. The echoes
+  // carry on in the delay after the layer has faded.
+  throwEcho(amount, seconds, time = this.ac.currentTime) {
+    const g = this.thr.gain;
+    g.cancelScheduledValues(time);
+    g.setValueAtTime(0, time);
+    g.linearRampToValueAtTime(amount, time + 0.02);
+    g.setValueAtTime(amount, time + seconds);
+    g.linearRampToValueAtTime(0, time + seconds + 0.05);
+  }
+
   setMuted(muted, time = this.ac.currentTime) {
     this.muted = !!muted; // (a muted kick doesn't duck the mix)
     this.mute.gain.setTargetAtTime(muted ? 0 : 1, time, 0.15);
@@ -133,6 +179,6 @@ export class Bus {
 
   dispose() {
     this.wobbleLfo.stop();
-    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.mute, this.out, this.rev, this.del]) n.disconnect();
+    for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
   }
 };

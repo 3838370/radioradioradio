@@ -158,7 +158,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
   - PatternLoader (reads `patterns/**/*.rad`), PatternBank
   - Composer: decides every move. Count changes come first, then a misfit for the genre, then one move drawn by score from: swap, new version, timbre, reset, dropout (dub drop for 1–4 bars), reharmonise, collage phrase, tempo push or drag. Scores depend on the variation knob, the section (`Composer.INTENT`), the genre, the PARAMS weights and the layer's age. Before a section changes there's a break or a fill. It shares the work out to:
     - Layers: the layers playing and their life (enter, fade out, replace, params, mute, lock, edits)
-    - Transitions: genre hand-overs (through a quiet section), key changes when calm, fade times (replaced drums and bass stop at once)
+    - Transitions: genre hand-overs (through a quiet section), key changes when calm, and how each layer comes in and goes out: a style over phrases of 4 bars, played on its Bus (transition lowpass/highpass and a throw send to the delay). In: filter opens, drums tops first with the kick on the "1", a plain fade, or at once (first layers, a beat right after a break = a composed drop). Out: filter closes, dub echo throw, the grid empties bar by bar (IDM/ae), a rare tape stop in collapse. Drums/bass swaps overlap with the new tops and swap the lows on the "1"; never two basslines
     - Steering: what the listener does by hand (manual layers and tempo pick a section)
     - FxAuto: effect pads, delay jumps, breaks and fills
 - `src/ui`: ControlPanel and ParamsBar (HTML: the top bar and the PARAMS row), Input (mouse and keys), CardGrid, CodeCard, CodeHighlighter, Hud, LogView, Spectrum, Theme, and the side panels

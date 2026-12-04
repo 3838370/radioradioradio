@@ -4,6 +4,8 @@ import { Layer } from '../lang/Layer.js';
 import { Memory } from './Memory.js';
 import { Variation } from './Variation.js';
 import { GridMaker } from './GridMaker.js';
+import { GridGen } from './GridGen.js';
+import { Bus } from '../audio/Bus.js';
 
 // Layers: the layers playing (one per role) and everything about their life: coming in as a
 // fresh version of their pattern, fading out, being swapped, getting new params, being muted,
@@ -81,7 +83,7 @@ export class Layers {
   // A pattern comes in as a fresh version of itself (roll()); if that version doesn't run,
   // as written. It fades in as Transitions says for its role.
   // asIs: exactly the pattern's code, no new version (a pasted program).
-  enter(role, pattern, startBar, { asIs = false } = {}) {
+  enter(role, pattern, startBar, { asIs = false, swap = false } = {}) {
     const { coder, samples, audio, clock, logger, emitter } = this.c;
     const r = asIs ? { code: pattern.code, changes: [], sig: pattern.id } : this.roll(pattern);
     let base = r.code;
@@ -115,7 +117,8 @@ export class Layers {
     layer.changes = base === r.code ? r.changes : [];
     this.memory.note(pattern.id, base === r.code ? r.sig : null, startBar);
     const at = Math.max(audio.ac.currentTime, clock.timeOf(startBeat));
-    audio.bus(layer.id).fade(1, this.c.transitions.fadeIn(role, startBar), at);
+    layer.transIn = this.c.transitions.entry(role, startBar, { swap });
+    this.playEntry(audio.bus(layer.id), layer.transIn, role, at);
     this.applySilence(layer); // quiet if another role is on solo
     this.map.set(role, layer);
     this.remember(pattern.id);
@@ -123,15 +126,19 @@ export class Layers {
     return layer;
   }
 
-  // Fades a layer out from `startBar` (over Transitions' time for its role) and removes it.
-  exit(layer, startBar, seconds = this.c.transitions.fadeOut(layer.role)) {
+  // Takes a layer out from `startBar` in the style Transitions chooses (or `plan`) and
+  // removes it once it is over.
+  exit(layer, startBar, plan = null) {
     const { audio, clock, scheduler, coder, emitter } = this.c;
     if (this.map.get(layer.role) === layer) this.map.delete(layer.role);
     const startBeat = startBar * 4;
     this.mark(startBar);
+    if (!plan) plan = this.c.transitions.exit(layer.role, startBar, { left: this.map.size });
+    if (plan.style === 'esvaziar' && !this.gridName(layer)) plan = this.c.transitions.plan('filtro', plan.bars);
+    layer.transOut = plan;
     const bus = audio.bus(layer.id);
-    if (bus) bus.fade(0, seconds, Math.max(audio.ac.currentTime, clock.timeOf(startBeat)));
-    scheduler.at(startBeat + Math.ceil(seconds / clock.spb()) + 1, () => {
+    if (bus) this.playExit(bus, plan, layer, startBar, Math.max(audio.ac.currentTime, clock.timeOf(startBeat)));
+    scheduler.at(startBeat + plan.beats + 2, () => {
       coder.remove(layer);
       audio.dropBus(layer.id);
       // a role on solo that left for good: its solo goes, or everything would stay quiet
@@ -144,10 +151,14 @@ export class Layers {
   }
 
   // Another pattern in this layer's role, keeping its lock, mute and automation switch.
+  // Drums and bass swap (Transitions "troca"): the old one plays on for the swap's bars; the
+  // new drums come in over it with their tops, the new bass only on the "1" after it.
   replace(layer, pattern, startBar) {
     const { locked, muted, fxAuto } = layer;
-    this.exit(layer, startBar, this.c.transitions.fadeOut(layer.role, true));
-    const fresh = this.enter(layer.role, pattern, startBar);
+    const plan = this.c.transitions.exit(layer.role, startBar, { replaced: true, left: this.map.size - 1 });
+    this.exit(layer, startBar, plan);
+    const at = plan.style === 'troca' && layer.role === 'bass' ? startBar + plan.bars : startBar;
+    const fresh = this.enter(layer.role, pattern, at, { swap: true });
     if (fresh) {
       if (muted) this.setMuted(fresh, true);
       fresh.locked = locked;
@@ -156,6 +167,78 @@ export class Layers {
     return fresh;
   }
 
+  // ───── transitions on the layer's Bus (Transitions.entry / exit say which) ─────
+
+  playEntry(bus, plan, role, at) {
+    if (!bus) return;
+    const spb = this.c.clock.spb(), T = plan.seconds;
+    switch (plan.style) {
+      case 'fade': bus.fade(1, T, at); break;
+      case 'filtro':
+        bus.sweep('lo', role === 'bass' ? 160 : 350, Bus.OPEN_LO, T, at);
+        bus.fade(1, Math.max(spb, T / 2), at);
+        break;
+      case 'graves': case 'troca':
+        if (T > 0) bus.sweep('hi', 450, Bus.OPEN_HI, T, at, true); // the kick on the "1"
+        bus.fade(1, T > 0 ? spb : 0.03, at);
+        break;
+      default: bus.fade(1, 0.03, at);
+    }
+  }
+
+  playExit(bus, plan, layer, startBar, at) {
+    const { clock, scheduler, fx } = this.c;
+    const spb = clock.spb(), T = plan.seconds, role = layer.role;
+    switch (plan.style) {
+      case 'filtro':
+        if (role === 'drums' || role === 'perc') bus.sweep('hi', Bus.OPEN_HI, 900, T, at);
+        else bus.sweep('lo', Bus.OPEN_LO, role === 'bass' ? 140 : 300, T, at);
+        bus.fade(0, T, at);
+        break;
+      case 'eco':
+        bus.throwEcho(0.8, 2 * spb, at);
+        bus.fade(0, 2 * spb, at);
+        break;
+      case 'esvaziar':
+        this.empty(layer, startBar, plan.bars);
+        bus.fade(0, Math.min(T, 4 * spb), at + Math.max(0, T - 4 * spb));
+        break;
+      case 'troca':
+        if (role === 'bass') bus.sweep('lo', Bus.OPEN_LO, 250, T, at);
+        bus.fade(0, 0.25 * spb, at + T);
+        break;
+      case 'fita':
+        scheduler.at(startBar * 4, () => { if (fx) fx.pulse('tapestop', 4 * spb); }, null);
+        bus.fade(0, T, at);
+        break;
+      default: bus.fade(0, 0.03, at);
+    }
+  }
+
+  // The layer's instrument grid (the one that can be emptied), or null.
+  gridName(layer) {
+    const name = Object.keys(layer.grids || {})[0];
+    const g = name && layer.grids[name];
+    return g && g.opts.tipo === 'instrumento' && CodeTools.gridCells(layer.code, name) ? name : null;
+  }
+
+  // "esvaziar": from startBar, bar by bar, part of the grid's sounds fall silent (its arrows
+  // stay, so the cursors walk as before) until little is left; the last bar fades.
+  empty(layer, startBar, bars) {
+    const { scheduler, coder, rng } = this.c;
+    for (let k = 0; k < bars; k++) {
+      scheduler.at((startBar + k) * 4, () => {
+        const name = this.gridName(layer);
+        const cells = name && CodeTools.gridCells(layer.code, name);
+        if (!cells) return;
+        const sounding = [];
+        cells.forEach((r, y) => r.forEach((c, x) => { if (GridGen.split(c).body) sounding.push([x, y]); }));
+        const n = Math.ceil(sounding.length / (bars - k + 1));
+        for (const [x, y] of rng.shuffle(sounding).slice(0, n)) cells[y][x] = GridGen.join(GridGen.split(cells[y][x]).pre, '');
+        coder.load(layer, CodeTools.setGridCells(layer.code, name, cells));
+      }, null);
+    }
+  }
 
   // ───── the listener's actions ─────
 

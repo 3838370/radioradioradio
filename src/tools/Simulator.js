@@ -33,13 +33,15 @@ export class Simulator {
     const enter = deck.enter.bind(deck), exit = deck.exit.bind(deck);
     deck.enter = (role, pattern, startBar, o) => {
       const layer = enter(role, pattern, startBar, o);
-      if (layer) add({ role, kind: 'in', desc: pattern.id, seconds: composer.transitions.fadeIn(role, startBar), at: startBar });
+      const t = layer && layer.transIn;
+      if (layer) add({ role, kind: 'in', desc: pattern.id, style: t.style, drop: !!t.drop, seconds: t.seconds, at: startBar });
       return layer;
     };
-    deck.exit = (layer, startBar, seconds) => {
-      const s = seconds == null ? composer.transitions.fadeOut(layer.role) : seconds;
-      add({ role: layer.role, kind: 'out', desc: layer.patternId, seconds: s, at: startBar });
-      return exit(layer, startBar, s);
+    deck.exit = (layer, startBar, plan) => {
+      const r = exit(layer, startBar, plan);
+      const t = layer.transOut;
+      add({ role: layer.role, kind: 'out', desc: layer.patternId, style: t.style, seconds: t.seconds, at: startBar });
+      return r;
     };
     emitter.on('layer:change', ({ layer, desc }) => {
       if (!desc) return;
@@ -77,8 +79,12 @@ export class Simulator {
     }
     const sizes = [...byBar.values()].map((s) => s.size);
     const multi = sizes.filter((x) => x >= 2).length;
-    // cuts: in or out in less than a tenth of a second (not the first layers)
-    const cuts = events.filter((e) => (e.kind === 'in' || e.kind === 'out') && e.seconds < 0.1 && e.at > 0);
+    // cuts: in or out at once (not the first layers), apart from the composed drops; and how
+    // the layers came in and went out (Transitions' styles)
+    const moves = events.filter((e) => (e.kind === 'in' || e.kind === 'out') && e.at > 0);
+    const cuts = moves.filter((e) => e.style === 'corte' && !e.drop);
+    const styles = { in: {}, out: {} };
+    for (const e of moves) styles[e.kind][e.style] = (styles[e.kind][e.style] || 0) + 1;
     // sections
     const sections = [];
     for (const b of bars) {
@@ -119,6 +125,8 @@ export class Simulator {
         inOutPer10Min: per10(count('in') + count('out')),
         cuts: cuts.length,
         cutRoles: [...new Set(cuts.map((e) => e.role))],
+        drops: moves.filter((e) => e.drop).length,
+        styles,
         count: hist,
       },
       together: {
@@ -151,7 +159,10 @@ export class Simulator {
     L.push(`- músicas novas (grelha recomposta): ${r.grid.newPieces}`);
     L.push('## Camadas');
     L.push(`- entradas ${r.layers.in}, saídas ${r.layers.out} (${r.layers.inOutPer10Min} por 10 min); versões e timbres: ${r.layers.params}`);
-    L.push(`- cortes secos (< 0,1 s): ${r.layers.cuts}${r.layers.cutRoles.length ? ' (' + r.layers.cutRoles.join(', ') + ')' : ''}`);
+    L.push(`- cortes secos: ${r.layers.cuts}${r.layers.cutRoles.length ? ' (' + r.layers.cutRoles.join(', ') + ')' : ''}; drops depois de um break ou fill: ${r.layers.drops}`);
+    const st = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(' · ') || 'nenhuma';
+    L.push(`- como entram: ${st(r.layers.styles.in)}`);
+    L.push(`- como saem: ${st(r.layers.styles.out)}`);
     L.push(`- quantas camadas a tocar: ${Object.entries(r.layers.count).map(([k, v]) => `${k}: ${v}`).join(' · ')}`);
     L.push('## Ao mesmo tempo');
     L.push(`- compassos com alguma mudança: ${r.together.barsWithChange}; com 2 ou mais camadas a mudar: ${r.together.barsWithTwoOrMore} (${r.together.shareTwoOrMore}); no máximo ${r.together.most} no mesmo compasso`);
