@@ -1,4 +1,4 @@
-# um ficheiro .inst por som; gerado por Scripts\criar_instrumentos.py e pelo serve.py ao gravar
+# um ficheiro .inst por som; reescrito pelo serve.py ao gravar
 baixo/acid/acid.inst
 baixo/acid/acid_303.inst
 baixo/acid/acid_dirty.inst

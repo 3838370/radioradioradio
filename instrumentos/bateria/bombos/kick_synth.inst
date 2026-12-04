@@ -2,18 +2,23 @@
 {
   "osc": [
     {
-      "type": "sine"
+      "type": "sine",
+      "octave": -3,
+      "detune": -31,
+      "level": 0.309
     }
   ],
-  "attack": 0.001,
-  "dur": 0.06,
-  "release": 0.28,
-  "cutoff": 900,
+  "attack": 0.004,
+  "dur": 0,
+  "release": 0.462,
+  "cutoff": 12943,
   "res": 0.5,
   "pitch": {
     "from": 20,
     "time": 0.035
   },
-  "drive": 0.25,
-  "gain": 0.9
+  "drive": 0.41000000000000003,
+  "gain": 2.256,
+  "decay": 0.001,
+  "veltrack": 0.16
 }
