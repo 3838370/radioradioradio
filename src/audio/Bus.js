@@ -131,7 +131,7 @@ export class Bus {
   }
 
   setWiden(amount, time = this.ac.currentTime) {
-    if (this.widen) this.widen.wet.gain.setTargetAtTime(MathUtil.clamp(amount, 0, 1), time, 0.5);
+    if (this.widen) this.widen.wet.gain.setTargetAtTime(MathUtil.clamp(amount, 0, 1), time, 1);
   }
 
   static NEUTRAL = { lpfMul: 1, ampMul: 1, resAdd: 0, revAdd: 0, delayAdd: 0, wobbleAdd: 0, crushAdd: 0 };

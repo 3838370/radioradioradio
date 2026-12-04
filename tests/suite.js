@@ -210,6 +210,17 @@
     assert(monoErr < 1e-6, 'in mono the widener cancels out: ' + monoErr.toExponential(1));
     assert(Math.abs(drums.M.reduce((a, v) => a + v * v, 0) / dryLead.M.reduce((a, v) => a + v * v, 0) - 1) < 0.05, 'same level with or without it');
     assert(drums.ratio < 1e-4, 'drums stay as they were');
+    // autoWidth: an almost mono mix opens the width to 1.8 and the melodic widener beyond;
+    // a mix that suddenly gets wide narrows within a few bars
+    const fakeA = (level) => ({ fftSize: 64, getFloatTimeDomainData: (b) => b.fill(level) });
+    const wid = [];
+    const eng = { stereo: { target: 0.15 }, midA: fakeA(0.5), sideA: fakeA(0.02), buses: new Map([['lead-1', { setWiden: (a) => wid.push(a) }]]), setWidth() {} };
+    let r = null;
+    for (let i = 0; i < 12; i++) r = RA.AudioEngine.prototype.autoWidth.call(eng);
+    assert(r.width > 1.75 && r.boost > 1.5 && wid[wid.length - 1] > Bus.WIDE * 1.5, 'a mono mix: widest, and the widener opens up: ' + r.width.toFixed(2) + ' ' + r.boost.toFixed(2));
+    eng.sideA = fakeA(0.5);
+    for (let i = 0; i < 3; i++) r = RA.AudioEngine.prototype.autoWidth.call(eng);
+    assert(r.width < 0.8 && r.boost < 1.2, 'a sudden wide mix narrows in 3 bars: ' + r.width.toFixed(2) + ' ' + r.boost.toFixed(2));
   });
 
   runner.test('Genres: one table, every genre complete and consistent', () => {

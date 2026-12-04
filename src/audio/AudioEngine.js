@@ -66,7 +66,14 @@ export class AudioEngine {
     this.midA = ac.createAnalyser();
     this.sideA = ac.createAnalyser();
     this.midA.fftSize = this.sideA.fftSize = 16384;
-    this.mid.connect(this.midA);
+    // the mid is measured above 120 Hz, like the side: the bass and kick are always in the
+    // middle, and a width measured with them says how loud the bass is, not how wide the rest
+    this.midHp = ac.createBiquadFilter();
+    this.midHp.type = 'highpass';
+    this.midHp.frequency.value = 120;
+    this.midHp.Q.value = 0.7;
+    this.mid.connect(this.midHp);
+    this.midHp.connect(this.midA);
     this.sideHp.connect(this.sideA);
     const hush = gain(0);
     this.midA.connect(hush); this.sideA.connect(hush); hush.connect(ac.destination);
@@ -131,6 +138,7 @@ export class AudioEngine {
     bus.pan.pan.value = Mixer.panFor(id);
     const ap = Mixer.autoPanFor(id);
     bus.autoPan(ap.depth * this.stereo.autopan, ap.rate);
+    if (bus.widen) bus.widen.wet.gain.value = Bus.WIDE * (this.widenBoost || 1);
     this.buses.set(id, bus);
     return bus;
   }
@@ -152,25 +160,34 @@ export class AudioEngine {
     for (const [id, bus] of this.buses) bus.autoPan(Mixer.autoPanFor(id).depth * this.stereo.autopan, null, time);
   }
 
-  // The width that brings the mix to its target (stereo.target: side / mid energy as heard,
-  // 0 mono; the width scales the side, so its energy by width²), from the mix as it is now
-  // (a wide drone narrows, an almost mono mix opens up to 1.8); called every bar. The energies
-  // are summed over the last bars (about 8: a loud moment or a quiet mid doesn't swing it),
-  // as a recording of the mix measures them.
-  // -> { heard (side / mid energy before), width } or null (silence, no target)
+  // The width that brings the mix to its target (stereo.target: side / mid energy above
+  // 120 Hz as heard, 0 mono; the width scales the side, so its energy by width²), from the
+  // mix as it is now; called every bar. The energies are summed over the last bars (about 8:
+  // a loud moment or a quiet mid doesn't swing it), but a mix that suddenly gets wider (the
+  // drums go out and a pad is left) is heard at once and narrowed fast. When even the widest
+  // setting (1.8) isn't enough (melodic layers under loud mono drums and bass), the melodic
+  // layers' own widener (Bus.WIDE) opens up, up to 2.2 times.
+  // -> { heard (side / mid energy before), width, boost } or null (silence, no target)
   autoWidth() {
     const t = this.stereo.target;
     if (!t) return null;
     const buf = this.widthBuf || (this.widthBuf = new Float32Array(this.midA.fftSize));
     const energy = (a) => { a.getFloatTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) s += buf[k] * buf[k]; return s / buf.length; };
-    this.accM = 0.88 * (this.accM || 0) + energy(this.midA);
-    this.accS = 0.88 * (this.accS || 0) + energy(this.sideA);
+    const eM = energy(this.midA), eS = energy(this.sideA);
+    const before = this.accM > 1e-5 ? this.accS / this.accM : 0;
+    const keep = eM > 1e-6 && eS / eM > Math.max(1.5 * before, t) ? 0.5 : 0.88;
+    this.accM = keep * (this.accM || 0) + eM;
+    this.accS = keep * (this.accS || 0) + eS;
     if (this.accM < 1e-5) return null;
     const heard = this.accS / this.accM;
-    const want = MathUtil.clamp(Math.sqrt(t / Math.max(heard, 1e-4)), 0.4, 1.8);
-    this.autoW = this.autoW == null ? want : this.autoW + 0.35 * (want - this.autoW);
+    const need = Math.sqrt(t / Math.max(heard, 1e-4));
+    const want = MathUtil.clamp(need, 0.4, 1.8);
+    this.autoW = this.autoW == null ? want : this.autoW + (want < this.autoW ? 0.7 : 0.35) * (want - this.autoW);
     this.setWidth(this.autoW);
-    return { heard, width: this.autoW };
+    const boost = MathUtil.clamp(need / 1.8, 1, 2.2);
+    this.widenBoost = (this.widenBoost || 1) + (boost < (this.widenBoost || 1) ? 0.6 : 0.3) * (boost - (this.widenBoost || 1));
+    for (const bus of this.buses.values()) bus.setWiden(Bus.WIDE * this.widenBoost);
+    return { heard, width: this.autoW, boost: this.widenBoost };
   }
 
   dropBus(id) {
