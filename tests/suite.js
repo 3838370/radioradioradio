@@ -709,42 +709,52 @@
     assert(offs.includes(0.2), 'some are late');
   });
 
-  runner.test('GridComposer: groove, variation, break and fill; a sparse code stays sparse; an odd cycle keeps its length', () => {
+  runner.test('GridComposer: a musical crossword: rows and columns are sequences, the cursor moves freely between them', () => {
     const C = RA.GridComposer;
     const mat = (text, times = 4, passo = 0.25) => ({ cells: Array.from({ length: times }, () => text.split(' ')).flat().map((t) => (t === '.' ? [] : t.match(/[a-zA-Z][1-7]?['’,]*/g))), passo, sounds: {} });
-    // drums: the groove is the most heard phrase; the break keeps the strong steps; the fill rolls
-    const comp = new C(new RA.Rng(11));
-    const drums = mat('K . h . s . h h K . h k s . h h');
-    const made = comp.compose(drums, { role: 'drums', genre: 'idm' });
-    equal(made.fails, []);
     const body = (c) => { const p = RA.GridGen.split(c); return p.body + p.mods || '.'; };
+    const pre = (c) => RA.GridGen.split(c).pre;
+    // drums 8 × 4: the rows are the groove, its variation, the break and the fill, except where
+    // a vertical sequence crosses them
+    const drums = mat('K . h . s . h h K . h k s . h h');
+    const made = new C(new RA.Rng(11)).compose(drums, { role: 'drums', genre: 'idm', W: 8, H: 4 });
+    equal([made.w, made.h, made.fails], [8, 4, []]);
+    const cols = made.shape.cols;
+    assert(cols.length >= 1 && !cols.includes(0), 'vertical sequences, never on the downbeat of drums: ' + cols);
     const rows = made.rows.map((r) => r.split(' ').map(body));
-    equal(rows[0].join(' '), 'K . h . s . h h');
-    assert(rows[2].every((c, k) => c === '.' || k === 0 || k === 4 || /[A-Z]/.test(c)), 'the break: strong steps only: ' + rows[2].join(' '));
-    assert(rows[3].some((c) => c.includes('*')), 'the fill rolls: ' + rows[3].join(' '));
+    const groove = 'K . h . s . h h'.split(' ');
+    assert(rows[0].every((c, x) => cols.includes(x) || c === groove[x]), 'row 1 is the groove: ' + rows[0].join(' '));
+    assert(rows[2].every((c, x) => cols.includes(x) || c === '.' || x === 0 || x === 4 || /[A-Z]/.test(c)), 'row 3 the break: ' + rows[2].join(' '));
+    assert(rows[3].some((c) => c.includes('*')), 'row 4 the fill rolls: ' + rows[3].join(' '));
     assert(new Set(rows.map((r) => r.join(' '))).size === 4, 'four different rows');
-    // the same material and seed: the same grid
-    equal(new C(new RA.Rng(11)).compose(drums, { role: 'drums', genre: 'idm' }).rows, made.rows);
+    // the moves: @> at the top left; every other turn on a vertical sequence's column (a ?, v
+    // or ^ into it, a > or < out of it); the cursor hears rows and columns whole
+    const cells = made.rows.map((r) => r.split(' '));
+    cells.forEach((r, y) => r.forEach((c, x) => {
+      if (x === 0 && y === 0) assert(/^@[>v]/.test(c), 'the start: ' + c);
+      else if (pre(c)) assert(cols.includes(x), `a turn off the crossings (${x},${y}): ${c}`);
+    }));
+    assert(made.heard.rows >= 2 && made.heard.cols >= 1 && made.heard.cover > 0.5, 'heard: ' + JSON.stringify(made.heard));
+    // the same material and seed: the same grid; another seed, another one (each one unique)
+    equal(new C(new RA.Rng(11)).compose(drums, { role: 'drums', genre: 'idm', W: 8, H: 4 }).rows, made.rows);
+    const many = new Set(Array.from({ length: 8 }, (x, k) => new C(new RA.Rng(20 + k)).compose(drums, { role: 'drums', genre: 'idm', W: 8, H: 4 }).rows.join('|')));
+    assert(many.size >= 6, 'unique grids: ' + many.size + ' of 8');
     // a bass in 7: rows of 7 (its own cycle), the notes it played
     const bass = mat('a1 . a3 a5 . a1\' .', 8);
-    const b = new C(new RA.Rng(2)).compose(bass, { role: 'bass' });
+    const b = new C(new RA.Rng(2)).compose(bass, { role: 'bass', H: 4 });
     equal([b.w, b.fails], [7, []]);
-    assert(b.rows[0].split(' ').map(body).join(' ') === "a1 . a3 a5 . a1' .", b.rows[0]);
-    // a pad, one note a bar, in cells of a beat: 4 rows of 4, about as sparse
+    // a pad, one note a bar, in cells of a beat: a small box (2 to 4)
     const pad = mat('c1 . . . c5 . . .', 4, 1);
-    const p = new C(new RA.Rng(3)).compose(pad, { role: 'texture' });
-    equal([p.w, p.h, p.fails], [4, 4, []]);
-    // the path: arrows only at the ends of the rows, every one obeyed; the cursor goes through
-    // every cell once (right, down, left, down...) and back to the @, as in the old Befunge grids
-    for (const m of [made, b, p]) {
-      const sounds = {};
-      for (const l of 'abcdefghijklmnopqrstuwxyz') sounds[l] = l;
-      const g = RA.Grid.parse('t', m.rows, sounds);
-      const n = g.w * g.h;
-      const path = RA.Grid.walk(g, RA.Grid.init(g), n * 2).path.map((q) => q[0].join(','));
-      equal(new Set(path.slice(0, n)).size, n, 'every cell once a turn: ' + m.rows.join(' | '));
-      equal(path.slice(n), path.slice(0, n), 'and the same path again');
-    }
+    const p = new C(new RA.Rng(3)).compose(pad, { role: 'texture', energy: 0.2, section: 'sparse' });
+    assert(p.w <= 4 && p.h <= 4, 'pad: ' + p.w + '×' + p.h);
+    // the box follows its sequences: small ones small boxes, long ones big boxes; odd meters in
+    // tension, lined up (8, 16) at the peak
+    const lead = mat("a1 . a3 . a5 a3 . a1' a5 . a3 . a1 . . .", 8);
+    const shapes = (role, section, energy = 0.7) => Array.from({ length: 30 }, (x, k) => new C(new RA.Rng(100 + k)).shape(lead.cells, { role, section, energy }));
+    assert(shapes('keys', 'sparse', 0.2).every((s) => s.W <= 4 && s.H <= 4), 'calm keys: small boxes');
+    assert(shapes('drums', 'build').every((s) => s.W < 16 || s.H >= 4), 'long drums: a big box');
+    assert(shapes('lead', 'tension').every((s) => s.W % 2 === 1 && s.odd), 'tension: odd');
+    assert(shapes('lead', 'peak').every((s) => [8, 16].includes(s.W)), 'peak: lined up');
     // nothing played: no grid
     equal(new C(new RA.Rng(1)).compose(mat('. . . .'), { role: 'lead' }), null);
   });

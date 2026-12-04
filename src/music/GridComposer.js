@@ -1,31 +1,87 @@
 import { Grid } from '../lang/Grid.js';
 
-// GridComposer: writes a layer's grid from what its code played, as sequences.
-//   rows      horizontal phrases, each one the code's own material, W cells long:
-//               0 groove     what it played most
-//               1 variation  the phrase that followed the groove in the code (its bar's
-//                            second half), another of its phrases, or the groove changed
-//               2 break      the groove thinned to its strong steps
-//               3 fill       its busiest phrase, or the groove with rolls
-//   the path  as in Befunge (the good code's grids), every arrow is obeyed: the cursor starts
-//             at @ top left going right, and at the end of each row an arrow turns it down
-//             into the next, which it plays the other way (the row is written backwards, so
-//             the phrase still sounds in order); from the last row it wraps back to @. The
-//             arrows sit only at the ends of the rows: the cursor goes through the whole grid,
-//             every cell, groove → variation → break → fill → groove...
-// The rows of each role have their own length (drums and bass 8, lead 7, perc and keys 6,
-// texture 5; or the code's own cycle when it is an odd one), so the layers phase against
-// each other. Each try is walked 512 steps exactly as it will play and checked: every row
-// heard whole, every sound heard, no silence longer than the code's own, the code's density.
-// The best try that passes is kept.
+// GridComposer: writes a layer's grid from what its code played: a musical crossword.
+//   the box     its size comes from its sequences: rows of W cells (the horizontal sequence's
+//               length: 16 a bar of drums; 2-4 an ostinato; 3, 6, 12 in threes; 5, 7, 11, 13
+//               odd meters in tension; 8 or 16 at the peak) and columns of H cells (how many
+//               variations, and the vertical sequence's length). Small sequences, small boxes
+//               (2×2, 3×3, 4×4); long ones, big boxes (8×8, 16×8, 16×16). shape() chooses it by
+//               role, section and the set's energy; the code's own odd cycle stays its own.
+//   the rows    horizontal sequences, every one a variation of the code's own phrases: the
+//               groove, its variation, the groove a little changed, a motif (moved up or down
+//               the mode, as a melody moves in SAW or Analord), ..., the break, the fill.
+//   the columns some of them are vertical sequences of their own (vertical()): a phrase of
+//               the code H cells long written down the column, crossing the rows (where they
+//               cross, the column's cell is in both: the rows change there, so they differ).
+//   the moves   as in Befunge and the good code: the cursor starts at @ going right and loops
+//               its row until an arrow or a ? turns it. An arrow is always obeyed. The turns
+//               sit on the crossings: a v or ^ (or a ?, which picks a way by chance: on along
+//               the row, back, down or up the column) sends it into a vertical sequence, a >
+//               or < further down that column sends it out into another row. Where they go is
+//               drawn anew for every grid, so no two are alike.
+// Each try is walked as it will play (512 steps, its own seed) and scored: every sound heard,
+// rows and columns heard whole, most of the grid visited, the cursor never shut in one row,
+// no silence longer than the code's own, about the code's density. The best try is kept.
 //
 // The material: { cells: [[token]] (one list per step: 'K', 'h', 'a3', "c5'", '*', '%'),
 // passo (beats a step) } (a pattern's "// frases:", PatternLoader.cells).
 export class GridComposer {
   static WIDTH = { drums: 8, perc: 6, bass: 8, lead: 7, keys: 6, texture: 5 };
   static STEPS = 512;
+  // sections where odd meters come in, and where everything lines up again
+  static ODD = ['tension', 'dread', 'surge'];
+  static ALIGN = ['peak'];
+  static CALM = ['sparse', 'drift', 'suspense', 'release', 'collapse'];
+  // how often a turn into a column is a ? (chance) rather than an arrow, by genre
+  static CHANCE = { idm: 0.75, acid: 0.55, dub: 0.45, space: 0.5 };
 
   constructor(rng) { this.rng = rng; }
+
+  // ───── the shape ─────
+
+  // The box: { W (a row's cells: the horizontal sequence), H (a column's cells: how many
+  // rows, the vertical sequence), odd (an odd meter chosen here, to line up at the peak) }.
+  // o: { role, genre, energy (0..1), section, W, H (given: kept) }. own: the code's own odd
+  // cycle (kept); slow: steps of a beat or more.
+  shape(cells, o = {}, own = null, slow = false) {
+    const r = this.rng;
+    const e = o.energy != null ? o.energy : 0.5;
+    const sec = o.section || '';
+    const odd = GridComposer.ODD.includes(sec) || (o.genre === 'idm' && e > 0.45 && !GridComposer.ALIGN.includes(sec) && r.chance(0.3));
+    const align = GridComposer.ALIGN.includes(sec);
+    const calm = GridComposer.CALM.includes(sec) || e < 0.3;
+    let W;
+    if (o.W) W = o.W;
+    else if (own) W = own;
+    else if (slow) W = calm && r.chance(0.6) ? 2 : 4;
+    else {
+      const pick = (a) => r.pick(a);
+      switch (o.role) {
+        case 'drums': W = e < 0.25 && r.chance(0.5) ? 8 : r.chance(0.7) ? 16 : 8; break;
+        case 'bass': W = odd && r.chance(0.4) ? pick([7, 12]) : align ? pick([8, 16]) : pick([4, 8, 8, 16]); break;
+        case 'perc': W = odd ? pick([5, 7, 11]) : align ? pick([8, 16]) : pick([3, 4, 6, 8, 12]); break;
+        case 'lead': W = odd ? pick([5, 7, 11, 13]) : align ? pick([8, 16]) : pick([4, 6, 8, 16]); break;
+        case 'keys': W = calm ? pick([2, 3, 4]) : odd ? pick([5, 7]) : align ? 8 : pick([4, 6, 8]); break;
+        case 'texture': W = calm ? pick([2, 3, 4]) : odd ? 5 : pick([4, 8]); break;
+        default: W = GridComposer.WIDTH[o.role] || 8;
+      }
+    }
+    // never longer than the material (a sequence must be the code's own)
+    while (W > 2 && W > cells.length) W = W % 2 ? W - 1 : W / 2;
+    // the columns: a small box for a small sequence, a big one for a long one; more rows
+    // (variations) as the energy rises
+    let H;
+    if (o.H) H = o.H;
+    else if (W <= 4) H = r.chance(0.6) ? W : 4;
+    else if (W <= 8) H = calm ? r.pick([4, W]) : r.pick([4, 6, W, W]);
+    else H = calm ? r.pick([4, 8]) : e > 0.65 ? r.pick([8, 8, W]) : r.pick([4, 8]);
+    if (!o.H && calm && o.genre === 'space' && ['lead', 'texture'].includes(o.role) && W >= 8 && r.chance(0.3)) H = W; // a long score
+    // room for every sound of the code (a kit of 20 doesn't fit in 2 × 2)
+    const kinds = new Set(cells.flatMap((c) => GridComposer.sounds(c).map(GridComposer.letter))).size;
+    if (!o.H) while (W * H < kinds * 1.5 && H < 16) H++;
+    H = Math.max(2, Math.min(16, H, cells.length));
+    return { W, H, odd: odd && !own && W % 2 === 1 };
+  }
 
   // ───── cells and rows ─────
   // A cell: a list of tokens (sounds, and the marks * roll, % half the time).
@@ -170,6 +226,33 @@ export class GridComposer {
     return out;
   }
 
+  // A motif: the phrase moved along the mode, every note by the same step (up 2, 3 or 4
+  // degrees, or down 1: the melody changes key-degree, as in SAW or Analord); a phrase with
+  // no notes gets its accents moved and a ghost instead.
+  motif(row, material, step = null) {
+    if (!row.some((c) => c.some(GridComposer.tonal))) return this.vary(this.vary(row, material), material);
+    const s = step != null ? step : this.rng.pick([2, 3, 4, -1]);
+    return row.map((c) => c.map((t) => (GridComposer.tonal(t) ? this.otherNote(t, {}, s) : t)));
+  }
+
+  // The phrases in the order heard, n of them: groove, variation, then (n > 4) the groove
+  // changed a little, a motif, the variation changed...; the break and the fill last (n = 2:
+  // groove and, calm, its variation, or the fill).
+  phrases(groove, variation, fill, n, material, calm) {
+    const C = GridComposer;
+    if (n <= 2) return [C.copy(groove), calm ? C.copy(variation) : C.copy(fill)];
+    const middle = [C.copy(groove), C.copy(variation)];
+    const step = this.rng.pick([2, 3, 4, -1]);
+    for (let k = 2; middle.length < n - 2; k++) {
+      const m = k % 4;
+      if (m === 2) middle.push(this.vary(groove, material));
+      else if (m === 3) middle.push(this.motif(groove, material, step));
+      else if (m === 0) middle.push(this.vary(variation, material));
+      else middle.push(this.motif(variation, material, step));
+    }
+    return middle.concat([this.thin(groove), C.copy(fill)]).slice(0, n);
+  }
+
   // The lightest sound of a phrase (a hat, a perc), or its least heard one.
   lightest(row) {
     const s = GridComposer.sounds(row.flat()).filter((t) => !GridComposer.tonal(t)).map(GridComposer.letter);
@@ -227,7 +310,8 @@ export class GridComposer {
     const has = new Set(rows.flatMap((r) => GridComposer.sounds(r.flat()).map(GridComposer.letter)));
     const first = {};
     for (const c of material.cells) for (const t of GridComposer.sounds(c)) if (!first[GridComposer.letter(t)]) first[GridComposer.letter(t)] = t;
-    const order = [3, 1, 2, 0].filter((r) => r < rows.length);
+    const last = rows.length - 1;
+    const order = [last, ...rows.keys()].filter((r, i, a) => a.indexOf(r) === i && (r > 0 || rows.length === 1)).concat(rows.length > 1 ? [0] : []);
     const room = [];
     for (const n of [0, 1]) for (const r of order) rows[r].forEach((c, k) => { if (k > 0 && GridComposer.sounds(c).length === n) room.push([r, k]); });
     for (const [l, t] of Object.entries(first)) {
@@ -239,56 +323,101 @@ export class GridComposer {
     return [...has];
   }
 
-  // ───── the grid ─────
+  // ───── the crossword ─────
 
-  // The grid's text rows, from the phrases (in the order they are heard, an even number of
-  // them): the even rows left to right (> at the start, @> on the first; v at the end), the
-  // odd rows written backwards and played right to left (< where the cursor comes in, v where
-  // it leaves). The last row's v wraps round to the @.
-  static build(rows) {
-    const w = rows[0].length;
-    return rows.map((row, y) => {
-      const back = y % 2 === 1;
-      const cells = back ? row.slice().reverse() : row;
-      const pre = cells.map(() => '');
-      if (back) { pre[w - 1] = '<'; pre[0] = 'v'; } else { pre[0] = y === 0 ? '@>' : '>'; pre[w - 1] = 'v'; }
-      return cells.map((c, x) => (pre[x] + GridComposer.text(c)) || '.').join(' ');
-    });
+  // A vertical sequence, H cells: a phrase of the code that long (one of the most heard, now
+  // and then another), sometimes moved along the mode or changed a little; for drums now and
+  // then a fill going down the column.
+  vertical(material, H, role) {
+    const C = GridComposer;
+    const win = C.windows(material.cells, H, 1);
+    if (!win.length) return null;
+    const top = win.slice(0, 5);
+    let col = C.copy(this.rng.weighted(top.map((x) => [x.row, x.n + 0.5])));
+    const r = this.rng.float(0, 1);
+    if (r < 0.25) col = this.motif(col, material);
+    else if (r < 0.45) col = this.vary(col, material);
+    else if (r < 0.6 && (role === 'drums' || role === 'perc')) col = this.fill(col, material);
+    return col;
   }
 
-  // How a grid plays from its start (STEPS steps, as heard): -> { ok, fails, score }
-  // (A grid build() writes goes through every row whole in turn; the checks still walk it,
-  // for a grid of an edited or older shape.)
-  check(text, material, semente, letters) {
+  // Which columns are vertical sequences: 1 to 3 of them (about one in four), never the first
+  // of a drum or bass box (its downbeat stays the groove's).
+  columns(W, role) {
+    const keepFirst = (role === 'drums' || role === 'bass') && W > 2;
+    const spots = [...Array(W).keys()].filter((x) => !(keepFirst && x === 0));
+    const k = Math.max(1, Math.min(3, spots.length, this.rng.int(1, Math.max(1, Math.floor(W / 4)))));
+    return this.rng.shuffle(spots).slice(0, k).sort((a, b) => a - b);
+  }
+
+  // The moves, drawn anew: @> at the top left (now and then @v, when the first column is a
+  // vertical sequence). Every row gets a way into a column, on one of its crossings: a ? (on
+  // along the row, back, down or up the column, by chance) or a v / ^. Every column gets a way
+  // out into a row (a ?, or a > / <), and now and then one more. So the cursor is never shut
+  // in a row or a column; where the turns are is new for every grid.
+  // -> pre[y][x] ('' where the cursor goes straight on)
+  moves(W, H, cols, genre) {
+    const pre = Array.from({ length: H }, () => new Array(W).fill(''));
+    pre[0][0] = cols[0] === 0 && this.rng.chance(0.3) ? '@v' : '@>';
+    const chance = GridComposer.CHANCE[genre] != null ? GridComposer.CHANCE[genre] : 0.55;
+    const freeIn = (c) => [...Array(H).keys()].filter((y) => !pre[y][c]);
+    const out = () => (this.rng.chance(0.7) ? '>' : '<');
+    // a way into a column on every row (with one column only, a ?: it is a way out too)
+    for (let y = 0; y < H; y++) {
+      const opts = cols.filter((c) => !pre[y][c]);
+      if (!opts.length) continue;
+      pre[y][this.rng.pick(opts)] = cols.length === 1 || this.rng.chance(chance) ? '?' : this.rng.pick(['v', '^']);
+    }
+    // a way out of every column, and now and then one more
+    for (const c of cols) {
+      const ways = [...Array(H).keys()].filter((y) => /^[?<>]/.test(pre[y][c]));
+      if (!ways.length) {
+        const f = freeIn(c);
+        if (f.length) pre[this.rng.pick(f)][c] = out();
+        else { const vs = [...Array(H).keys()].filter((k) => /^[v^]$/.test(pre[k][c])); if (vs.length) pre[this.rng.pick(vs)][c] = '?'; }
+      }
+      if (H >= 4 && this.rng.chance(0.5)) { const f = freeIn(c); if (f.length) pre[this.rng.pick(f)][c] = out(); }
+    }
+    return pre;
+  }
+
+  // How a grid plays from its start (512 steps, as heard, with its seed):
+  // -> { ok, fails, score, rows (rows heard whole), cols (vertical sequences heard whole), cover }
+  // W, H: its box; cols: its vertical sequences.
+  check(text, material, semente, letters, W = null, H = null, cols = []) {
     const sounds = {};
     for (const l of letters) sounds[l] = l;
     let g;
     try { g = Grid.parse('grelha', text, sounds, { semente }); } catch (e) { return { ok: false, fails: ['parse: ' + e.message], score: -1e9 }; }
+    W = W || g.w; H = H || g.h;
     const N = GridComposer.STEPS;
     const { hits, path } = Grid.walk(g, Grid.init(g), N);
     const fails = [];
-    // every sound heard
+    // every sound heard in the first 256 steps (as GridGen.health, live, will ask)
     const heard = new Set();
-    for (const hit of hits) for (const x of hit.cell.hits) heard.add(x.letter);
+    for (const hit of hits) if (hit.k < 256) for (const x of hit.cell.hits) heard.add(x.letter);
     const missing = letters.filter((l) => !heard.has(l));
     if (missing.length) fails.push('sem ' + missing.join(''));
-    // every row heard, each phrase whole on average; the groove a fifth of the time or more
-    const share = new Array(g.h).fill(0);
-    const stays = Array.from({ length: g.h }, () => []);
-    let run = 0;
+    // rows and columns heard whole (a stay of a row's length in a row, of a column's down
+    // or up a column), how much of the grid is visited, never shut in one row
+    const pos = path.map((q) => q[0]);
+    const rowWhole = new Set(), colWhole = new Set(), seen = new Set(), late = new Set();
+    let inRow = 0, inCol = 0;
     for (let k = 0; k < N; k++) {
-      const y = path[k][0][1];
-      share[y]++;
-      run++;
-      // (the stay cut off by the end of the walk counts only when it is the row's one stay)
-      if (k === N - 1 ? !stays[y].length : path[k + 1][0][1] !== y) { if (run >= 2) stays[y].push(run); run = 0; }
+      const [x, y] = pos[k];
+      seen.add(x + ',' + y);
+      if (k >= N / 2) late.add(y);
+      const prev = k ? pos[k - 1] : null;
+      inRow = prev && prev[1] === y && prev[0] !== x ? inRow + 1 : 1;
+      inCol = prev && prev[0] === x && prev[1] !== y ? inCol + 1 : 1;
+      if (inRow >= W) rowWhole.add(y);
+      if (inCol >= H && cols.includes(x)) colWhole.add(x);
     }
-    for (let y = 0; y < g.h; y++) {
-      if (!share[y]) { fails.push(`linha ${y + 1} nunca`); continue; }
-      const mean = stays[y].length ? stays[y].reduce((a, b) => a + b, 0) / stays[y].length : 0;
-      if (mean < g.w) fails.push(`linha ${y + 1} curta`);
-    }
-    if (share[0] / N < 0.2) fails.push('groove pouco');
+    const cover = seen.size / (g.w * g.h);
+    if (rowWhole.size < Math.min(H, 2)) fails.push('linhas');
+    if (cols.length && !colWhole.size) fails.push('colunas');
+    if (H > 1 && late.size < 2) fails.push('preso');
+    if (cover < 0.5) fails.push('pouco');
     // density and silence as the code's
     const on = new Set(hits.map((x) => x.k));
     const dens = on.size / N;
@@ -296,52 +425,64 @@ export class GridComposer {
     if (dens < want * 0.5 || dens > Math.max(0.12, want * 2)) fails.push('densidade');
     let gap = 0, longest = 0;
     for (let k = 0; k < N; k++) { if (on.has(k)) gap = 0; else longest = Math.max(longest, ++gap); }
-    if (longest > Math.max(GridComposer.longestRest(material.cells), g.w) + 2) fails.push('silêncio');
-    const score = -fails.length * 10 - Math.abs(share[0] / N - 0.4) * 4 - Math.abs(dens - want) / Math.max(want, 0.05);
-    return { ok: !fails.length, fails, score };
+    if (longest > Math.max(GridComposer.longestRest(material.cells), W) + 2) fails.push('silêncio');
+    const score = -fails.length * 10 + 3 * rowWhole.size / H + 2 * colWhole.size / Math.max(1, cols.length) + 2 * cover - Math.abs(dens - want) / Math.max(want, 0.05);
+    return { ok: !fails.length, fails, score, rows: rowWhole.size, cols: colWhole.size, cover };
   }
 
-  // A grid from the material. o: { role, genre, fresh (another of its phrases may lead),
-  // semente (the seed the grid will play with; else one is chosen), tries }
-  // -> { rows (text), w, h, semente, letters (the sounds it plays), fails } or null (the
-  // material plays nothing)
+  // A grid from the material. o: { role, genre, energy, section, W, H (a given box), fresh
+  // (another of its phrases may lead), semente (the seed the grid will play with; else one is
+  // chosen), tries }
+  // -> { rows (text), w, h, semente, letters (the sounds it plays), fails, shape } or null
+  // (the material plays nothing)
   compose(material, o = {}) {
+    const C = GridComposer;
     const cells = material.cells;
-    if (!cells.some((c) => GridComposer.sounds(c).length)) return null;
+    if (!cells.some((c) => C.sounds(c).length)) return null;
     const slow = material.passo >= 1;
-    // the row's length: the role's, or the code's own cycle when it is an odd one (twice a
-    // short one: 3 -> 6; a row never shorter than the grid is high)
-    const p = GridComposer.period(cells);
-    const w = slow ? 4 : p && p >= 5 && p <= 7 ? p : p === 3 ? 6 : GridComposer.WIDTH[o.role] || 6;
-    const h = 4; // (even: the path goes down and back up to the @)
-    const win = GridComposer.windows(cells, w, slow ? 1 : 4);
+    // the code's own cycle, when it is an odd one, stays its own (3 -> 6)
+    const p = C.period(cells);
+    const own = slow ? null : p && p >= 5 && p <= 7 ? p : p === 3 ? 6 : null;
+    const calm = C.CALM.includes(o.section) || (o.energy != null && o.energy < 0.3);
+    const sh = this.shape(cells, o, own, slow);
+    let win = C.windows(cells, sh.W, slow ? 1 : 4);
+    while (!win.length && sh.W > 2 && !o.W) { sh.W = Math.max(2, Math.floor(sh.W / 2)); win = C.windows(cells, sh.W, slow ? 1 : 4); }
     if (!win.length) return null;
+    const { W, H } = sh;
     let best = null;
-    const tries = o.tries || 24;
+    const tries = o.tries || 40;
     for (let t = 0; t < tries; t++) {
-      // the phrases: the groove (on a new piece, now and then another of the code's own),
-      // the variation (the next most heard, or the groove varied), the break, the fill
+      // the horizontal sequences: the groove (on a new piece, now and then another of the
+      // code's own), the variation (what followed it, the next most heard, or the groove
+      // changed), the fill; the rows are their variations, H of them
       const gi = o.fresh && win.length > 1 && this.rng.chance(0.5) ? this.rng.int(1, Math.min(2, win.length - 1)) : 0;
       const groove = win[gi].row;
       const others = win.filter((x, i) => i !== gi);
       const after = [];
-      for (let k = 0; k < w; k++) after.push(cells[(win[gi].at + w + k) % cells.length].slice());
-      const next = GridComposer.busy(after) && GridComposer.key(after) !== GridComposer.key(groove) ? after : null;
+      for (let k = 0; k < W; k++) after.push(cells[(win[gi].at + W + k) % cells.length].slice());
+      const next = C.busy(after) && C.key(after) !== C.key(groove) ? after : null;
       const r = this.rng.float(0, o.fresh ? 1.4 : 1);
       const variation = next && r < 0.7 ? next : others.length && r < 0.9 ? others[0].row : this.vary(groove, material);
-      const busier = others.slice(1).filter((x) => GridComposer.busy(x.row) > GridComposer.busy(groove)).sort((a, b) => GridComposer.busy(b.row) - GridComposer.busy(a.row))[0];
+      const busier = others.slice(1).filter((x) => C.busy(x.row) > C.busy(groove)).sort((a, b) => C.busy(b.row) - C.busy(a.row))[0];
       const fill = busier && this.rng.chance(0.6) ? this.fill(busier.row, material, true) : this.fill(groove, material);
-      const rows = [GridComposer.copy(groove), GridComposer.copy(variation), this.thin(groove), GridComposer.copy(fill)].slice(0, h);
+      const rows = this.phrases(groove, variation, fill, H, material, calm);
+      // the vertical sequences, written down their columns across the rows
+      const cols = this.columns(W, o.role);
+      for (const c of cols) {
+        const v = this.vertical(material, H, o.role);
+        if (v) for (let y = 0; y < H; y++) rows[y][c] = v[y].slice();
+      }
       // no two rows the same
-      for (let r = 1; r < h; r++) {
-        for (let k = 0; k < 6 && rows.slice(0, r).some((x) => GridComposer.key(x) === GridComposer.key(rows[r])); k++) rows[r] = this.vary(rows[r], material);
+      for (let y = 1; y < rows.length; y++) {
+        for (let k = 0; k < 6 && rows.slice(0, y).some((x) => C.key(x) === C.key(rows[y])); k++) rows[y] = this.vary(rows[y], material);
       }
       const letters = this.cover(rows, material);
-      const text = GridComposer.build(rows);
+      const pre = this.moves(W, H, cols, o.genre);
+      const text = rows.map((row, y) => row.map((c, x) => (pre[y][x] + C.text(c)) || '.').join(' '));
       const semente = o.semente != null ? o.semente : this.rng.int(1, 99999);
-      const c = this.check(text, material, semente, letters);
-      if (!best || c.score > best.score) best = { rows: text, w, h, semente, letters, fails: c.fails, score: c.score };
-      if (c.ok && t >= 3) break;
+      const c = this.check(text, material, semente, letters, W, H, cols);
+      if (!best || c.score > best.score) best = { rows: text, w: W, h: H, semente, letters, fails: c.fails, score: c.score, heard: { rows: c.rows, cols: c.cols, cover: c.cover }, shape: { W, H, odd: sh.odd, cols } };
+      if (c.ok && t >= 8) break;
     }
     return best;
   }

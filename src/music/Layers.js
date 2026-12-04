@@ -100,7 +100,7 @@ export class Layers {
     // a pattern is a grid: with its phrases (// frases:) it comes in as another arrangement of
     // them; without them (one of yours, a pasted program), as written
     if (pattern.material && !asIs) {
-      made = GridMaker.recompose(base, pattern.material, probe.grids, { role, genre: this.c.drift.dominant(), seed: this.c.rng.int(1, 999999) });
+      made = GridMaker.recompose(base, pattern.material, probe.grids, { role, genre: this.c.drift.dominant(), energy: this.c.energy, section: this.c.arc && this.c.arc.section, seed: this.c.rng.int(1, 999999) });
       if (made && made.code !== base) {
         code = this.fullCode(made.code);
         probe = coder.probe(code);
@@ -113,7 +113,7 @@ export class Layers {
     if (!res.ok) { logger.add(`saltei ${pattern.id}: ${res.error}`, 'err'); return null; }
     layer.enteredBar = startBar;
     this.mark(startBar);
-    if (made) layer.gridSource = made.material; // (what a new piece of its grid is made of)
+    if (made) { layer.gridSource = made.material; layer.gridShape = made.shape || null; } // (what a new piece of its grid is made of, and its shape)
     layer.changes = base === r.code ? r.changes : [];
     this.memory.note(pattern.id, base === r.code ? r.sig : null, startBar);
     const at = Math.max(audio.ac.currentTime, clock.timeOf(startBeat));

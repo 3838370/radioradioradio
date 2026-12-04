@@ -7,6 +7,9 @@ import { CodeTools } from '../lang/CodeTools.js';
 // in, its grid is composed again from them (GridComposer): the same phrases, another
 // arrangement.
 export class GridMaker {
+  // what a composed grid may miss and still come in (GridComposer.check)
+  static SOFT = ['densidade', 'silêncio', 'colunas', 'pouco'];
+
   // A grid pattern made again from its phrases. Its sounds, step and seed stay as written.
   // grids: what probe() read of its grid()s. -> { code, material: { cells, passo } }; the
   // code as written when no new grid fits its sounds; null when it has no grid.
@@ -14,15 +17,15 @@ export class GridMaker {
     const [name, g] = Object.entries(grids || {})[0] || [];
     if (!g) return null;
     const material = { cells, passo: g.opts.passo };
-    const made = new GridComposer(new Rng(o.seed || 1)).compose(material, { role: o.role, genre: o.genre, semente: g.opts.semente });
-    // (a grid a little denser or sparser than its phrases still will do: its path is whole,
-    // where the old one written in the file may not be)
-    const hard = made ? made.fails.filter((f) => f !== 'densidade') : [];
+    const made = new GridComposer(new Rng(o.seed || 1)).compose(material, { role: o.role, genre: o.genre, energy: o.energy, section: o.section, semente: g.opts.semente });
+    // (a grid a little denser or sparser than its phrases, or with a longer rest, still will
+    // do: it moves freely, where the old one written in the file may not)
+    const hard = made ? made.fails.filter((f) => !GridMaker.SOFT.includes(f)) : [];
     if (!made || hard.length || !made.letters.every((l) => g.sounds[l])) return { code, material };
     const rows = made.rows.map((r) => r.trim().split(/\s+/));
     const w = Math.max(...rows.map((r) => r.length));
     const sized = w !== g.w || rows.length !== g.h ? CodeTools.resizeGrid(code, name, w, rows.length) : code;
-    return { code: CodeTools.setGridCells(sized, name, rows), material };
+    return { code: CodeTools.setGridCells(sized, name, rows), material, shape: made.shape };
   }
 
   // A grid's own cells as phrases (for a grid without "// frases:"): each cell's sounds and

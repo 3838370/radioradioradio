@@ -615,7 +615,10 @@ export class App {
   //     roll, an accent), a release shrinks, tension moves things around (two cells swap), a
   //     peak holds (a note now and then); never past ×1.6 or under ×0.5 of the grid as it came in;
   //   - now and then (32 bars on) a new piece: the grid composed again from its phrases
-  //     (GridComposer) comes in a row a bar, the cursors carrying on where they are;
+  //     (GridComposer), in the box the set asks for now (newPiece): the same box comes in
+  //     a part a bar, the cursors carrying on where they are; another one (it grows, shrinks,
+  //     goes odd in tension) whole, on the first bar of a phrase of 4. At the peak a grid in
+  //     an odd meter lines up again (8, 16) at once;
   //   - a grid stuck in a silent loop is unstuck at once (that is not a change, it's a repair).
   // Every change is tried first (GridGen.safe): every sound keeps playing, as many rows are
   // reached, and the cursors aren't trapped where they are now.
@@ -673,26 +676,25 @@ export class App {
         if (mu) this.applyGridChange(layer, G, mu, 'grelha encravada, solta', bar);
         continue;
       }
-      if (layer.morph || bar >= layer.gridNext) due.push({ layer, G, now });
+      // (an odd meter at the peak lines up on the next phrase of 4, whatever its pace)
+      const S = layer.gridShape;
+      const realign = S && S.odd && GridComposer.ALIGN.includes(this.arc.section) && bar % 4 === 0;
+      if (layer.morph || realign || bar >= layer.gridNext) due.push({ layer, G, now, realign });
     }
     if (!due.length || this.composer.deck.marks.has(bar)) return;
     if (App.CALM_GRID.includes(this.arc.section) && bar % 2) return;
     // one layer this bar: a new piece coming in goes on; else the one waiting longest
-    const pick = due.find((d) => d.layer.morph) || due.sort((x, y) => x.layer.gridNext - y.layer.gridNext || this.rng.float(-1, 1))[0];
+    const pick = due.find((d) => d.layer.morph) || due.find((d) => d.realign) || due.sort((x, y) => x.layer.gridNext - y.layer.gridNext || this.rng.float(-1, 1))[0];
     const { layer, G, now } = pick;
     if (layer.morph) return this.morphRow(layer, G, gen, bar);
     layer.gridNext = bar + this.gridPace();
-    // a new piece, now and then
+    // a new piece, now and then; at the peak a grid in an odd meter lines up again at once
     const since = bar - (layer.gridBar != null ? layer.gridBar : layer.enteredBar || 0);
-    if (since >= 32 && this.rng.chance(0.15 + 0.2 * this.settings.get('variation'))) {
-      const made = new GridComposer(this.rng).compose(G.source, { role: layer.role, genre: this.drift.dominant(), fresh: true, semente: G.seed });
-      const rows = made && made.rows.map((r) => r.trim());
-      if (rows && !made.fails.length && made.letters.every((l) => G.g.sounds[l]) && rows.length === G.g.h
-        && rows.every((r) => r.split(/\s+/).length === G.g.w) && gen.health(rows, G.letters, null, G.seed).ok) {
-        layer.morph = { rows, order: this.rng.shuffle([...rows.keys()]), done: 0 };
-        layer.gridBar = bar;
-        return this.morphRow(layer, G, gen, bar);
-      }
+    const S = layer.gridShape;
+    const realign = !!(S && S.odd && GridComposer.ALIGN.includes(this.arc.section));
+    if (realign || (since >= 32 && this.rng.chance(0.15 + 0.2 * this.settings.get('variation')))) {
+      const piece = this.newPiece(layer, G, gen, bar, S, realign);
+      if (piece) return piece;
     }
     // a change in the section's direction (within ×0.5…×1.6 of the grid as it came in)
     const weights = Object.assign({}, App.GRID_DIR[this.arc.section] || { note: 1, shift: 1 });
@@ -706,22 +708,61 @@ export class App {
     if (mu) this.applyGridChange(layer, G, mu, { grow: 'grelha cresce', shrink: 'grelha encolhe', shift: 'grelha desloca', note: 'grelha: nota' }[dir], bar);
   }
 
-  // The next row of a new piece; when one can't come in yet (the grid would get stuck) it
-  // waits for the others, and what is left comes in at once at the end.
+  // A new piece: the grid composed again from its phrases, its shape as the set is now
+  // (GridComposer.shape: the section and the energy). Half the time it keeps its box and
+  // comes in a part a bar (the cursors carry on); in another box (it grows, shrinks, goes odd
+  // or lines up) it comes in whole, on the first bar of a phrase of 4, from its @.
+  // -> true when it came in (or started to)
+  newPiece(layer, G, gen, bar, S, realign) {
+    const o = { role: layer.role, genre: this.drift.dominant(), energy: this.composer.energy, section: this.arc.section, fresh: true, semente: G.seed };
+    const keep = S && !realign && this.rng.chance(0.5);
+    if (keep) Object.assign(o, { W: S.W, H: S.H });
+    else if (bar % 4) return false;
+    const made = new GridComposer(this.rng).compose(G.source, o);
+    if (!made || made.fails.some((f) => !GridMaker.SOFT.includes(f)) || !made.letters.every((l) => G.g.sounds[l])) return false;
+    const rows = made.rows.map((r) => r.trim());
+    if (!gen.health(rows, G.letters, null, G.seed).ok) return false;
+    layer.gridBar = bar;
+    const same = rows.length === G.g.h && rows.every((r) => r.split(/\s+/).length === G.g.w) && !!S;
+    if (same) {
+      layer.gridShape = made.shape;
+      layer.morph = { rows, order: this.rng.shuffle([...rows.keys()]), done: 0 };
+      this.morphRow(layer, G, gen, bar);
+      return true;
+    }
+    if (bar % 4) return false;
+    const cells = rows.map((r) => r.split(/\s+/));
+    const code = CodeTools.setGridCells(CodeTools.resizeGrid(layer.code, G.name, made.w, made.h), G.name, cells);
+    layer.gridShape = made.shape;
+    layer.gridBase = gen.health(rows, G.letters, null, G.seed).density || layer.gridBase;
+    layer.gridNext = bar + this.gridPace();
+    this.setLayerCode(layer, code, `grelha: música nova ${G.g.w}×${G.g.h} → ${made.w}×${made.h}${realign ? ' (alinha no pico)' : ''}`);
+    return true;
+  }
+
+  // The next part of a new piece (a row, or a few of a tall grid: 4 parts at most); when one
+  // can't come in yet (the grid would get stuck) it waits for the others, and what is left
+  // comes in at once at the end.
   morphRow(layer, G, gen, bar) {
     const m = layer.morph;
-    const cells = G.rows.map((r) => r.split(/\s+/));
-    let y = null;
-    for (const k of m.order) {
-      const next = cells.map((r, i) => (i === k ? m.rows[k] : r.join(' ')));
-      if (gen.health(next, G.letters, G.cursors, G.seed).ok) { y = k; break; }
+    if (!m.parts) {
+      const per = Math.ceil(m.order.length / 4);
+      m.parts = [];
+      for (let i = 0; i < m.order.length; i += per) m.parts.push(m.order.slice(i, i + per));
     }
-    const rows = y == null ? m.rows : G.rows.map((r, i) => (i === y ? m.rows[i] : r));
-    m.order = y == null ? [] : m.order.filter((k) => k !== y);
+    const cells = G.rows.map((r) => r.split(/\s+/));
+    let part = null;
+    for (const p of m.parts) {
+      const next = cells.map((r, i) => (p.includes(i) ? m.rows[i] : r.join(' ')));
+      if (gen.health(next, G.letters, G.cursors, G.seed).ok) { part = p; break; }
+    }
+    const rows = part == null ? m.rows : G.rows.map((r, i) => (part.includes(i) ? m.rows[i] : r));
+    m.parts = part == null ? [] : m.parts.filter((p) => p !== part);
+    m.order = m.parts.flat();
     m.done++;
     const code = CodeTools.setGridCells(layer.code, G.name, rows.map((r) => r.split(/\s+/)));
-    const total = m.done + m.order.length;
-    this.setLayerCode(layer, code, `grelha: música nova, linha ${m.done} de ${total}`);
+    const total = m.done + m.parts.length;
+    this.setLayerCode(layer, code, `grelha: música nova, parte ${m.done} de ${total}`);
     if (!m.order.length) {
       layer.morph = null;
       layer.gridBase = gen.health(rows, G.letters, null, G.seed).density || layer.gridBase;
