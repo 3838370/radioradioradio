@@ -40,6 +40,7 @@ export * from './music/GridMaker.js';
 export * from './tools/Simulator.js';
 export * from './music/Genres.js';
 export * from './music/Groove.js';
+export * from './music/Melody.js';
 export * from './music/Harmony.js';
 export * from './music/Layers.js';
 export * from './music/Memory.js';

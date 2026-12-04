@@ -61,6 +61,28 @@
     assert(Gv.swing(Gv.of('idm'), 16) !== Gv.swing(Gv.of('idm'), 48), 'idm: the swing drifts');
   });
 
+  runner.test('Melody: complexity by genre and section; transforms keep the rhythm; cadences', () => {
+    const M = RA.Melody;
+    assert(M.complexity('idm', 'peak', 0.9) > M.complexity('idm', 'sparse', 0.2), 'calm parts simpler');
+    assert(M.complexity('idm', 'build') > M.complexity('acid', 'build') && M.complexity('acid', 'build') > M.complexity('dub', 'build'), 'idm > acid > dub');
+    for (const g of RA.Genres.LIST) for (const s of Object.keys(RA.Arc.SECTIONS)) { const c = M.complexity(g, s, 1); assert(c >= 0 && c <= 1, `${g}/${s}`); }
+    equal(M.format(M.parse("a5'")), "a5'"); equal(M.format(M.parse('A3,')), 'A3,');
+    const row = [["a1"], [], ["A3"], [], ["a5"], ["h"], ["a2'"], []];
+    const rhythm = (r) => r.map((c) => c.filter(M.tonal).length).join('');
+    for (const f of [M.invert, M.retro, (r) => M.rotate(r, 1)]) equal(rhythm(f(row)), rhythm(row), 'the rhythm stays');
+    equal(M.invert(row)[2], ['A6,'], 'inverted around the first note (1 -> 3 becomes 1 -> 6 below)');
+    equal(M.retro(row).map((c) => c.join()).join('|'), "a2'||A5||a3|h|a1|", 'backwards');
+    equal(M.cadence(row, false)[6], ["a1'"], 'the answer comes home, in its octave');
+    assert(["a2'", "a5'"].includes(M.cadence(row, true, new RA.Rng(3))[6][0]), 'the question stops away');
+    const a = M.transform(row, 'idm', new RA.Rng(9)), b = M.transform(row, 'idm', new RA.Rng(9));
+    equal(a, b, 'the same seed, the same transform');
+    equal(M.fragment(row, new RA.Rng(1)).slice(6).map((c) => c.filter(M.tonal).length), [0, 0], 'a fragment breathes at the end');
+    equal(M.readsKey('space', 'lead', 'g:1'), M.readsKey('space', 'lead', 'g:1'), 'drawn once per grid');
+    assert(!M.readsKey('space', 'bass', 'g:1') && !M.readsKey('idm', 'drums', 'g:1'), 'only lines read the key');
+    let keyN = 0; for (let k = 0; k < 400; k++) if (M.readsKey('space', 'lead', 'g:' + k)) keyN++;
+    assert(keyN > 160 && keyN < 280, `space: about half the lines from the key (${keyN}/400)`);
+  });
+
   runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {
     const sr = 44100;
     const render = async (preset) => {

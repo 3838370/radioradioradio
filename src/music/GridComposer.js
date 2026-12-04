@@ -1,4 +1,5 @@
 import { Grid } from '../lang/Grid.js';
+import { Melody } from './Melody.js';
 
 // GridComposer: writes a layer's grid from what its code played: a musical crossword.
 //   the box     its size comes from its sequences: rows of W cells (the horizontal sequence's
@@ -238,17 +239,43 @@ export class GridComposer {
   // The phrases in the order heard, n of them: groove, variation, then (n > 4) the groove
   // changed a little, a motif, the variation changed...; the break and the fill last (n = 2:
   // groove and, calm, its variation, or the fill).
-  phrases(groove, variation, fill, n, material, calm) {
+  // A melody (o: role, genre, section, energy) is also shaped (Melody): the motifs become,
+  // as often as the genre and the part of the music are complex, one of the genre's
+  // transforms (an inversion, a rotation, a leap, a fragment...), and the rows pair up as
+  // question and answer (the first of a pair stops away from home, the second comes home).
+  phrases(groove, variation, fill, n, material, calm, o = {}) {
     const C = GridComposer;
+    const melodic = Melody.ON && ['lead', 'keys', 'texture', 'bass'].includes(o.role) && groove.some((c) => c.some(C.tonal));
+    const cx = melodic ? Melody.complexity(o.genre, o.section, o.energy) : 0;
+    const free = melodic && o.role !== 'bass'; // the bass is only given its cadences
+    this.transforms = [];
+    const shaped = (row, chance) => {
+      if (!free || !this.rng.chance(chance)) return row;
+      const t = Melody.transform(row, o.genre, this.rng);
+      if (C.key(t.row) === C.key(row)) return row;
+      this.transforms.push(t.name);
+      return t.row;
+    };
     if (n <= 2) return [C.copy(groove), calm ? C.copy(variation) : C.copy(fill)];
     const middle = [C.copy(groove), C.copy(variation)];
     const step = this.rng.pick([2, 3, 4, -1]);
     for (let k = 2; middle.length < n - 2; k++) {
       const m = k % 4;
-      if (m === 2) middle.push(this.vary(groove, material));
-      else if (m === 3) middle.push(this.motif(groove, material, step));
-      else if (m === 0) middle.push(this.vary(variation, material));
-      else middle.push(this.motif(variation, material, step));
+      if (m === 2) middle.push(shaped(this.vary(groove, material), cx * 0.5));
+      else if (m === 3) middle.push(shaped(this.motif(groove, material, step), cx));
+      else if (m === 0) middle.push(shaped(this.vary(variation, material), cx * 0.5));
+      else middle.push(shaped(this.motif(variation, material, step), cx));
+    }
+    // a small box (4 rows) has no motif rows: its variation is the one that changes
+    if (middle.length <= 2) middle[1] = shaped(middle[1], cx * 0.8);
+    // question and answer: simpler music shapes its phrases more (BoC, dub), complex music
+    // leaves them open more often (Autechre)
+    if (melodic) {
+      const pairs = 0.85 - 0.5 * cx;
+      for (let y = 1; y < middle.length; y++) {
+        if (!this.rng.chance(pairs)) continue;
+        middle[y] = y % 2 ? Melody.cadence(middle[y], false) : Melody.cadence(middle[y], true, this.rng);
+      }
     }
     return middle.concat([this.thin(groove), C.copy(fill)]).slice(0, n);
   }
@@ -465,7 +492,7 @@ export class GridComposer {
       const variation = next && r < 0.7 ? next : others.length && r < 0.9 ? others[0].row : this.vary(groove, material);
       const busier = others.slice(1).filter((x) => C.busy(x.row) > C.busy(groove)).sort((a, b) => C.busy(b.row) - C.busy(a.row))[0];
       const fill = busier && this.rng.chance(0.6) ? this.fill(busier.row, material, true) : this.fill(groove, material);
-      const rows = this.phrases(groove, variation, fill, H, material, calm);
+      const rows = this.phrases(groove, variation, fill, H, material, calm, o);
       // the vertical sequences, written down their columns across the rows
       const cols = this.columns(W, o.role);
       for (const c of cols) {

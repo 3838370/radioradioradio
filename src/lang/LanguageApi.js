@@ -1,6 +1,7 @@
 import { Grid } from './Grid.js';
 import { Rng } from '../core/Rng.js';
 import { Groove } from '../music/Groove.js';
+import { Melody } from '../music/Melody.js';
 
 // LanguageApi: everything a layer's code can say. A layer is a grid: the code only sets it up,
 // at the top level, and the grid plays.
@@ -97,10 +98,12 @@ export class LanguageApi {
 
   // The scale step a grid degree (1-7) plays at `bar`: from the chord's root, or from the
   // key's tonic with graus: 'tom'; on strong beats near a chord tone with fixo: true.
-  gridStep(g, degree, bar, beatInBar) {
+  // keyRead (Melody: voice leading): the degrees from the key, the strong beats drawn to the
+  // chord: the line stays where it is and the harmony moves under it.
+  gridStep(g, degree, bar, beatInBar, keyRead = false) {
     const o = g.opts;
-    let step = (o.graus === 'tom' ? 0 : this.harmony.degreeAt(bar)) + degree - 1;
-    if (o.fixo && Math.abs(beatInBar - Math.round(beatInBar)) < 1e-6) step = this.harmony.snapToChord(step, bar);
+    let step = (o.graus === 'tom' || keyRead ? 0 : this.harmony.degreeAt(bar)) + degree - 1;
+    if ((o.fixo || keyRead) && Math.abs(beatInBar - Math.round(beatInBar)) < 1e-6) step = this.harmony.snapToChord(step, bar);
     return step;
   }
 
@@ -136,6 +139,10 @@ export class LanguageApi {
     const swing = Math.max(0, Math.min(0.5, sw)) * o.passo;
     const pos0 = Math.round((it.start + base) / o.passo);
     const last = state.last || (state.last = {}); // letter -> { step, midi }: for the slides
+    // how this grid's line reads its degrees (Melody: from the chord, or from the key with
+    // voice leading), drawn once per grid; chords (acorde) always follow the chord
+    if (state.keyRead == null) state.keyRead = o.graus == null && !o.acorde && Melody.readsKey(feel && feel.genre, role, `${g.name}:${o.semente}`);
+    const keyRead = state.keyRead;
     try {
       for (const h of hits) {
         let at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
@@ -171,7 +178,7 @@ export class LanguageApi {
             const amp = snd.amp != null ? snd.amp : drum ? 0.4 : 0.3;
             if (drum) notes = [60];
             else {
-              const step = this.gridStep(g, hit.degree || 1, bar, inBar);
+              const step = this.gridStep(g, hit.degree || 1, bar, inBar, keyRead && !snd.acorde);
               const octave = (snd.oitava != null ? snd.oitava : o.oitava) + hit.octave;
               notes = [this.harmony.degree(step, octave)];
               const size = snd.acorde || (o.acorde >= 4 ? 4 : o.acorde ? 3 : 1);
@@ -188,7 +195,7 @@ export class LanguageApi {
           } else {
             // a letter alone (A, C) walks an arpeggio of the chord: root, 3rd, 5th, octave
             const arp = hit.degree == null && !o.acorde ? [0, 2, 4, 7][(state.arp = (state.arp || 0) + 1) % 4] : 0;
-            const step = this.gridStep(g, hit.degree || 1, bar, inBar) + arp;
+            const step = this.gridStep(g, hit.degree || 1, bar, inBar, keyRead && hit.degree != null) + arp;
             const octave = o.oitava + hit.octave;
             const size = o.acorde >= 4 ? 4 : o.acorde ? 3 : 1;
             notes = [];

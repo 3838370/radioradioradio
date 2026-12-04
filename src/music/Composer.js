@@ -48,6 +48,9 @@ export class Composer {
 
   start() {
     this.harmony.key = 40 + this.rng.int(0, 11);
+    // every visit its own mode too (planFor keeps the current one when it fits, and the
+    // starting one is always dorian)
+    this.harmony.mode = this.rng.pick(Genres.of(this.genre).modes);
     const plan = this.harmony.planFor(this.genre, this.rng);
     this.harmony.mode = this.settings.get('mode') !== 'auto' ? this.settings.get('mode') : plan.mode;
     this.harmony.prog = plan.prog;
