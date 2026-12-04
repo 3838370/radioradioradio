@@ -485,6 +485,32 @@
     assert(/passo: 1\/4 *[,}]/.test(RA.GridFreeze.gridCode(['> A . .'], { a: 'sub' })), 'default passo');
   });
 
+  runner.test('GridGen notes: each cell of a tonal sound carries its note, in the order it played them', () => {
+    const G = RA.GridGen;
+    // a bass that played degrees 1 3 5 (octave 2) and one an octave up; a kick with no notes
+    const sounds = { a: { som: 'sub', seq: [[0, 2, 0.5], [2, 2, 0.5], [4, 2, 0.5], [0, 3, 0.5]] }, k: { s: 'bd', n: 0 } };
+    equal(G.noteTokens(sounds), { a: ['1', '3', '5', "1'"] }, 'degree and octave marks');
+    equal(sounds.a.oitava, 2, 'the octave most notes sit in');
+    // walked from the top left: the cells get the notes in the order the cursor meets them
+    const rows = G.withNotes(['> a k a', '. . . .', 'a . . .', '. . . .'], sounds);
+    equal(rows, ['> a1 k a3', '. . . .', 'a5 . . .', '. . . .'], 'the row the cursor walks first, then the rest');
+    // a note change: another of its notes, or a step or two along the mode, never out of 1-7
+    const gen = new G(new RA.Rng(5));
+    const notes = G.noteTokens(sounds);
+    for (let k = 0; k < 50; k++) {
+      const mu = gen.nota(rows, notes);
+      assert(mu && /^a[1-7]['’,]*$/.test(mu.to) && mu.to !== mu.from && mu.from === rows[mu.y].split(' ')[mu.x], 'nota: ' + JSON.stringify(mu));
+      const m2 = gen.mutate(rows, ['a', 'k'], notes);
+      if (/^a/.test(m2.to)) assert(/^a[1-7]/.test(m2.to), 'a sound coming in has its note: ' + m2.to);
+    }
+    // the grid's code keeps the notes (a row with ' in double quotes) and the octave
+    const code = RA.GridFreeze.gridCode(["> a1 k a1'"], sounds);
+    assert(code.includes(`"> a1 k a1'"`) && /oitava: 2/.test(code), code);
+    // a new piece as busy as the old one
+    const prof = G.profile(['> a k a', '. . . .'], ['a', 'k']);
+    assert(prof.density > 0 && prof.rates.a > prof.rates.k, JSON.stringify(prof));
+  });
+
   runner.test('Grid: cells, cursors and paths (arrows, #, =, ?, wrap)', () => {
     const G = RA.Grid;
     const c = G.cell("@>K*%", 'x');
@@ -699,8 +725,7 @@
     code = RA.CodeTools.setHits(RA.CodeTools.setMutes(code, ['sn:0']), 'bd:1', 'x.......X.......', { amp: 0.6 });
     assert(coder.load(layer, code, 0).ok, 'loads');
     coder.pump(0, 4);
-    // (the grid queues a bar ahead: look at the first bar)
-    const at = (key, silent) => layer.played.filter((e) => e.key === key && e.silent === silent && e.beat < 4).map((e) => e.beat);
+    const at = (key, silent) => layer.played.filter((e) => e.key === key && e.silent === silent).map((e) => e.beat);
     equal(at('bd:1', 'hand'), [0, 1, 2, 3]);      // the generated kicks go quiet
     equal(at('bd:1', false), [0, 2]);             // the hits row plays
     equal(at('sn:0', 'mute'), [0, 1, 2, 3]);
@@ -1373,197 +1398,6 @@
     for (let k = 0; k < 50; k++) { const r = v.version(RA.CodeTools.paramsOf(c), 'dub', 1); c = RA.CodeTools.setParams(c, r.params); }
     const strip = (x) => x.split('\n').filter((l) => !RA.CodeTools.PARAMS_LINE.test(l)).join('\n');
     equal(strip(c), strip(code));
-  });
-
-  // ───── the grid as maestro (lib/grid/score.js, LiveCoder capture) ─────
-
-  // Runs a pattern for `bars` bars, by its code turn by turn (scored false) or from its grid
-  // (scored true), with the same random draws, and lists every sound call it makes.
-  function playCalls(code, { scored, bars = 16, seed = 7, lib = null, edit = null, chunks = null } = {}) {
-    const harmony = new RA.Harmony();
-    const clock = new RA.Clock(120);
-    const queue = [], calls = [];
-    const r3 = (x) => (typeof x === 'number' ? Math.round(x * 1000) / 1000 : x);
-    const audio = {
-      playSample: (id, name, o, t) => calls.push(['s', r3(t), name, JSON.stringify(o, (k, v) => r3(v))]),
-      playSynth: (id, preset, n, o, t) => calls.push(['n', r3(t), preset, n, JSON.stringify(o, (k, v) => r3(v))]),
-      bus: () => ({ setFx: (p, t) => calls.push(['fx', r3(t), JSON.stringify(p, (k, v) => r3(v))]) }),
-      createBus: () => ({ setFx() {} }),
-    };
-    const fx = { pulse: (id, secs) => calls.push(['pad', id, r3(secs)]) };
-    const cancel = (tag, from) => { for (let k = queue.length - 1; k >= 0; k--) if (queue[k][0] >= from - 1e-9) queue.splice(k, 1); };
-    const coder = new RA.LiveCoder({ scheduler: { clock, at: (beat, fn) => queue.push([beat, fn]), cancel }, audio, emitter: new RA.Emitter(), logger: new RA.Logger() });
-    coder.scoreOpts.enabled = () => scored;
-    coder.attach(new RA.LanguageApi({ coder, audio, harmony, clock, energy: () => 0.5, rng: new RA.Rng(seed), instruments: lib, fx }));
-    const real = Math.random;
-    let s = seed * 9973;
-    Math.random = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    try {
-      const layer = new RA.Layer({ id: 'L', role: 'x', pattern: { id: 'p', code } });
-      const r = coder.load(layer, code, 0);
-      if (!r.ok) throw new Error(r.error);
-      // (the code turn by turn in one go, as the capture runs it; the grid a bar at a time,
-      // as the scheduler asks for it)
-      // (chunks: the stretches the capture ran, in bars, so the draws come in the same order)
-      const live = (b) => { for (const end of chunks || [b / 4]) for (const loop of layer.loops.values()) while (!loop.stopped && loop.nextBeat < end * 4 - 1e-9) coder.iterate(layer, loop); };
-      const pump = (a, b) => { if (!scored) live(b); else for (let x = a; x < b; x = Math.floor(x / 4 + 1) * 4) coder.pump(x, Math.min(b, Math.floor(x / 4 + 1) * 4)); };
-      if (edit) { pump(0, edit.at); coder.load(layer, edit.code); }
-      pump(edit ? edit.at : 0, bars * 4);
-      queue.sort((a, b) => a[0] - b[0]);
-      for (const [beat, fn] of queue) if (beat < bars * 4 - 1e-9) fn(beat * 0.5, 0.5);
-      return { calls, layer, coder };
-    } finally { Math.random = real; }
-  }
-
-  runner.test('Grid maestro: every pattern\'s grid plays exactly what its code played', () => {
-    const lib = new RA.InstrumentLibrary(RA.SOUND_FILES);
-    const bad = [];
-    let n = 0, total = 0, ms = 0;
-    for (const p of RA.PATTERNS) {
-      const code = RA.CodeTools.withInstruments(p.code, lib);
-      // the grid; then the code turn by turn over the same stretches (same order of draws)
-      const b = playCalls(code, { scored: true, lib });
-      const chunks = [];
-      for (let x = b.coder.scoreOpts.bars; x <= b.layer.score.bars; x += 4) chunks.push(x);
-      const a = playCalls(code, { scored: false, lib, chunks }).calls;
-      ms = Math.max(ms, b.coder.captureMs);
-      const key = (c) => JSON.stringify(c);
-      const A = a.map(key).sort(), B = b.calls.map(key).sort();
-      n++;
-      total += A.length;
-      if (A.join('\n') !== B.join('\n')) {
-        const i = A.findIndex((x, k) => x !== B[k]);
-        bad.push(`${p.id}: ${A.length} vs ${B.length} (${A[i]} | ${B[i]})`);
-      }
-    }
-    assert(!bad.length, bad.length + ' diferentes: ' + bad.slice(0, 6).join(' · '));
-    return `${n} padrões, ${total} sons iguais; captura mais lenta ${ms.toFixed(1)} ms`;
-  });
-
-  runner.test('Grid maestro: an edit is heard from the next bar; a long turn is not cut or doubled', () => {
-    // a pad every 16 beats; the code changes in bar 2 (beat 8, mid-turn): the pad of beat 0
-    // isn't played again, the next one (beat 16) has the new level
-    const code = (amp) => `loop('p', (i) => { synth('pad', 60, { dur: 8, amp: ${amp} }); sleep(16) })`;
-    const r = playCalls(code(0.3), { scored: true, bars: 12, edit: { at: 8, code: code(0.5) } });
-    const pads = r.calls.filter((c) => c[0] === 'n').map((c) => [c[1], JSON.parse(c[4]).amp]);
-    equal(pads, [[0, 0.3], [8, 0.5], [16, 0.5]], 'beats 0, 16 and 32 at 0.5 s a beat');
-    // a short loop changes at the next bar
-    const k = (n) => `loop('k', (i) => { s('bd', { n: ${n} }); sleep(1) })`;
-    const r2 = playCalls(k(1), { scored: true, bars: 4, edit: { at: 4.5, code: k(2) } });
-    const ns = r2.calls.filter((c) => c[0] === 's').map((c) => JSON.parse(c[3]).n);
-    equal(ns, [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2], 'bars 0-1 as before (bar 1 was already playing), from bar 2 the edit');
-  });
-
-  runner.test('Grid v2 (lib/grid/score.js): tracks, resolution, variants and form, variables, mutations', () => {
-    const S = RA.Score;
-    const rec = (beat, key, extra = {}) => ({ beat, loop: 'a', meta: { key, kind: 's' }, call: Object.assign({ t: 's', name: key, opts: {} }, extra) });
-    // kick on the beats every bar; a triplet hat; bar 2 adds a snare
-    const recs = [];
-    for (let bar = 0; bar < 4; bar++) {
-      for (let b = 0; b < 4; b++) recs.push(rec(bar * 4 + b, 'bd:0'));
-      for (let k = 0; k < 12; k++) recs.push(rec(bar * 4 + k / 3, 'hh:0'));
-      if (bar === 2) recs.push(rec(bar * 4 + 1, 'sn:0'));
-    }
-    const s = S.build(recs, [{ loop: 'a', start: 0, len: 4 }], { start: 0, bars: 4 });
-    const t = (k) => s.tracks.find((x) => x.key === k);
-    equal([t('bd:0').res, t('hh:0').res, t('sn:0').res], [4, 3, 4], 'sixteenths for the kick, triplets for the hat');
-    equal(t('bd:0').form, ['A', 'A', 'A', 'A'], 'four equal bars: one variant');
-    equal(t('sn:0').form, ['A', 'A', 'B', 'A'], 'the snare: empty bars and the bar with it');
-    equal(S.position(s, 21), { pass: 1, bar: 1, barStart: 20 }, 'it loops');
-    // variables: a chance cell plays the same way on the same pass, an alternation in turn
-    const h = t('bd:0').variants.A[4][0];
-    const cell = [Object.assign({}, h, { p: 0.5 })];
-    const draws = Array.from({ length: 40 }, (_, pass) => S.resolve(s, 0, cell, pass, 0, 4).length);
-    equal(draws, Array.from({ length: 40 }, (_, pass) => S.resolve(s, 0, cell, pass, 0, 4).length), 'fixed draws');
-    assert(draws.some((x) => x) && draws.some((x) => !x), 'p 0.5 plays some passes');
-    const alt = [Object.assign({}, h, { alt: [h, null] })];
-    equal([0, 1, 2, 3].map((pass) => S.resolve(s, 0, alt, pass, 0, 4).length), [1, 0, 1, 0], '<x .>');
-    // mutations change a copy (what the code wrote stays in base)
-    const before = JSON.stringify(t('hh:0').base.variants);
-    let done = 0;
-    for (let k = 0; k < 20; k++) if (S.mutate(s, Math.random, { ti: s.tracks.indexOf(t('hh:0')), bar: 0 })) done++;
-    assert(done > 0 && s.mutated === done, 'mutations: ' + done);
-    equal(JSON.stringify(t('hh:0').base.variants), before, 'copy on write');
-    assert(JSON.stringify(t('hh:0').variants) !== before, 'the copy changed');
-    // morph: the weak places change first, the downbeat last
-    equal([0, 2, 1, 0.5, 0.25, 1 / 3].map(S.weight), [0, 1, 2, 3, 4, 5]);
-    equal([0, 1, 2, 3].map((k) => [0, 1, 2, 3, 4, 5].filter((w) => S.morphed(w, k, 4)).length), [2, 3, 4, 5], 'over 4 bars');
-  });
-
-  runner.test('Board (lib/grid/board.js): the cursor, the signs, the notes, pages, sequences, new pieces', () => {
-    const B = RA.Board;
-    // a bass line on sixteenths over 8 bars (each bar a different note) and a kick
-    const recs = [];
-    for (let bar = 0; bar < 8; bar++) {
-      for (let k = 0; k < 16; k += 3) recs.push({ beat: bar * 4 + k / 4, loop: 'b', meta: { key: 'sub' }, call: { t: 'synth', preset: 'sub', notes: [50 + bar], opts: { amp: 0.4 } } });
-      recs.push({ beat: bar * 4, loop: 'k', meta: { key: 'bd:0' }, call: { t: 's', name: 'bd', opts: { n: 0 } } });
-    }
-    const s = RA.Score.build(recs, [], { start: 0, bars: 8, kindOf: (r) => (r.call.t === 's' ? 'drum' : 'note') });
-    const b = B.make(s, 5);
-    equal([b.w, b.h, b.n, b.seq.length, B.untouched(b)], [4, 4, 16, 8, true], 'a 4×4 board, the 8 bars in order');
-    equal(B.walk(b, 0), [...Array(16).keys()], 'no signs: read like text');
-    // what the cells show: notes by name, chords by name, drums by letter
-    equal([B.noteName(62), B.chordName([62, 65, 69]), B.chordName([60, 64, 67, 71]), B.chordName([57, 64]), B.chordName([60, 61, 62])], ['D4', 'Dm', 'CM7', 'A5', 'C4+2']);
-    const r0 = B.rows(b, s, 0);
-    equal(r0[0][0].split('|')[1], 'D3', 'bar 0, cell 0: the bass note (the kick is under it)');
-    equal(B.rows(b, s, 4)[0][0].split('|')[1], 'D#3', 'bar 1: its own note');
-    // signs: # jumps the next cell, < and > make a stretch go back and forth, ? a fixed draw
-    b.ops[2] = '#';
-    equal(B.walk(b, 0).slice(0, 5), [0, 1, 2, 4, 5], '#');
-    b.ops[2] = null; b.ops[6] = '<'; b.ops[4] = '>';
-    equal(B.walk(b, 0).slice(0, 12), [0, 1, 2, 3, 4, 5, 6, 5, 4, 5, 6, 5], 'eco');
-    b.ops[6] = '?'; b.ops[4] = null;
-    equal(B.walk(b, 3), B.walk(b, 3), '? is the same draw for the same bar');
-    b.ops.fill(null);
-    // the cursor plays what it reads: hits keep their place in the cell
-    const ev = B.events(b, s, 4);
-    equal(ev.out.map(([at]) => at), [0, 0, 0.75, 1.5, 2.25, 3, 3.75], 'bar 1 as written');
-    // changes: any number of them, the board keeps its sounds and its size; a new piece
-    const rand = new RA.Rng(9);
-    const r = () => rand.float();
-    const keys = new Set(recs.map((x) => x.call.t + (x.call.name || x.call.preset)));
-    let changed = 0;
-    for (let k = 0; k < 300; k++) {
-      const kind = [...B.SMALL, ...B.SEQ, 'musica'][k % (B.SMALL.length + B.SEQ.length + 1)];
-      if (B.mutate(b, s, r, { kind, bar: k })) changed++;
-      for (const bar of [k, k + 1]) for (const [at, h] of B.events(b, s, bar * 4).out) {
-        assert(at >= 0 && at < 4, 'in the bar: ' + at);
-        assert(keys.has(h.call.t + (h.call.name || h.call.preset)), 'its own sounds');
-      }
-      assert(b.ops.filter(Boolean).length <= b.n / 4 + 2, 'a quarter of the board in signs, at most');
-    }
-    assert(changed > 150 && !B.untouched(b), 'changes: ' + changed);
-    const piece = B.compose(b, s, r, 40);
-    assert(piece.desc && b.seq.length >= 4 && b.start === 160, 'música nova: ' + piece.desc);
-    // a note an octave away: a drum made with an instrument on the same cell keeps its pitch
-    const r2 = [
-      { beat: 0, loop: 'k', meta: { key: 'kick' }, call: { t: 'synth', preset: 'kick_synth', notes: [36], opts: {} } },
-      { beat: 0, loop: 'b', meta: { key: 'sub' }, call: { t: 'synth', preset: 'sub', notes: [50], opts: {} } },
-    ];
-    const s2 = RA.Score.build(r2, [], { start: 0, bars: 1, kindOf: (x) => (x.call.preset === 'kick_synth' ? 'drum' : 'note') });
-    const b2 = B.make(s2);
-    b2.seq[0] = Object.assign({}, b2.seq[0], { oct: { 0: 12 } });
-    equal(B.events(b2, s2, 0).out.map(([, h]) => h.call.notes[0]).sort(), [36, 62], 'the kick stays at 36, the note goes up');
-  });
-
-  runner.test('Board in the player: a grown board stays on new chords; new code gets a fresh one', () => {
-    const code = (n) => `loop('b', (i) => { synth('sub', ${n} + (i % 4), { dur: 0.2, amp: 0.4 }); sleep(0.5) })`;
-    const { layer, coder } = playCalls(code(48), { scored: true, bars: 8 });
-    const b = layer.board;
-    assert(b && RA.Board.untouched(b), 'a fresh board');
-    RA.Board.compose(b, layer.score, () => 0.3, 8);
-    coder.invalidate();
-    coder.pump(32, 36);
-    assert(layer.board === b && !RA.Board.untouched(layer.board), 'new chords: the same board');
-    coder.load(layer, code(50).replace('0.4', '0.3'));
-    coder.pump(36, 40);
-    assert(layer.board !== b && RA.Board.untouched(layer.board), 'new code: a fresh board');
-    // new params only: the board stays
-    const grown = layer.board;
-    RA.Board.mutate(grown, layer.score, () => 0.5, { kind: 'salto', bar: 12 });
-    coder.load(layer, "params({ x: 1 })\n" + code(50).replace('0.4', '0.3'));
-    coder.pump(40, 44);
-    assert(layer.board === grown, 'new params: the same board');
   });
 
   runner.test('Bundles: patterns/ and instrumentos/ bundle.json hold exactly the indexed files', async () => {

@@ -5,6 +5,8 @@ import { Grid } from '../lang/Grid.js';
 // wrapping around it, until an arrow or ? turns it; the rhythm is the path. Each try is
 // walked for two bars and the one whose density suits the role (and that visits more than a
 // few cells) is kept.
+// Each cell of a tonal sound carries its note (withNotes): a3 is sound a on degree 3 of the
+// chord playing, ' and , an octave up or down; the GRELHA view shows it as a note (E3, Dm).
 export class GridGen {
   // how much of the time each role plays, and how its letters weigh
   static ROLES = {
@@ -17,6 +19,76 @@ export class GridGen {
   };
 
   constructor(rng) { this.rng = rng; }
+
+  // A cell that is a sound with a note: [whole, arrow (or @ and arrow), letter, note ('3', "5'")]
+  static NOTE = /^(@?[><^v?]?)([a-uw-zA-UW-Z])([1-7]['’,]*)?$/;
+
+  // The notes of each tonal sound (one that kept its notes: seq), as the end of a cell's
+  // token: its degree over the chord, and ' or , for the octave away from the sound's own
+  // (oitava; when it has none, the octave most of its notes sit in, set on it).
+  // -> { letter: ['3', "5'", '1,', ...] } in the order the sound played them
+  static noteTokens(sounds) {
+    const out = {};
+    for (const [l, s] of Object.entries(sounds || {})) {
+      if (!s || typeof s !== 'object' || !s.seq || !s.seq.length) continue;
+      if (s.oitava == null) {
+        const n = {};
+        for (const q of s.seq) n[q[1]] = (n[q[1]] || 0) + 1;
+        s.oitava = +Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+      }
+      out[l] = s.seq.map(([d, oc]) => {
+        const o = Math.max(-2, Math.min(2, oc - s.oitava));
+        return String(d + 1) + (o > 0 ? "'".repeat(o) : ','.repeat(-o));
+      });
+    }
+    return out;
+  }
+
+  // The program with a note on each cell of a tonal sound: walked from its start, the cells
+  // get the sound's notes in the order it played them (so it starts on its own melody, on
+  // the grid's rhythm); the cells it doesn't reach soon, the notes after. -> rows
+  static withNotes(rows, sounds) {
+    const notes = GridGen.noteTokens(sounds);
+    if (!Object.keys(notes).length) return rows;
+    const cells = rows.map((r) => r.trim().split(/\s+/));
+    const order = [];
+    try {
+      const plain = {};
+      for (const l of Object.keys(sounds)) plain[l] = l;
+      const g = Grid.parse('grelha', rows, plain);
+      for (const at of Grid.walk(g, Grid.init(g), 64).path) for (const xy of at) order.push(xy);
+    } catch (e) { /* in reading order */ }
+    cells.forEach((r, y) => r.forEach((_, x) => order.push([x, y])));
+    const next = {}, done = new Set();
+    for (const [x, y] of order) {
+      if (done.has(x + ',' + y)) continue;
+      done.add(x + ',' + y);
+      const m = GridGen.NOTE.exec(cells[y][x]);
+      const l = m && m[2].toLowerCase();
+      if (!m || m[3] || !notes[l]) continue;
+      const k = next[l] || 0;
+      next[l] = k + 1;
+      cells[y][x] = m[1] + m[2] + notes[l][k % notes[l].length];
+    }
+    return cells.map((r) => r.join(' '));
+  }
+
+  // How a program plays (128 steps from its start), as a target for make(): a new program
+  // as busy as this one, each sound about as often. -> { density, weights, rates }
+  static profile(rows, letters) {
+    const sounds = {};
+    for (const l of letters) sounds[l] = l;
+    const g = Grid.parse('grelha', rows, sounds);
+    const N = 128;
+    const { hits } = Grid.walk(g, Grid.init(g), N);
+    const counts = {};
+    for (const h of hits) for (const x of h.cell.hits) if (x.letter) counts[x.letter] = (counts[x.letter] || 0) + 1;
+    return {
+      density: new Set(hits.map((h) => h.k)).size / N,
+      weights: Object.fromEntries(letters.map((l) => [l, counts[l] || 1])),
+      rates: Object.fromEntries(letters.map((l) => [l, (counts[l] || 0) / N])),
+    };
+  }
 
   // letters: the sound letters there are (k s h p a c); genre: 'ae' gets more ?
   // -> rows ['> K S H', ...]
@@ -124,20 +196,48 @@ export class GridGen {
 
   // One change to a program, the way it grows while it plays: a cell (never the start)
   // turns another way, swaps its sound, falls silent or starts to sound.
+  // A sound coming into a cell gets one of its notes (notes: noteTokens()).
   // -> { x, y, from, to }
-  mutate(rows, letters) {
+  mutate(rows, letters, notes = {}) {
     const cells = rows.map((r) => r.trim().split(/\s+/));
     const spots = [];
     cells.forEach((r, y) => r.forEach((c, x) => { if (x || y) spots.push([x, y]); }));
     const [x, y] = this.rng.pick(spots);
     const from = cells[y][x];
     const arrows = ['>', '<', '^', 'v'];
+    const sound = (l) => (notes[l] ? l + this.rng.pick(notes[l]) : l);
     let to;
     if (arrows.includes(from)) to = this.rng.chance(0.25) ? '?' : this.rng.pick(arrows.filter((a) => a !== from));
     else if (from === '?') to = this.rng.pick(arrows);
-    else if (from === '.') { const r = this.rng.float(0, 1); to = r < 0.6 ? this.rng.pick(letters) : r < 0.85 ? this.rng.pick(arrows) : '?'; }
-    else { const others = letters.filter((l) => l !== from.toLowerCase()); to = others.length && this.rng.chance(0.5) ? this.rng.pick(others) : '.'; }
+    else if (from === '.') { const r = this.rng.float(0, 1); to = r < 0.6 ? sound(this.rng.pick(letters)) : r < 0.85 ? this.rng.pick(arrows) : '?'; }
+    else {
+      const m = GridGen.NOTE.exec(from);
+      const own = m ? m[2].toLowerCase() : from.toLowerCase();
+      const others = letters.filter((l) => l !== own);
+      to = others.length && this.rng.chance(0.5) ? sound(this.rng.pick(others)) : '.';
+    }
     return { x, y, from, to };
+  }
+
+  // A note changes: a cell of a tonal sound gets another of the sound's notes, or a step or
+  // two up or down the mode. -> { x, y, from, to } or null (no notes on the grid)
+  nota(rows, notes) {
+    const spots = [];
+    rows.forEach((r, y) => r.trim().split(/\s+/).forEach((c, x) => {
+      const m = GridGen.NOTE.exec(c);
+      if (m && m[3] && notes[m[2].toLowerCase()]) spots.push([x, y, m]);
+    }));
+    if (!spots.length) return null;
+    const [x, y, m] = this.rng.pick(spots);
+    const others = [...new Set(notes[m[2].toLowerCase()])].filter((t) => t !== m[3]);
+    let t;
+    if (others.length && this.rng.chance(0.6)) t = this.rng.pick(others);
+    else {
+      const d = +m[3][0] - 1 + this.rng.pick([-2, -1, 1, 2]);
+      const oct = Math.max(-2, Math.min(2, (m[3].match(/['’]/g) || []).length - (m[3].match(/,/g) || []).length + Math.floor(d / 7)));
+      t = String((((d % 7) + 7) % 7) + 1) + (oct > 0 ? "'".repeat(oct) : ','.repeat(-oct));
+    }
+    return { x, y, from: m[0], to: m[1] + m[2] + t };
   }
 
   // Walks a program 8 bars exactly as the radio will play it (the same name, so the same

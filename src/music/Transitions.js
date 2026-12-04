@@ -4,9 +4,8 @@ import { Genres } from './Genres.js';
 
 // Transitions: how the radio gets from one thing to the next. `c` is the Composer.
 //   layers    drums and bass come in at once; when they are swapped the old ones stop at
-//             once too, so two beats or two basslines never overlap, and the new grid grows
-//             out of the old one over PARAMS "morph" bars (weak places first). Pads,
-//             melodies and textures crossfade over the PARAMS fade in / fade out bars.
+//             once too, so two beats or two basslines never overlap. Pads, melodies and
+//             textures crossfade over the PARAMS fade in / fade out bars.
 //   keys      a key change waits for a calm moment (a quiet section, two layers or fewer, or
 //             a break before the arc moves on) unless PARAMS "keys when calm" is off.
 //   genres    when a new genre takes over, its harmony comes in and (PARAMS "calm hand-over")
@@ -34,10 +33,6 @@ export class Transitions {
     if (replaced && Transitions.RHYTHM.includes(role)) return 0.25 * spb;
     return Math.max(0.03, 4 * this.c.settings.get('fadeOut') * spb);
   }
-
-  // Whether a new pattern in this role grows out of the old one's grid (morph) instead of
-  // swapping at once: drums and bass, the roles that never overlap.
-  morphs(role) { return Transitions.RHYTHM.includes(role); }
 
   // Whether a waiting key change may happen now.
   keyChangeAllowed() {

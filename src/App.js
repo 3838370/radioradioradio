@@ -50,8 +50,6 @@ import { GridGen } from './music/GridGen.js';
 import { Sketch } from '../lib/draw/sketch.js';
 import { SoundOut, loadBuffer } from '../lib/audio/effects.js';
 import { Loudness } from '../lib/audio/loudness.js';
-import * as Score from '../lib/grid/score.js';
-import * as Board from '../lib/grid/board.js';
 
 // App: builds every component, wires them together and runs the sketch (lib/draw/sketch.js:
 // the canvas, its draw loop, the mouse and the keys).
@@ -97,6 +95,7 @@ export class App {
     this.fullCode = new FullCodeView(this.grid.highlighter);
     this.seq = new SequencerView();
     this.gridView = new GridView(); // the GRELHA view
+    this.gridView.harmony = this.harmony; // (its cells show their notes by name)
     this.viewButton = null;
     this.log = new LogView(this.logger);
     this.xy = new XYPad((v) => { if (this.fx) this.fx.setXY(v); });
@@ -125,7 +124,6 @@ export class App {
     if (name === 'sectionLength') this.arc.scale = this.sectionScale();
     if (name === 'detune') SynthVoice.detuneScale = this.settings.get('detune');
     if (name === 'lufs' || name === 'agc' || name === 'ceiling') this.applyLoudness();
-    if (name === 'maestro' && this.coder) this.coder.setScoreMode();
   }
 
   // PARAMS › saída: the loudness target, the automatic level and the ceiling.
@@ -295,21 +293,12 @@ export class App {
       section: () => this.composer.arc.section,
       genres: () => this.drift.weights(),
     }));
-    // the grids: what each track is (a drum, a note, a control), its letter, a note's degree
-    this.gridView.freezer = new GridFreeze({ harmony: this.harmony, instruments: this.instruments, sampleCount: (n) => this.samples.count(n) });
-    Object.assign(this.coder.scoreOpts, {
-      enabled: () => this.settings.get('maestro'),
-      kindOf: (r) => this.gridKind(r),
-      pitchOf: (r, bar) => this.gridPitch(r, bar),
-      labelOf: (key, kind, recs, used) => this.gridLabel(key, kind, recs, used),
-    });
     this.composer = new Composer({
       bank: this.bank, coder: this.coder, audio: this.audio, samples: this.samples, harmony: this.harmony,
       drift: this.drift, arc: this.arc, fx: this.fx, instruments: this.instruments,
       settings: this.settings, clock: this.clock, scheduler: this.scheduler, rng: this.rng,
       emitter: this.emitter, logger: this.logger, fast: this.fast,
     });
-    this.composer.onBarHook = (bar) => this.gridTick(bar);
     this.automation = new Automation({
       audio: this.audio, fx: this.fx, arc: this.arc, settings: this.settings, clock: this.clock, rng: this.rng,
       layers: () => [...this.composer.layers.values()], emitter: this.emitter, fast: this.fast,
@@ -486,19 +475,19 @@ export class App {
     return true;
   }
 
-  // [pôr em grelha] (with "a grelha toca" off): the layer becomes the grid() the GRELHA view
-  // shows for it (see GridFreeze), locked. There is no way back: only what plays.
+  // [pôr em grelha]: the layer becomes the grid() the GRELHA view shows for it (there is no
+  // way back: what plays is what the grid plays).
   freezeLayer(id) {
     const deck = this.composer.deck;
     const layer = deck.find(id);
-    if (!layer || layer.scored || Object.keys(layer.grids || {}).length) return;
+    if (!layer || Object.keys(layer.grids || {}).length) return;
     // the program the GRELHA view shows for it (its own sounds, a Befunge-like path)
     const beat = this.clock.beatAt(this.audio.ac.currentTime);
     if (!this.gridView.freezer) this.gridView.freezer = new GridFreeze({ harmony: this.harmony, instruments: this.instruments, sampleCount: (n) => this.samples.count(n) });
     const v = this.gridView.shown(layer, beat);
     if (v.own || v.empty) { this.logger.add(`pôr em grelha: ${PatternBank.roleLabel(layer.role)} não tem sons que caibam numa grelha`); return; }
-    const code = GridFreeze.gridCode(v.rows.map((row) => row.join(' ')), v.sounds, GridFreeze.fxLine(layer.code), 'grelha', v.passo);
-    const res = deck.liveEdit(id, CodeTools.withInstruments(code, this.instruments), { desc: 'congelada em grelha', final: true });
+    const r = { code: GridFreeze.gridCode(v.rows.map((row) => row.join(' ')), v.sounds, GridFreeze.fxLine(layer.code), 'grelha', v.passo) };
+    const res = deck.liveEdit(id, CodeTools.withInstruments(r.code, this.instruments), { desc: 'congelada em grelha', final: true });
     if (!res.ok) this.logger.add(`congelar: ${res.error}`, 'err');
   }
 
@@ -578,16 +567,27 @@ export class App {
     return true;
   }
 
+  // A layer becomes the grid the GRELHA view shows for it (unlocked: it keeps changing).
+  toGrid(layer) {
+    if (!this.gridView.freezer) this.gridView.freezer = new GridFreeze({ harmony: this.harmony, instruments: this.instruments, sampleCount: (n) => this.samples.count(n) });
+    const v = this.gridView.shown(layer, this.clock.beatAt(this.audio.ac.currentTime));
+    if (v.own || v.empty) return false;
+    const code = CodeTools.withInstruments(GridFreeze.gridCode(v.rows.map((r) => r.join(' ')), v.sounds, GridFreeze.fxLine(layer.code), 'grelha', v.passo), this.instruments);
+    return this.setLayerCode(layer, code, 'em grelha');
+  }
 
-  // Once a bar (the composer's), in any view: the grids keep changing (locked layers and
-  // BLOQUEAR are left alone). A layer's grid made from its code takes small mutations
-  // (mutateScore); a grid() layer (Befunge-like) changes as it always did:
+  // GRELHA mode, once a bar: the layers still in code become grids (as soon as they've
+  // played a bar), and the grids keep changing (locked layers and BLOQUEAR are left alone):
   //   - a grid stuck in a silent loop (an arrow facing another, a row of dots) is unstuck now;
   //   - in a build-up (subida, tensão, ímpeto) two cells swap places most bars: the same
   //     sounds, as often, in a new order, so it grows restless;
-  //   - otherwise one cell changes at the start of a phrase (more often with more "variação").
+  //   - otherwise one cell changes at the start of a phrase (more often with more "variação"):
+  //     an arrow, a ?, a sound in or out, or a note (another of the sound's notes, or a step
+  //     or two along the mode);
+  //   - now and then, every 16 bars, a new piece: a new program with the same sounds, as busy,
+  //     their notes on its cells; the cursors start again from the top left.
   // Every change is tried first: it must keep every sound playing at about the same density
-  // and not trap the cursors where they are now.
+  // and not trap the cursors where they are now. There's no way back: what plays is the grid.
   static GRID_BUILD = ['build', 'tension', 'surge'];
 
   gridTick(bar) {
@@ -596,116 +596,55 @@ export class App {
     const build = App.GRID_BUILD.includes(this.arc.section);
     for (const layer of this.composer.layers.values()) {
       if (layer.locked || layer.editing) continue;
-      if (layer.scored) { if (layer.score && layer.board) this.mutateBoard(layer, bar, variation, build); continue; }
       const names = Object.keys(layer.grids || {});
-      if (!names.length) continue;
+      if (!names.length) { if (bar - (layer.enteredBar || 0) >= 1 && this.toGrid(layer)) layer.gridBar = bar; continue; }
       const name = names[0], g = layer.grids[name];
       if (g.opts.tipo !== 'instrumento') continue;
       const cells = CodeTools.gridCells(layer.code, name);
       if (!cells) continue;
       const rows = cells.map((r) => r.join(' '));
       const letters = Object.keys(g.sounds);
+      // each tonal sound's notes, as cell endings (relative to the octave the grid plays it in)
+      const sounds = Object.fromEntries(Object.entries(g.sounds).map(([l, s]) => [l, Object.assign({}, s, { oitava: s.oitava != null ? s.oitava : g.opts.oitava })]));
+      const notes = GridGen.noteTokens(sounds);
       const live = layer.vars && layer.vars.get('grid:' + name);
       const cursors = live && live.cursors;
       const gen = new GridGen(this.rng);
+      const show = (raw) => this.gridView.label(raw, { own: true, g }, bar);
+      if (bar % 16 === 0 && bar - (layer.gridBar || 0) >= 16 && gen.health(rows, letters).ok && this.rng.chance(0.25 + 0.35 * variation)) {
+        // a new piece from the same sounds
+        let fresh = null;
+        for (let t = 0; t < 4 && !fresh; t++) {
+          const next = GridGen.withNotes(gen.make(letters, layer.role, this.gridView.genre, g.w, g.h, GridGen.profile(rows, letters)), sounds);
+          if (gen.health(next, letters).ok) fresh = next;
+        }
+        if (fresh) {
+          const code = CodeTools.setGridCells(layer.code, name, fresh.map((r) => r.trim().split(/\s+/)));
+          if (this.setLayerCode(layer, code, 'grelha: música nova')) {
+            layer.gridBar = bar;
+            if (layer.vars) layer.vars.delete('grid:' + name); // (the cursors from the start)
+          }
+          continue;
+        }
+      }
       let mu = null, desc = '';
       if (!gen.health(rows, letters, cursors).ok) {
-        mu = gen.safe(rows, letters, () => gen.mutate(rows, letters), cursors);
+        mu = gen.safe(rows, letters, () => gen.mutate(rows, letters, notes), cursors);
         desc = 'grelha encravada, solta';
       } else if (build && this.rng.chance(0.5 + 0.4 * variation)) {
         mu = gen.safe(rows, letters, () => gen.swap(rows), cursors);
         desc = 'subida: troca';
       } else if (bar % 4 === 0 && this.rng.chance(0.3 + 0.7 * variation)) {
-        mu = gen.safe(rows, letters, () => gen.mutate(rows, letters), cursors);
-        desc = 'grelha muda';
+        const note = Object.keys(notes).length && this.rng.chance(0.4);
+        mu = gen.safe(rows, letters, () => (note ? gen.nota(rows, notes) : gen.mutate(rows, letters, notes)), cursors);
+        desc = note ? 'grelha: nota' : 'grelha muda';
       }
       if (!mu) continue;
       let code = CodeTools.setGridCell(layer.code, name, mu.x, mu.y, mu.to);
       if (mu.x2 != null) code = CodeTools.setGridCell(code, name, mu.x2, mu.y2, mu.from);
-      const where = mu.x2 != null ? `(${mu.x + 1},${mu.y + 1}) ↔ (${mu.x2 + 1},${mu.y2 + 1})` : `(${mu.x + 1},${mu.y + 1}): ${mu.from} → ${mu.to}`;
+      const where = mu.x2 != null ? `(${mu.x + 1},${mu.y + 1}) ↔ (${mu.x2 + 1},${mu.y2 + 1})` : `(${mu.x + 1},${mu.y + 1}): ${show(mu.from)} → ${show(mu.to)}`;
       this.setLayerCode(layer, code, `${desc} ${where}`);
     }
-  }
-
-  // The board a layer plays keeps growing, from the bar after next (the next one is queued
-  // already). There is no way back to the original: only what plays.
-  //   - a small change most phrases (more in a build-up, with "variação" and "mutações"):
-  //     a sign on the board (eco, salto, desvio, ?), a page changed (moved, backwards,
-  //     crossed with another bar, two notes traded, a note an octave away) or a hit varied
-  //     (fantasma, ratchet, acaso, alterna, desloca, oitava: lib/grid/score.js);
-  //   - every 8 bars maybe a change to the sequence (a bar repeated, two bars traded, a new
-  //     page grown from another);
-  //   - every 16 bars maybe a new piece from its pages (AABA, ABAC...): "música nova", one
-  //     layer at a time.
-  mutateBoard(layer, bar, variation, build) {
-    const rate = this.settings.get('gridMutate');
-    const s = layer.score, b = layer.board;
-    if (rate <= 0 || !s.tracks.length) return;
-    const role = PatternBank.roleLabel(layer.role);
-    const rand = () => this.rng.float();
-    const target = bar + 2;
-    const log = (r) => { if (r) this.logger.add(`compasso ${bar}: ${role}: grelha: ${Board.LABELS[r.kind] || r.kind} ${r.desc}`.trim()); };
-    const share = Math.max(1, this.composer.layers.size / 2);
-    if (bar % 16 === 0 && this.lastPiece !== bar && this.rng.chance(Math.min(0.8, (0.2 + 0.3 * variation) * rate / share))) {
-      this.lastPiece = bar;
-      return log(Board.compose(b, s, rand, target));
-    }
-    if (bar % 8 === 0 && this.rng.chance(Math.min(0.8, (0.15 + 0.3 * variation) * rate / share))) {
-      return log(Board.mutate(b, s, rand, { kind: this.rng.pick(Board.SEQ), bar: target }));
-    }
-    const odds = (bar % 4 === 0 ? 0.25 + 0.35 * variation : build ? 0.15 + 0.25 * variation : 0.04) * rate;
-    if (!this.rng.chance(Math.min(0.9, odds / share))) return;
-    if (this.rng.chance(0.3)) {
-      // a hit varied, in the score's variant the target bar plays
-      const tracks = s.tracks.map((t, ti) => ti).filter((ti) => (Score.MUTATIONS[s.tracks[ti].kind] || []).length);
-      if (!tracks.length) return;
-      const ti = this.rng.pick(tracks);
-      const src = Board.at(b, target * 4).entry.src % s.bars;
-      const r = Score.mutate(s, rand, { ti, bar: src, defAmp: (h) => (h.call && h.call.t === 's' ? 1 : 0.5) });
-      if (r) { b.evolved++; this.logger.add(`compasso ${bar}: ${role}: grelha ${s.tracks[ti].label.toUpperCase()} ${r.desc}`); }
-      return;
-    }
-    log(Board.mutate(b, s, rand, { kind: this.rng.pick(Board.SMALL), bar: target }));
-  }
-
-  // A click on a cell of a board: its sign goes round (none > v < ^ ? #), from the next bar.
-  cycleBoardSign(layerId, cell) {
-    const layer = this.composer.deck.find(layerId);
-    const b = layer && layer.board;
-    if (!b || cell < 0 || cell >= b.n) return;
-    const order = [null, '>', 'v', '<', '^', '?', '#'];
-    b.ops[cell] = order[(order.indexOf(b.ops[cell] || null) + 1) % order.length];
-    b.evolved++;
-    this.logger.add(`grelha ${PatternBank.roleLabel(layer.role)}: (${cell % b.w + 1},${Math.floor(cell / b.w) + 1}) ${b.ops[cell] || 'sem sinal'} (por ti)`);
-  }
-
-  // ───── what the grids are made of (LiveCoder.scoreOpts) ─────
-
-  // A track's kind: 'drum' (a sample or a drum instrument: its letter), 'note' (an
-  // instrument with pitch: its letter and degree), 'ctl' (the code's fx() moves, pads).
-  gridKind(r) {
-    if (!r.call) return 'drum';
-    if (r.call.t === 's') return 'drum';
-    if (r.call.t === 'synth') return this.gridView.freezer.isDrum(r.call.preset) ? 'drum' : 'note';
-    return 'ctl';
-  }
-
-  // A note's degree over the chord of its bar, and its octave (as GridFreeze writes them).
-  gridPitch(r, bar) {
-    const n = r.call && r.call.notes && r.call.notes[0];
-    return n == null ? null : this.gridView.freezer.degreeOf(n, bar);
-  }
-
-  // A track's letter: its family's (k bombo, s tarola, h hi-hat...), or its name's first,
-  // or the next one free.
-  gridLabel(key, kind, recs, used) {
-    const f = this.gridView.freezer;
-    const c = recs[0].call;
-    const inst = c && c.t === 'synth' ? c.preset : c && c.t === 's' ? f.instrumentOf({ kind: 's', name: c.name, n: c.opts.n }) : null;
-    const m = (inst && this.instruments.info(inst)) || {};
-    const name = (c && (c.preset || c.name)) || key;
-    const wish = [GridFreeze.LETTERS[m.group], name[0], ...'abcdefgijklmnopqrstuwxyz'].filter((x) => x && /^[a-uw-z]$/.test(x));
-    return wish.find((x) => !used.has(x)) || 'x';
   }
 
   // The instrument a grid cell plays: its first sound letter, or the grid's tonal sound for
@@ -1043,9 +982,11 @@ export class App {
         const flashes = layers.map((l) => (this.grid.cards.get(l.id) || {}).flashAt || 0);
         this.fullCode.draw(p, 12, top, p.width - 24, stageH - 34, m, this.fullCodeText(), flashes, now);
       } else if (this.view === 'grid') {
+        if (!this.gridView.freezer) this.gridView.freezer = new GridFreeze({ harmony: this.harmony, instruments: this.instruments, sampleCount: (n) => this.samples.count(n) });
         this.gridView.genre = this.drift.dominant();
+        if (this.composer.bar !== this.gridBar) { this.gridBar = this.composer.bar; this.gridTick(this.gridBar); }
         this.gridView.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now,
-          { bpm: this.clock.bpm, bar: this.composer.bar, freeze: this.settings.get('freeze'), mutate: this.settings.get('gridMutate') > 0, flashAt: (id) => (this.grid.cards.get(id) || {}).flashAt });
+          { bpm: this.clock.bpm, bar: this.composer.bar, freeze: this.settings.get('freeze'), flashAt: (id) => (this.grid.cards.get(id) || {}).flashAt });
       } else {
         this.seq.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now);
       }

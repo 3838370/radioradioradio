@@ -94,8 +94,6 @@ export class Input {
     const b = gv.hit(mx, my);
     if (b) return this.gridButton(b);
     const c = gv.cellAt(mx, my);
-    // a cell of a board (a layer playing its grid): its sign goes round
-    if (c && c.board != null) return this.app.cycleBoardSign(c.layer.id, c.board);
     if (c && c.cell) {
       if (!this.app.commitGridCell()) return; // its text has an error: stay on it
       gv.select(c.layer.id, c.name, c.x, c.y);

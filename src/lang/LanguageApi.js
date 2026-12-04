@@ -321,35 +321,12 @@ export class LanguageApi {
     it.sleep(len);
   }
 
-  // Plays one call written by s(), synth(), fx() or pad() (see buildEnv) for layer `id` at
-  // audio time t (spb: seconds a beat). Times in the call are in beats.
-  //   { t: 's', name, opts }   { t: 'synth', preset, notes, opts }   { t: 'fx', params }
-  //   { t: 'pad', id, beats }
-  perform(id, c, t, spb) {
-    const audio = this.audio;
-    const timed = (o, keys) => { for (const k of keys) if (o[k] != null) o[k] *= spb; return o; };
-    if (c.t === 's') {
-      audio.playSample(id, c.name, timed(Object.assign({}, c.opts), ['cut', 'attack', 'release']), t + Math.max(0, c.opts.nudge || 0) * spb);
-    } else if (c.t === 'synth') {
-      // nudge: play late by this many beats (feel, rubato); strum: spread a chord's notes
-      const o = timed(Object.assign({}, c.opts), ['dur', 'attack', 'release']);
-      const t0 = t + Math.max(0, c.opts.nudge || 0) * spb;
-      const strum = (c.opts.strum || 0) * spb;
-      const list = c.notes;
-      list.forEach((n, k) => audio.playSynth(id, c.preset, n, o, t0 + Math.abs(strum) * (strum < 0 ? list.length - 1 - k : k)));
-    } else if (c.t === 'fx') {
-      const bus = audio.bus(id);
-      if (bus) bus.setFx(Object.assign({}, c.params), t);
-    } else if (c.t === 'pad') {
-      if (this.fx) this.fx.pulse(c.id, c.beats * spb);
-    }
-  }
-
   buildEnv() {
-    const { coder, harmony, clock } = this;
+    const { coder, audio, harmony, clock } = this;
     const self = this;
     const T = Theory;
     const mod = MathUtil.mod;
+    const timed = (o, spb, keys) => { for (const k of keys) if (o[k] != null) o[k] *= spb; return o; };
 
     return {
       loop(name, fn) {
@@ -396,28 +373,32 @@ export class LanguageApi {
         if (self.onSetup) self.onSetup(cfg || {});
       },
 
-      // s() and synth() (and fx() and pad() inside a loop) don't make sound themselves: they
-      // write a call (plain data: what, with which options) at the cursor. The LiveCoder
-      // turns the calls into the layer's grid (lib/grid/score.js) and the grid plays them
-      // with perform(), exactly as written.
       s(name, opts = {}) {
         coder.noteSample(name, opts.n);
         const it = coder.cur;
         if (!it) return;
+        const id = it.layer.id;
         const key = `${name}:${opts.n || 0}`;
         const meta = { kind: 's', key, name, n: opts.n || 0, amp: opts.amp, rate: opts.rate, silent: self.silenced(it.layer, key) };
-        coder.emit({ t: 's', name, opts: Object.assign({}, opts) }, meta);
+        coder.emit((t, spb) => audio.playSample(id, name, timed(Object.assign({}, opts), spb, ['cut', 'attack', 'release']), t + Math.max(0, opts.nudge || 0) * spb), meta);
       },
 
       synth(preset, notes, opts = {}) {
         const it = coder.cur;
         if (!it) return;
+        const id = it.layer.id;
         const list = (Array.isArray(notes) ? notes : [notes]).map((n) => T.note(n));
         // (the note's own sound options too, so a grid made from what played sounds the same)
         const sound = {};
         for (const k of ['cutoff', 'res', 'attack', 'release', 'vel']) if (typeof opts[k] === 'number') sound[k] = opts[k];
         const meta = { kind: 'synth', key: preset, notes: list, dur: opts.dur, amp: opts.amp, opts: sound, silent: self.silenced(it.layer, preset) };
-        coder.emit({ t: 'synth', preset, notes: list.slice(), opts: Object.assign({}, opts) }, meta);
+        // nudge: play late by this many beats (feel, rubato); strum: spread a chord's notes
+        coder.emit((t, spb) => {
+          const o = timed(Object.assign({}, opts), spb, ['dur', 'attack', 'release']);
+          const t0 = t + Math.max(0, opts.nudge || 0) * spb;
+          const strum = (opts.strum || 0) * spb;
+          list.forEach((n, k) => audio.playSynth(id, preset, n, o, t0 + Math.abs(strum) * (strum < 0 ? list.length - 1 - k : k)));
+        }, meta);
       },
 
       // params({ pad: 'boc_pad', kick: '808bd', odds: 4 }): top level, what may vary in this
@@ -467,8 +448,11 @@ export class LanguageApi {
 
       fx(params) {
         if (coder.compiling) { coder.compiling.fx = Object.assign(coder.compiling.fx || {}, params); return; }
-        if (!coder.cur) return;
-        coder.emit({ t: 'fx', params: Object.assign({}, params) });
+        const it = coder.cur;
+        if (!it) return;
+        const id = it.layer.id;
+        const p = Object.assign({}, params);
+        coder.emit((t) => { const bus = audio.bus(id); if (bus) bus.setFx(p, t); });
       },
 
       ring(...xs) { return Ring.from(xs.length === 1 && Array.isArray(xs[0]) ? xs[0] : xs, coder.counters()); },
@@ -630,8 +614,9 @@ export class LanguageApi {
 
       // Fires an effect pad (see FxRack.PADS) for `beats` beats, from the cursor.
       pad(id, beats = 4) {
-        if (!coder.cur || !self.fx) return;
-        coder.emit({ t: 'pad', id, beats });
+        const it = coder.cur;
+        if (!it || !self.fx) return;
+        coder.emit((t, spb) => self.fx.pulse(id, beats * spb));
       },
 
       get KEY() { return harmony.key; },

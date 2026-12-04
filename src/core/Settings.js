@@ -69,9 +69,6 @@ export class Settings extends Emitter {
     { id: 'lufs', def: -14, group: 'output', label: 'loudness', hint: 'o volume médio que a rádio mantém, em LUFS (como as plataformas: -14). Mais baixo = mais dinâmica', min: -24, max: -9, step: 0.5, ui: 'params' },
     { id: 'agc', def: true, group: 'output', label: 'nível automático', hint: 'puxa devagar o volume médio para o loudness escolhido (desce em ~2 s, sobe em ~6 s)', kind: 'bool', ui: 'params' },
     { id: 'ceiling', def: -1, group: 'output', label: 'teto', hint: 'nenhum pico passa daqui, em dBFS (limitador com 5 ms de antecipação)', min: -6, max: -0.3, step: 0.1, ui: 'params' },
-    { id: 'maestro', def: true, group: 'grid', label: 'a grelha toca', hint: 'tudo o que soa sai das grelhas: o código de cada camada corre uma vez à frente e vira a sua grelha (igual ao código); depois só a grelha toca, com as suas variantes e mutações. Desligado: o código toca diretamente, volta a volta, como antes', kind: 'bool', ui: 'params' },
-    { id: 'gridMutate', def: 1, group: 'grid', label: 'mutações', hint: 'quantas vezes as grelhas mudam sozinhas (fantasmas, ratchets, acasos, alternâncias, oitavas); 0 = tocam como o código as escreveu', min: 0, max: 3, step: 0.1, ui: 'params' },
-    { id: 'morphBars', def: 4, group: 'grid', label: 'morph', hint: 'compassos que uma bateria ou um baixo novo leva a nascer do anterior, célula a célula (as fracas primeiro, o tempo forte no fim); 0 = troca seca', min: 0, max: 16, step: 1, ui: 'params' },
     { id: 'sectionLength', def: 1, group: 'transitions', label: 'secções', hint: 'quanto tempo o arco fica em cada secção (×)', min: 0.25, max: 3, step: 0.05, ui: 'params' },
   ];
 

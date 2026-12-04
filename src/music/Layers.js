@@ -123,24 +123,14 @@ export class Layers {
   }
 
   // Another pattern in this layer's role, keeping its lock, mute and automation switch.
-  // Drums and bass (which never overlap) morph: for PARAMS "morph" bars the new grid plays
-  // in the weak places and the old one in the strong places, the downbeat changing last
-  // (LiveCoder.playBar, lib/grid/score.js morphed()).
   replace(layer, pattern, startBar) {
     const { locked, muted, fxAuto } = layer;
-    const from = layer.scored && layer.score ? layer.score : null;
-    const fromBoard = from ? layer.board : null;
     this.exit(layer, startBar, this.c.transitions.fadeOut(layer.role, true));
     const fresh = this.enter(layer.role, pattern, startBar);
     if (fresh) {
       if (muted) this.setMuted(fresh, true);
       fresh.locked = locked;
       fresh.fxAuto = fxAuto;
-      const n = this.c.settings.get('morphBars');
-      if (from && n > 0 && this.c.transitions.morphs(layer.role)) {
-        fresh.morph = { score: from, board: fromBoard, start: startBar * 4, end: (startBar + n) * 4, bars: n };
-        this.c.logger.add(`compasso ${startBar}: ${PatternBank.roleLabel(layer.role)}: morph em ${n} compassos`);
-      }
     }
     return fresh;
   }
