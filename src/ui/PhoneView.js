@@ -6,8 +6,8 @@ import { Theme } from './Theme.js';
 // PhoneView: the stage on a phone (App.phone, see PhoneView.QUERY). The radio plays the same;
 // the stage shows only what a finger can use: play / pause, the genres (a tap turns one on or
 // off), where the set is, the full code (live, to read and copy), a row with the EQ, the
-// spectrum and the XY pad (filter ←→, space ↕), and a note that editing the code, the grids and
-// the panels are on the computer. The strip above keeps variação,
+// spectrum and the XY pad (filter ←→, space ↕), and a note that the full version is on a
+// computer. The strip above keeps variação,
 // densidade and volume; the effect pads stay below (styles.css, body.phone).
 export class PhoneView {
   // a touch screen this small (portrait or landscape); styles.css has the same media query
@@ -111,7 +111,7 @@ export class PhoneView {
 
     // the note at the foot; above it one row: the EQ (dragged), the spectrum, the level and
     // the XY pad (filter ←→, space ↕), as on the computer
-    const noteY = h - 30;
+    const noteY = h - 14;
     // (a low row: 3/4 of the computer's; the XY pad keeps its width)
     const rowH = 65, rowY = noteY - 24 - rowH, xyW = 86;
     const xyX = w - 12 - xyW;
@@ -138,8 +138,6 @@ export class PhoneView {
     p.textAlign(p.CENTER);
     p.fill(T.text);
     p.text(PhoneView.NOTE.join(' '), w / 2, noteY);
-    p.fill(T.dim);
-    p.text('EDITAR O CÓDIGO · GRELHAS · PAINÉIS', w / 2, noteY + 16);
     p.textAlign(p.LEFT);
   }
 };
