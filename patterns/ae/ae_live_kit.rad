@@ -1,7 +1,6 @@
 // role: drums
 // genres: ae 1
 // energy: 0.3-1
-// odd: true
 // frases: K . k+a1' p+b K k+b K+B k+a1' b k A1'+d k+a1' K . k+a1' b+f K k+b K+B k+a1' b k A1'+g k+a1' K i k+a1' b K k+b K+B k+a1' b k A1'+l k+a1' K m k+a1' b K k+b K+B k+a1' b K B K K j k+a1' a1'+b K k+b K+B k+a1' b k A1'+n k+a1' K l k+a1' a1'+b K k+b K+B k+a3 b k A3+l a3 K o k+a3 a3+b K k+b K+B k+a3 b k A3+j a3 K o k+a3 a3+b K k+b K+B k+a3 b k A3+p a3 K q k+a3 b+j K k+a3 K+B k+a3 b k A3+f a3 K d k+a3 b+i K k+b K+B k+a3 b k A3+e a3 K m k+a3 b+e K k+b K+B k+a3
 params({ metal: 'ae_fm_perc', machine: 'ae_grain' })
 fx({ lpf: 9000, crush: 0.12 })

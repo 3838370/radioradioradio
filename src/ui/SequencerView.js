@@ -1,6 +1,5 @@
 import { PatternBank } from '../music/PatternBank.js';
 import { MathUtil } from '../core/MathUtil.js';
-import { CodeTools } from '../lang/CodeTools.js';
 import { Theme } from './Theme.js';
 
 // SequencerView: what's playing as step grids, one block per layer and one row per sound
@@ -8,11 +7,10 @@ import { Theme } from './Theme.js';
 // cycle of the loop that plays it, in 16ths: 16 steps for a bar, or 12, 20, 22... for
 // IDM loops of other lengths (long loops, over 32 steps, show the bar being heard). The
 // cells are wide, low bars that light white as the playhead passes a hit.
-// It only reads the layers; every change it asks for is a code edit (see App.seqAction),
-// so the grid, the cards and the full code always agree:
+// It only reads the layers (what their grids play; the cells are edited in the GRELHA view);
+// a sound switched off is a code edit (see Input.seqAction), so the cards and the full code
+// always agree:
 //   [●]/[○]  the sound on/off           → the layer's mute(...) line
-//   a cell   add/remove a hit           → a hits('key', 'x...') row in a 'hand' loop
-//   [×]      give the row back          → the hits row is removed
 //   a name   hear the sound
 //   [S] [M] [L]  solo / mute / lock the layer
 export class SequencerView {
@@ -32,48 +30,40 @@ export class SequencerView {
       if (n >= 2 && n <= SequencerView.MAX_STEPS) return { start: it.start, len: it.len, steps: n };
       return { start: it.start + Math.floor((beat - it.start) / 4) * 4, len: 4, steps: 16 };
     }
-    // not started yet (a new hand loop): count from the bar
+    // not started yet: count from the bar
     const n = steps || 16;
     const b0 = Math.floor(beat / 4) * 4;
     return { start: b0, len: n / 4, steps: n };
   }
 
   // The rows of one layer at `beat`:
-  // [{ key, kind, loop, steps, cells: [0..1 per step], head, hand, muted, last }]
+  // [{ key, kind, loop, steps, cells: [0..1 per step], head, muted, last }]
   static rows(layer, beat) {
     const mutes = layer.mutes || new Set();
-    const hand = new Map(CodeTools.hitsRows(layer.code).map((r) => [r.key, r]));
     const byKey = new Map();
     const row = (key, kind) => {
-      if (!byKey.has(key)) byKey.set(key, { key, kind, loop: null, events: [], hand: hand.has(key), muted: mutes.has(key), last: null });
+      if (!byKey.has(key)) byKey.set(key, { key, kind, loop: null, events: [], muted: mutes.has(key), last: null });
       return byKey.get(key);
     };
     for (const ev of layer.played || []) {
-      if (ev.silent === 'hand') continue;          // replaced by its hits row
       if (ev.beat < beat - 32 || ev.beat > beat + 64) continue; // the last 8 bars name the rows
       const r = row(ev.key, ev.kind);
       r.events.push(ev);
       if (ev.beat <= beat + 4) { r.loop = ev.loop; r.last = ev; }
       else if (!r.loop) r.loop = ev.loop;
     }
-    for (const key of hand.keys()) row(key, key.includes(':') ? 's' : 'synth');
     for (const key of mutes) row(key, key.includes(':') ? 's' : 'synth');
 
     const out = [];
     for (const r of byKey.values()) {
-      const h = hand.get(r.key);
-      const w = h ? SequencerView.window(layer, h.loop, beat, h.pattern.length) : SequencerView.window(layer, r.loop, beat);
+      const w = SequencerView.window(layer, r.loop, beat);
       const cells = new Array(w.steps).fill(0);
-      if (h) {
-        [...h.pattern].slice(0, w.steps).forEach((c, k) => { cells[k] = c === 'X' ? 1 : c === 'x' ? 0.7 : 0; });
-      } else {
-        for (const ev of r.events) {
-          const step = Math.floor((ev.beat - w.start) * 4 + 1e-6);
-          if (step >= 0 && step < w.steps) cells[step] = Math.max(cells[step], MathUtil.clamp(ev.amp != null ? ev.amp : 0.6, 0.15, 1));
-        }
+      for (const ev of r.events) {
+        const step = Math.floor((ev.beat - w.start) * 4 + 1e-6);
+        if (step >= 0 && step < w.steps) cells[step] = Math.max(cells[step], MathUtil.clamp(ev.amp != null ? ev.amp : 0.6, 0.15, 1));
       }
       const head = MathUtil.mod(Math.floor((beat - w.start) * 4), w.steps);
-      out.push({ key: r.key, kind: r.kind, loop: h ? h.loop : r.loop, steps: w.steps, cells, head, hand: r.hand, muted: r.muted, last: r.last });
+      out.push({ key: r.key, kind: r.kind, loop: r.loop, steps: w.steps, cells, head, muted: r.muted, last: r.last });
     }
     return out.sort((a, b) => (a.kind === b.kind ? a.key.localeCompare(b.key) : a.kind === 's' ? -1 : 1));
   }
@@ -85,7 +75,6 @@ export class SequencerView {
     for (const layer of layers) {
       const count = new Map();
       for (const ev of layer.played || []) if (ev.beat > beat - 16 && ev.beat <= beat + 4 && !ev.silent) count.set(ev.loop, (count.get(ev.loop) || 0) + 1);
-      for (const r of CodeTools.hitsRows(layer.code)) count.set(r.loop, (count.get(r.loop) || 0) + 100);
       if (!count.size) continue;
       const main = [...count].sort((a, b) => b[1] - a[1])[0][0];
       const it = layer.iterationAt ? layer.iterationAt(main, beat) : null;
@@ -108,7 +97,7 @@ export class SequencerView {
       lh: Math.max(17, m.small + 7),       // row height
       labelW: Math.min(170, Math.max(100, w * 0.14)),
       btnW: p.textWidth('[●] '),
-      tailW: p.textWidth(' 32  [×]') + 6,   // step count and the give-back button
+      tailW: p.textWidth(' 32') + 6,        // the step count
     };
     g.gridX = x + m.pad + g.btnW + g.labelW;
     g.gridW = x + w - m.pad - g.tailW - g.gridX;
@@ -150,8 +139,7 @@ export class SequencerView {
     const role = PatternBank.roleLabel(layer.role).toUpperCase();
     p.text(role, x + m.pad, hy);
     fill(T.dim);
-    const seq = rows.some((r) => r.hand);
-    p.text(`${layer.patternId}${seq ? ' · seq' : ''}${layer.locked ? ' · bloqueado' : ''}`, x + m.pad + p.textWidth(role + '  '), hy);
+    p.text(`${layer.patternId}${layer.locked ? ' · bloqueado' : ''}`, x + m.pad + p.textWidth(role + '  '), hy);
     let bx = x + w - m.pad;
     for (const [type, label, on] of [['layer-lock', '[L]', layer.locked], ['layer-mute', '[M]', layer.muted], ['layer-solo', '[S]', layer.soloed]]) {
       const bw = p.textWidth(label);
@@ -172,7 +160,7 @@ export class SequencerView {
       fill(r.muted ? T.dim : T.bright);
       p.text(r.muted ? '[○]' : '[●]', x + m.pad, ty);
       add({ type: 'mute-row', layerId: layer.id, key: r.key, x: x + m.pad - 2, y: cy, w: btnW - 2, h: lh });
-      fill(r.hand ? T.bright : T.text, k);
+      fill(T.text, k);
       let name = r.key + (r.kind === 'synth' ? ' ~' : '');
       while (name.length > 3 && p.textWidth(name) > labelW - 8) name = name.slice(0, -1);
       p.text(name, x + m.pad + btnW, ty);
@@ -199,18 +187,11 @@ export class SequencerView {
           p.rect(cx + 3.5, yy + 0.5, cw - 7, cellH - 1);
           p.noStroke();
         }
-        add({ type: 'cell', layerId: layer.id, key: r.key, step: s, row: r, x: cx, y: cy, w: cw, h: lh });
       }
-      // the cycle length, and the button that gives a hand row back to the code
+      // the cycle length
       const tx = gridX + gridW + 8;
       fill(r.steps === 16 ? T.faint : T.dim);
       p.text(String(r.steps), tx, ty);
-      if (r.hand) {
-        const rx = tx + p.textWidth('32  ');
-        fill(T.dim);
-        p.text('[×]', rx, ty);
-        add({ type: 'release-row', layerId: layer.id, key: r.key, x: rx - 2, y: cy, w: p.textWidth('[×]') + 4, h: lh });
-      }
       cy += lh;
     }
   }

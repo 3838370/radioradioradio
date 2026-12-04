@@ -2,8 +2,7 @@ import { Theme } from './Theme.js';
 
 // CodeHighlighter: tokenizes code lines for colouring and hard-wraps them to a column width.
 export class CodeHighlighter {
-  static KEYWORDS = new Set(['loop', 'grid', 'sleep', 's', 'synth', 'fx', 'if', 'else', 'for', 'const', 'let']);
-  static LIVE = new Set(['KEY', 'ROOT', 'QUAL', 'MODE', 'ENERGY', 'BAR', 'BPM']);
+  static KEYWORDS = new Set(['grid', 'params', 'fx', 'mute', 'inst', 'setup', 'P']);
 
   constructor() {
     this.cache = new Map();
@@ -20,7 +19,7 @@ export class CodeHighlighter {
       if (m[1]) color = T.comment;
       else if (m[2]) color = T.str;
       else if (m[3]) color = T.num;
-      else if (m[4]) color = CodeHighlighter.KEYWORDS.has(m[4]) ? T.kw : CodeHighlighter.LIVE.has(m[4]) ? T.live : T.text;
+      else if (m[4]) color = CodeHighlighter.KEYWORDS.has(m[4]) ? T.kw : T.text;
       else if (m[6]) color = T.dim;
       out.push({ str: m[0], color });
     }

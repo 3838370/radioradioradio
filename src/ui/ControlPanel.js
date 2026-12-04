@@ -6,7 +6,7 @@ import { PatternBank } from '../music/PatternBank.js';
 export class ControlPanel {
   static PACE_STEPS = [4, 8, 16, 32, 48, 64];
   // the cycles the bank's patterns have: straight ones, then the odd IDM ones
-  static STEPS = [4, 8, 16, 32, 7, 11, 12, 14, 17, 18, 20, 22, 24, 28];
+  static STEPS = [8, 16, 32, 5, 6, 7, 10, 12, 14];
   static KEYS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
   constructor(p, settings, parent) {

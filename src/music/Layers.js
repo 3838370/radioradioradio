@@ -3,6 +3,7 @@ import { CodeTools } from '../lang/CodeTools.js';
 import { Layer } from '../lang/Layer.js';
 import { Memory } from './Memory.js';
 import { Variation } from './Variation.js';
+import { GridMaker } from './GridMaker.js';
 
 // Layers: the layers playing (one per role) and everything about their life: coming in as a
 // fresh version of their pattern, fading out, being swapped, getting new params, being muted,
@@ -87,29 +88,20 @@ export class Layers {
     if (!probe.ok) { logger.add(`saltei ${pattern.id}: ${probe.error}`, 'err'); return null; }
     const startBeat = startBar * 4;
     let made = null;
-    // only grids are heard. A pattern is a grid: with its phrases (// frases:) it comes in as
-    // another arrangement of them; a grid without them plays as written. Code (one the
-    // listener pasted) comes in as the grid made from what it plays, from its first bar.
-    const gm = this.c.gridMaker;
-    const grid = Object.keys(probe.grids || {}).length > 0;
-    const o = { role, genre: this.c.drift.dominant(), start: startBeat, seed: this.c.rng.int(1, 999999) };
-    if (gm && !grid) {
-      made = gm.make(code, o);
-      if (!made) { logger.add(`saltei ${pattern.id}: não tem sons para uma grelha`, 'err'); return null; }
-      code = this.fullCode(made.code);
-    } else if (gm && pattern.material && !asIs) {
-      made = gm.recompose(base, pattern.material, probe.grids, o);
-      if (made) code = this.fullCode(made.code);
-    }
-    if (made) {
-      probe = coder.probe(code);
-      if (!probe.ok) { logger.add(`saltei ${pattern.id}: a grelha não corre (${probe.error})`, 'err'); return null; }
+    // a pattern is a grid: with its phrases (// frases:) it comes in as another arrangement of
+    // them; without them (one of yours, a pasted program), as written
+    if (pattern.material && !asIs) {
+      made = GridMaker.recompose(base, pattern.material, probe.grids, { role, genre: this.c.drift.dominant(), seed: this.c.rng.int(1, 999999) });
+      if (made && made.code !== base) {
+        code = this.fullCode(made.code);
+        probe = coder.probe(code);
+        if (!probe.ok) { logger.add(`saltei ${pattern.id}: a grelha não corre (${probe.error})`, 'err'); return null; }
+      }
     }
     samples.preload(probe.samples);
     const layer = new Layer({ id: `${role}-${++this.serial}`, role, pattern });
     const res = coder.load(layer, code, startBeat);
     if (!res.ok) { logger.add(`saltei ${pattern.id}: ${res.error}`, 'err'); return null; }
-    layer.base = base;
     layer.enteredBar = startBar;
     if (made) layer.gridSource = made.material; // (what a new piece of its grid is made of)
     layer.changes = base === r.code ? r.changes : [];
@@ -128,7 +120,6 @@ export class Layers {
     const { audio, clock, scheduler, coder, emitter } = this.c;
     if (this.map.get(layer.role) === layer) this.map.delete(layer.role);
     const startBeat = startBar * 4;
-    let made = null;
     const bus = audio.bus(layer.id);
     if (bus) bus.fade(0, seconds, Math.max(audio.ac.currentTime, clock.timeOf(startBeat)));
     scheduler.at(startBeat + Math.ceil(seconds / clock.spb()) + 1, () => {
@@ -221,7 +212,7 @@ export class Layers {
 
   // Code changed by the listener (editor, dragged numbers, sound panel). The layer is
   // locked, its code becomes a "user_" pattern the composer can reuse later, and that
-  // code is the new original that resets and tweaks follow.
+  // code is its pattern from then on.
   //   final:   the gesture ended (log it, save the pattern, make long loops pick it up soon)
   //   restart: restart the loops at the next bar even if they're short
   liveEdit(id, code, { desc = 'editado por ti', final = false, restart = false } = {}) {
@@ -238,7 +229,6 @@ export class Layers {
 
     const baseId = layer.pattern.id.replace(/^user_/, '');
     layer.pattern = Object.assign({}, layer.pattern, { id: 'user_' + baseId, code, edited: true, user: true });
-    layer.base = null; // the listener's code is now the original
     if (!layer.locked) layer.locked = true;
     layer.lockedBeforeEdit = null; // an edited layer stays locked when its editor closes
     emitter.emit('layer:change', { layer, desc, instant: true });

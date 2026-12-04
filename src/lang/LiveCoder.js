@@ -1,11 +1,12 @@
-import { CodeTools } from './CodeTools.js';
 import { Iteration } from './Iteration.js';
 import { Loop } from './Loop.js';
 
-// LiveCoder: compiles layer code, runs loop iterations ahead of time, hot-swaps and rolls
-// back broken code. The code is plain JS evaluated inside `with (env)`, where env is the
-// LanguageApi, so names like loop/scale shadow p5's own functions.
+// LiveCoder: compiles layer code (its grid()s and their setup, see LanguageApi), runs each
+// grid's turns ahead of time, hot-swaps and rolls back broken code. The code is plain JS
+// evaluated inside `with (env)`, where env is the LanguageApi.
 export class LiveCoder {
+  static NO_GRID = 'sem grid(): uma camada é uma grelha';
+
   constructor({ scheduler, audio, emitter, logger }) {
     this.scheduler = scheduler;
     this.audio = audio;
@@ -16,7 +17,6 @@ export class LiveCoder {
     this.cur = null;       // the Iteration currently running
     this.compiling = null; // { defined, fx } while top-level code runs
     this.probing = null;   // Set of sample keys while probing
-    this.globalCounters = {};
     this.inProbe = false;
   }
 
@@ -29,9 +29,7 @@ export class LiveCoder {
     return Math.floor(b / 4 + 1e-6);
   }
 
-  counters() { return this.cur ? this.cur.loop.counters : this.globalCounters; }
-
-  // Compiles code for a layer and (re)defines its loops; new loops start at startBeat.
+  // Compiles code for a layer and (re)defines its grids' loops; new ones start at startBeat.
   load(layer, code, startBeat) {
     const defined = {};
     this.compiling = { defined, fx: null, params: null };
@@ -43,14 +41,13 @@ export class LiveCoder {
     }
     const { fx, mute, params, grids } = this.compiling;
     this.compiling = null;
-    if (!Object.keys(defined).length) return { ok: false, error: 'no loop() defined' };
+    if (!Object.keys(defined).length) return { ok: false, error: LiveCoder.NO_GRID };
 
     const start = startBeat != null ? startBeat : Math.ceil(this.scheduler.clock.beat / 4) * 4;
     layer.define(defined, start);
     layer.params = params || {};
     layer.grids = grids || {}; // its grid()s, read: name -> Grid.parse(...)
     layer.mutes = new Set(mute || []);
-    layer.hand = new Set(CodeTools.hitsKeys(code));
     layer.prevGood = layer.code || null;
     layer.code = code;
     this.layers.set(layer.id, layer);
@@ -94,7 +91,7 @@ export class LiveCoder {
     }
     let len = it.cursor;
     if (len <= 0) {
-      this.logger.add(`${layer.id}/${loop.name}: o loop não fez sleep`, 'err');
+      this.logger.add(`${layer.id}/${loop.name}: a grelha não andou`, 'err');
       len = 4;
     }
     loop.i++;
@@ -131,11 +128,11 @@ export class LiveCoder {
     }, meta);
   }
 
-  // Runs code in isolation without sound: validates it and lists the samples it needs.
+  // Runs code in isolation without sound: validates it, reads its grids and params and lists
+  // the samples it needs.
   probe(code, iterations = 8) {
     const defined = {};
     const found = new Set();
-    const lengths = {}; // loop name -> each iteration's length in beats
     const saved = { compiling: this.compiling, cur: this.cur, probing: this.probing, inProbe: this.inProbe };
     this.inProbe = true; // side effects such as inst() are skipped while probing
     let error = null;
@@ -143,7 +140,7 @@ export class LiveCoder {
     let params = {}, grids = {};
     try {
       this.compile(code)(this.env);
-      if (!Object.keys(defined).length) throw new Error('no loop() defined');
+      if (!Object.keys(defined).length) throw new Error(LiveCoder.NO_GRID);
       params = this.compiling.params || {};
       grids = this.compiling.grids || {};
       this.compiling = null;
@@ -154,52 +151,13 @@ export class LiveCoder {
         for (let k = 0; k < iterations; k++) {
           this.cur = new Iteration(layer, loop, k * 4);
           fn(k);
-          if (this.cur.cursor <= 0) throw new Error(`loop '${name}' did not sleep`);
-          (lengths[name] = lengths[name] || []).push(this.cur.cursor);
         }
       }
     } catch (e) {
       error = e.message;
     }
     Object.assign(this, saved);
-    return { ok: !error, error, samples: [...found].map((k) => JSON.parse(k)), lengths, params, grids };
-  }
-
-  // Runs code ahead without sound and returns what it would play from `start` for `beats`
-  // beats, in time order: [{ beat, loop, kind, key, name, n, notes, amp, dur, rate, opts }].
-  // A pattern's code is only ever heard through the grid made from this (GridMaker).
-  // null when the code doesn't run.
-  capture(code, start = 0, beats = 16) {
-    const defined = {};
-    const saved = { compiling: this.compiling, cur: this.cur, probing: this.probing, inProbe: this.inProbe };
-    this.inProbe = true; // side effects such as inst() are skipped
-    this.compiling = { defined, fx: null, params: null };
-    const out = [];
-    let ok = true;
-    try {
-      this.compile(code)(this.env);
-      if (!Object.keys(defined).length) throw new Error('no loop() defined');
-      const params = this.compiling.params || {};
-      const mutes = new Set(this.compiling.mute || []);
-      this.compiling = null;
-      this.probing = null;
-      const layer = { id: 'capture', vars: new Map(), params, mutes };
-      for (const [name, fn] of Object.entries(defined)) {
-        const loop = new Loop(name, fn, start);
-        let at = start;
-        for (let k = 0; at < start + beats - 1e-9 && k < 1024; k++) {
-          this.cur = new Iteration(layer, loop, at);
-          fn(k);
-          if (this.cur.cursor <= 0) throw new Error(`loop '${name}' did not sleep`);
-          for (const ev of this.cur.events) if (ev.meta) out.push(Object.assign({ beat: at + ev.offset, loop: name }, ev.meta));
-          at += this.cur.cursor;
-        }
-      }
-    } catch (e) {
-      ok = false;
-    }
-    Object.assign(this, saved);
-    return ok ? out.filter((e) => e.beat < start + beats - 1e-9).sort((a, b) => a.beat - b.beat) : null;
+    return { ok: !error, error, samples: [...found].map((k) => JSON.parse(k)), params, grids };
   }
 
   noteSample(name, n) {

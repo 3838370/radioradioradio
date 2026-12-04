@@ -3,7 +3,7 @@
 // energy: 0.35-1
 // frases: 3x a1 . . . . . . . a1 . . . . . a5 . | 5x a1 . . . . . . . a1 . . . . . a7, .
 params({ acid_bass: 'sh_bass' })
-fx({ lpf: walk('lpf', 400, 1100, 0.1) })
+fx({ lpf: 750 })
 grid('grelha', [
   '@>a1 . . . . >% > v%%',
   'v%%a1 . . . . > a5 >%',

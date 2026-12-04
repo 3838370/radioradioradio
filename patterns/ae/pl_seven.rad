@@ -1,7 +1,6 @@
 // role: drums
 // genres: ae 1
 // energy: 0.3-1
-// odd: true
 // frases: k+H . . h s+H . k a1' k+H . h . | 2x s+h h k+H . . h s+H . k a1' k+H . h h | s+h h k+H . . h s+H . k a1' k+H . s+h s s+h S+H k+H . . h s+H . k a1' | 3x k+H . h . s+h a3+h k+H . h h s+H . k a3 | k+H . h . s+h a3+h k+H h h h s+H . k a3 k+H . h . s+h a3+h k+H h
 params({ lead_harsh: 'fm_metal' })
 fx({ lpf: 9000, rev: 0.15 })

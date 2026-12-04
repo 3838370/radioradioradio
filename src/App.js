@@ -45,7 +45,6 @@ import { Theme } from './ui/Theme.js';
 import { XYPad } from './ui/XYPad.js';
 import { LevelMeter } from './ui/LevelMeter.js';
 import { GridView } from './ui/GridView.js';
-import { GridFreeze } from './music/GridFreeze.js';
 import { GridGen } from './music/GridGen.js';
 import { GridComposer } from './music/GridComposer.js';
 import { GridMaker } from './music/GridMaker.js';
@@ -289,11 +288,8 @@ export class App {
     this.coder = new LiveCoder({ scheduler: this.scheduler, audio: this.audio, emitter: this.emitter, logger: this.logger });
     this.coder.attach(new LanguageApi({
       coder: this.coder, audio: this.audio, harmony: this.harmony, clock: this.clock, fx: this.fx, rng: this.rng,
-      instruments: this.instruments, settings: this.settings, arc: this.arc,
+      instruments: this.instruments, arc: this.arc,
       onSetup: (cfg) => this.applySetup(cfg),
-      energy: () => this.composer.energy,
-      section: () => this.composer.arc.section,
-      genres: () => this.drift.weights(),
     }));
     this.composer = new Composer({
       bank: this.bank, coder: this.coder, audio: this.audio, samples: this.samples, harmony: this.harmony,
@@ -301,10 +297,8 @@ export class App {
       settings: this.settings, clock: this.clock, scheduler: this.scheduler, rng: this.rng,
       emitter: this.emitter, logger: this.logger, fast: this.fast,
     });
-    // only grids are heard: each pattern comes in as the grid() made from what its code plays
-    // (GridMaker), and the grids keep changing every bar (gridTick), in every view
-    const freezer = new GridFreeze({ harmony: this.harmony, instruments: this.instruments, sampleCount: (n) => this.samples.count(n) });
-    this.composer.gridMaker = new GridMaker({ coder: this.coder, freezer });
+    // only grids are heard: each pattern comes in as another arrangement of its phrases
+    // (GridMaker, in Layers.enter), and the grids keep changing every bar (gridTick), in every view
     this.composer.onBarHook = (bar) => this.gridTick(bar);
     this.automation = new Automation({
       audio: this.audio, fx: this.fx, arc: this.arc, settings: this.settings, clock: this.clock, rng: this.rng,
@@ -562,8 +556,8 @@ export class App {
   //   - otherwise one cell changes at the start of a phrase (more often with more "variação"):
   //     a sound in or out, a roll, an accent, how often an arrow turns, or a note (another of
   //     the sound's notes, or a step or two along the mode);
-  //   - now and then, every 16 bars, a new piece: the grid composed again from the code's
-  //     material (GridComposer: other phrases may lead, other variations, other junctions);
+  //   - now and then, every 16 bars, a new piece: the grid composed again from its phrases
+  //     (GridComposer: other phrases may lead, other variations, other junctions);
   //     the cursors start again from the top left.
   // Every change is tried first: it must keep every sound playing at about the same density,
   // reach as many rows, and not trap the cursors where they are now. There's no way back:
@@ -584,26 +578,21 @@ export class App {
       if (!cells) continue;
       const rows = cells.map((r) => r.join(' '));
       const letters = Object.keys(g.sounds);
-      // each tonal sound's notes, as cell endings (relative to the octave the grid plays it in)
-      const sounds = Object.fromEntries(Object.entries(g.sounds).map(([l, s]) => [l, Object.assign({}, s, { oitava: s.oitava != null ? s.oitava : g.opts.oitava })]));
-      const notes = Object.assign(GridGen.noteTokens(sounds), layer.gridSource ? GridMaker.notesOf(layer.gridSource.cells) : {});
+      // its phrases (the pattern's "// frases:"; a grid without them: its own cells, as they
+      // came in) and each tonal sound's notes in them, as cell endings
+      const source = layer.gridSource || (layer.gridSource = { cells: GridMaker.cellsOf(rows), passo: g.opts.passo });
+      const notes = GridMaker.notesOf(source.cells);
       const live = layer.vars && layer.vars.get('grid:' + name);
       const cursors = live && live.cursors;
       const gen = new GridGen(this.rng);
       const show = (raw) => this.gridView.label(raw, { own: true, g }, bar);
       const seed = g.opts.semente;
       if (bar % 16 === 0 && bar - (layer.gridBar != null ? layer.gridBar : layer.enteredBar || 0) >= 16 && gen.health(rows, letters, null, seed).ok && this.rng.chance(0.25 + 0.35 * variation)) {
-        // a new piece: composed again from the code's material (only with the grid's own
-        // sounds, all of them); a grid without it (an old one), a new program of its sounds
+        // a new piece: composed again from its phrases (only with the grid's own sounds, all
+        // of them)
         let fresh = null;
-        if (layer.gridSource) {
-          const made = new GridComposer(this.rng).compose(layer.gridSource, { role: layer.role, genre: this.drift.dominant(), fresh: true, semente: seed });
-          if (made && !made.fails.length && made.letters.every((l) => g.sounds[l]) && gen.health(made.rows, letters, null, seed).ok) fresh = made.rows;
-        }
-        for (let t = 0; t < 4 && !fresh && !layer.gridSource; t++) {
-          const next = GridGen.withNotes(gen.make(letters, layer.role, this.drift.dominant(), g.w, g.h, GridGen.profile(rows, letters)), sounds);
-          if (gen.health(next, letters, null, seed).ok) fresh = next;
-        }
+        const made = new GridComposer(this.rng).compose(source, { role: layer.role, genre: this.drift.dominant(), fresh: true, semente: seed });
+        if (made && !made.fails.length && made.letters.every((l) => g.sounds[l]) && gen.health(made.rows, letters, null, seed).ok) fresh = made.rows;
         if (fresh) {
           const cellsNew = fresh.map((r) => r.trim().split(/\s+/));
           const w = Math.max(...cellsNew.map((r) => r.length));
@@ -652,20 +641,15 @@ export class App {
     return snd.som || this.instruments.replacing(`${snd.s}:${snd.n || 0}`) || null; // a sample: its sound in code
   }
 
-  // Whether a sound (an instrument name, or 'folder:n') is played by one of the layer's grids.
-  isGridSound(layer, key) {
-    return Object.values(layer.grids || {}).some((g) => Object.values(g.sounds).some((s) => s.som === key || `${s.s}:${s.n || 0}` === key));
-  }
-
   // A card clicked: the INSTRUMENTOS panel opens at the sound of that line of its code.
   openSoundOf(layer, line) {
     const name = layer && this.soundIn(layer, line);
     if (name) this.openInstrument(name);
   }
 
-  // The sound a line of a layer's code plays (an inst line, synth('x' / P.x), a sample with a
-  // sound rebuilt in code: s('folder', { n }), s(P.kit...), hits('folder:n')), or else the
-  // layer's first sound. null if it plays none the panel has.
+  // The sound a line of a layer's code plays (an inst line, a grid sound { som: 'x' / P.x }, a
+  // sample with a sound rebuilt in code: { s: 'folder' / P.kit, n }), or else the layer's
+  // first sound. null if it plays none the panel has.
   soundIn(layer, line = '') {
     const lib = this.instruments;
     const params = CodeTools.paramsOf(layer.code);
@@ -677,14 +661,12 @@ export class App {
       const any = this.codedSounds(layer).find((s) => s.key.startsWith(folder + ':'));
       return any ? any.name : null;
     };
-    let m = /^inst\('(\w+)'/.exec(line) || /synth\('(\w+)'/.exec(line);
+    let m = /^inst\('(\w+)'/.exec(line);
     if (m && lib.has(m[1])) return m[1];
-    m = /synth\(P\.(\w+)/.exec(line);
-    if (m && lib.has(params[m[1]])) return params[m[1]];
-    m = /\bs\((?:'(\w+)'|P\.(\w+))\s*(?:,\s*\{[^}]*?\bn:\s*(\d+))?/.exec(line);
+    m = /\bsom:\s*(?:'(\w+)'|P\.(\w+))/.exec(line);
+    if (m && lib.has(m[1] || params[m[2]])) return m[1] || params[m[2]];
+    m = /\bs:\s*(?:'(\w+)'|P\.(\w+))\s*(?:,\s*n:\s*(\d+))?/.exec(line);
     if (m) { const name = coded(m[1] || params[m[2]], m[3] ? +m[3] : 0); if (name) return name; }
-    m = /hits\('(\w+):(\d+)'/.exec(line);
-    if (m) { const name = coded(m[1], +m[2]); if (name) return name; }
     m = /^params\(/.test(line) ? Object.values(params).find((v) => lib.has(v)) : null;
     if (m) return m;
     const synths = CodeTools.synthsUsed(layer.code, lib.names()).filter((n) => lib.has(n));

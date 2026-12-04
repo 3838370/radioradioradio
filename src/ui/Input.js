@@ -148,45 +148,15 @@ export class Input {
     if (b.type === 'layer-mute') return this.app.composer.deck.toggleMute(layer.id);
     if (b.type === 'layer-lock') return this.app.composer.deck.toggleLock(layer.id);
     if (b.type === 'audition') return this.audition(b.row);
-    // a grid's sounds are edited in the GRELHA view (one place for them: the grid's text)
-    if ((b.type === 'cell' || b.type === 'release-row') && this.app.isGridSound(layer, b.key)) {
-      this.app.logger.add(`${b.key} toca numa grelha: edita-o na vista GRELHA (V)`);
-      return;
-    }
-    let code = layer.code, desc;
-    if (b.type === 'mute-row') {
-      const keys = new Set(CT.muteKeys(code));
-      const off = !keys.has(b.key);
-      if (off) keys.add(b.key); else keys.delete(b.key);
-      code = CT.setMutes(code, [...keys]);
-      desc = `${off ? 'mute' : 'unmute'} ${b.key}`;
-    } else if (b.type === 'release-row') {
-      code = CT.setHits(code, b.key, null);
-      desc = `${b.key} back to the code`;
-    } else if (b.type === 'cell') {
-      const row = CT.hitsRows(code).find((r) => r.key === b.key);
-      // a row taken over for the first time starts from what it plays in this cycle, with
-      // the cycle's length (16 steps for a bar, 12, 20... for other loops)
-      const cells = row ? [...row.pattern] : b.row.cells.map((v) => (v > 0 ? 'x' : '.'));
-      cells[b.step] = cells[b.step] === '.' ? 'x' : '.';
-      code = CT.setHits(code, b.key, cells.join(''), row ? '' : this.hitsOpts(b.row));
-      desc = `seq ${b.key} step ${b.step + 1}`;
-    }
+    if (b.type !== 'mute-row') return;
+    // (the cells are edited in the GRELHA view: one place for them, the grid's text)
+    const keys = new Set(CT.muteKeys(layer.code));
+    const off = !keys.has(b.key);
+    if (off) keys.add(b.key); else keys.delete(b.key);
+    const code = CT.setMutes(layer.code, [...keys]);
+    const desc = `${off ? 'mute' : 'unmute'} ${b.key}`;
     const res = this.app.composer.deck.liveEdit(layer.id, code, { desc, final: true });
     if (!res.ok) this.app.logger.add(`sequenciador: ${res.error}`, 'err');
-  }
-
-  // The options a new hits() row copies from the sound's latest event.
-  hitsOpts(row) {
-    const ev = row.last || {};
-    const r2 = (v) => Math.round(v * 100) / 100;
-    const o = {};
-    if (ev.amp != null) o.amp = r2(ev.amp);
-    if (row.kind === 'synth') {
-      o.note = ev.notes && ev.notes.length ? ev.notes[0] : this.app.harmony.root(this.app.composer.bar);
-      o.dur = ev.dur != null ? r2(ev.dur) : 0.5;
-    }
-    return o;
   }
 
   audition(row) {

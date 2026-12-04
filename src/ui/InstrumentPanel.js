@@ -38,7 +38,7 @@ export class InstrumentPanel {
     this.origButton = p.createButton('▶ original').addClass('btn').parent(actions).mousePressed(() => this.original());
     this.abButton = p.createButton('▶ A/B').addClass('btn').parent(actions)
       .attribute('title', 'toca a sample original e logo a seguir o som em código').mousePressed(() => this.ab());
-    p.createButton('copiar código').addClass('btn').parent(actions).mousePressed(() => this.copyCode());
+    p.createButton('copiar som para a grelha').addClass('btn').parent(actions).mousePressed(() => this.copyCode());
     // off: an edit is heard in what is playing (the layers that play this sound), not alone
     this.autoTest = p.createCheckbox('testar ao mexer', false).addClass('check').parent(actions)
       .attribute('title', 'tocar o som sozinho a cada mexida (sem isto, ouve-se a mudança no que está a tocar)');
@@ -441,7 +441,8 @@ export class InstrumentPanel {
 
   copyCode() {
     if (!this.name) return;
-    const code = this.isHit() ? `synth('${this.name}', 60, { amp: 0.5 })` : `synth('${this.name}', harm(1, '7'), { dur: 2, amp: 0.4 })`;
+    // a sound for a grid's list (give it a letter): { a: { som: '...' } }
+    const code = this.isHit() ? `{ som: '${this.name}', amp: 0.5 }` : `{ som: '${this.name}', amp: 0.3, dur: 2 }`;
     this.app.insertCode(code, this.status);
   }
 };

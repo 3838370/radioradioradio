@@ -2,7 +2,7 @@ import { CodeTools } from '../lang/CodeTools.js';
 import { SliderRow } from './SliderRow.js';
 
 // SamplePanel: browse the Dirt-Samples folders and your own files ('my'), shape a sample
-// (rate, start, length, reverse, granular), hear it, and put the code into the editor.
+// (rate, start, length, reverse), hear it, and copy it as a grid's sound ({ s: 'folder', n }).
 export class SamplePanel {
   constructor(p, parent, app) {
     this.p = p;
@@ -26,14 +26,12 @@ export class SamplePanel {
     this.amp = new SliderRow(p, shape, { label: 'volume', min: 0, max: 1.5, value: 0.6, onInput: onShape, onChange: onShape });
     const checks = p.createDiv().addClass('buttons').parent(shape);
     this.reverse = p.createCheckbox('reverse', false).addClass('check').parent(checks);
-    this.granular = p.createCheckbox('granular', false).addClass('check').parent(checks);
     this.reverse.changed(onRelease);
-    this.granular.changed(onShape);
 
     this.snippet = p.createElement('pre', '').addClass('snippet').parent(root);
     const actions = p.createDiv().addClass('buttons').parent(root);
     p.createButton('▶ ouvir').addClass('btn').parent(actions).mousePressed(() => this.audition());
-    p.createButton('inserir / copiar código').addClass('btn').parent(actions).mousePressed(() => this.app.insertCode(this.code(), this.status));
+    p.createButton('copiar som para a grelha').addClass('btn').parent(actions).mousePressed(() => this.app.insertCode(this.code(), this.status));
     this.status = p.createP('').addClass('hint').parent(root);
     p.createP('Os teus sons: arrasta ficheiros .wav / .mp3 / .ogg para a janela. Ficam na pasta "my".').addClass('hint').parent(root);
     this.refreshFolders();
@@ -79,9 +77,7 @@ export class SamplePanel {
   }
 
   opts() {
-    const o = { n: this.n };
-    const amp = this.amp.value();
-    if (Math.abs(amp - 1) > 0.001) o.amp = amp;
+    const o = { n: this.n, amp: this.amp.value() };
     if (Math.abs(this.rate.value() - 1) > 0.001) o.rate = this.rate.value();
     if (this.begin.value() > 0) o.begin = this.begin.value();
     if (this.cut.value() > 0) o.cut = this.cut.value();
@@ -93,14 +89,10 @@ export class SamplePanel {
     return '{ ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'number' ? CodeTools.format(v) : v}`).join(', ') + ' }';
   }
 
+  // the sample as a sound of a grid's list (give it a letter): { s: 'folder', n, amp, ... }
   code() {
     if (!this.folder) return '';
-    const o = this.opts();
-    if (!this.granular.checked()) return `s('${this.folder}', ${SamplePanel.optsText(o)})`;
-    const g = Object.assign({}, o, { cut: o.cut || 0.25 });
-    delete g.begin;
-    const text = SamplePanel.optsText(g).replace(/ }$/, `, begin: (k / 8) * 0.9, pan: k / 4 - 1 }`);
-    return `loop('grains', (i) => {\n  for (let k = 0; k < 8; k++) {\n    if (one_in(2)) s('${this.folder}', ${text})\n    sleep(0.5)\n  }\n})`;
+    return SamplePanel.optsText(Object.assign({ s: `'${this.folder}'` }, this.opts()));
   }
 
   showSnippet() { this.snippet.html(''); this.snippet.elt.textContent = this.code(); }
@@ -111,12 +103,6 @@ export class SamplePanel {
     const spb = this.app.clock ? this.app.clock.spb() : 60 / 90;
     const o = this.opts();
     if (o.cut) o.cut *= spb;
-    if (this.granular.checked()) {
-      for (let k = 0; k < 8; k++) {
-        setTimeout(() => this.app.audio.audition(this.folder, this.n, Object.assign({}, o, { cut: (this.cut.value() || 0.25) * spb, begin: (k / 8) * 0.9, pan: k / 4 - 1 })), k * 0.5 * spb * 1000);
-      }
-      return;
-    }
     this.status.html('');
     this.app.audio.audition(this.folder, this.n, o).then((ok) => { if (!ok) this.status.html('Não consegui carregar este som.'); });
   }

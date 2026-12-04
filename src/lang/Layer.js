@@ -1,6 +1,6 @@
 import { Loop } from './Loop.js';
 
-// Layer: one running piece of code (from a pattern) with its loops and its own bus.
+// Layer: one running piece of code (from a pattern: its grid) with its loops and its own bus.
 export class Layer {
   constructor({ id, role, pattern }) {
     this.id = id;
@@ -12,11 +12,10 @@ export class Layer {
     this.muted = false;
     this.locked = false;
     this.lockedBeforeEdit = null; // lock state to restore when an unused editor closes
-    this.vars = new Map();        // vary / walk / phrase state, kept across hot-swaps
+    this.vars = new Map();        // its grids' cursors, kept across hot-swaps
     this.params = {};             // its params({ ... }) values, read as P in the code
     this.fxAuto = true;           // let the Automation move this layer's sound settings
     this.mutes = new Set();       // sounds silenced by the code's mute(...) line
-    this.hand = new Set();        // sounds played by hits(...) lines (the sequencer's rows)
     this.played = [];             // recent sounds { beat, loop, key, kind, ... }, for the sequencer
     this.iterations = new Map();  // loop name -> its last few iterations [{ start, len }]
   }
@@ -46,7 +45,7 @@ export class Layer {
 
   get patternId() { return this.pattern.id; }
 
-  // Hot-swap: loops with the same name keep their timing and counters and pick up the
+  // Hot-swap: loops with the same name keep their timing and pick up the
   // new body at their next iteration; new loops start at startBeat; missing ones stop.
   define(defined, startBeat) {
     for (const [name, fn] of Object.entries(defined)) {

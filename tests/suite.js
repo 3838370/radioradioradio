@@ -21,7 +21,7 @@
     assert(RA.PATTERNS.length >= 200, 'loaded: ' + RA.PATTERNS.length);
     for (const p of RA.PATTERNS) {
       const back = P.parse(P.format(p), p.id + '.rad');
-      equal([back.id, back.role, back.genres, back.energy, !!back.odd, back.code, back.material], [p.id, p.role, p.genres, p.energy, !!p.odd, p.code, p.material], p.id);
+      equal([back.id, back.role, back.genres, back.energy, back.code, back.material], [p.id, p.role, p.genres, p.energy, p.code, p.material], p.id);
       // only grids: no code that plays (loop, sleep, s(), synth()...), and the phrases its grid
       // is composed again from, only with the grid's own sounds
       assert(/^grid\('grelha'/m.test(p.code) && !/\b(loop|sleep|synth|melody|beat)\(/.test(p.code), p.id + ': not a grid');
@@ -36,6 +36,7 @@
     assert(RA.PatternBank.oldGrid("grid('g', [\n  '@>k . . . k . . . k . . . k',\n], {})"), 'a long @> row is an old grid');
     const mine = P.parse(P.format({ id: 'user_x', user: true, role: 'lead', genres: { dub: 0.5 }, energy: [0, 1], code: "loop('a', () => sleep(4))" }), 'whatever.rad');
     equal(mine.id, 'user_x', 'your patterns keep their id');
+    equal(RA.PatternBank.normalize(Object.assign(mine, { user: true })).off, 'código: só grelhas tocam', 'one saved as code stays saved, never chosen');
     let bad = null;
     try { P.parse('// role: nope\nloop()', 'x.rad'); } catch (e) { bad = e.message; }
     assert(bad && /role/.test(bad), 'a file without a valid role is refused');
@@ -131,10 +132,10 @@
     const line = CT.instLine('bombo_x', spec, { substitui: '808bd:5' });
     equal(line.endsWith(", { substitui: '808bd:5' })"), true);
     assert(CT.isCodedLine(line) && !CT.isCodedLine(CT.instLine('pad', spec)), 'isCodedLine');
-    const code = line + "\nloop('k', (i) => { s('808bd', { n: 5 }); sleep(1) })";
+    const code = line + "\ngrid('k', ['@>k . . .'], { k: { s: '808bd', n: 5 } })";
     const edited = CT.updateInstrument(code, 'bombo_x', { layers: [Object.assign({}, spec.layers[0], { gain: 0.25 })] });
     assert(edited.includes('gain: 0.25') && edited.includes("{ substitui: '808bd:5' })"), edited);
-    equal(CT.withoutCoded(edited), "loop('k', (i) => { s('808bd', { n: 5 }); sleep(1) })");
+    equal(CT.withoutCoded(edited), "grid('k', ['@>k . . .'], { k: { s: '808bd', n: 5 } })");
   });
 
   runner.test('SoundFields: every value of every sound fits its slider', () => {
@@ -272,14 +273,6 @@
     assert(Math.abs(RA.Theory.keyRate('c', 59) - Math.pow(2, -1 / 12)) < 1e-9, 'down a semitone');
   });
 
-  runner.test('Ring ticks persist in its counters', () => {
-    const counters = {};
-    const r = RA.Ring.from([1, 2, 3], counters);
-    equal([r.tick(), r.tick(), r.tick(), r.tick()], [1, 2, 3, 1]);
-    equal(RA.Ring.from([1, 2, 3], counters).look(), 1);
-    assert(!(r.map((x) => x) instanceof RA.Ring), 'map returns a plain array');
-  });
-
   runner.test('Harmony builds diatonic chords', () => {
     const h = new RA.Harmony();
     h.key = 45; h.mode = 'aeolian'; h.prog = [0, 5];
@@ -347,29 +340,18 @@
     }
   });
 
-  runner.test('Bank: every pattern compiles, sleeps, and stays on the bar grid', () => {
+  runner.test('Bank: every pattern is a grid that runs, a turn of a few beats', () => {
     const coder = makeCoder();
     const bad = [];
     for (const p of RA.PATTERNS) {
       const r = coder.probe(p.code, 8);
       if (!r.ok) { bad.push(`${p.id}: ${r.error}`); continue; }
-      // measure each loop's iteration length
-      const defined = {};
-      coder.compiling = { defined, fx: null };
-      coder.compile(p.code)(coder.env);
-      coder.compiling = null;
-      coder.probing = new Set();
-      for (const [name, fn] of Object.entries(defined)) {
-        const loop = new RA.Loop(name, fn, 0);
-        for (let k = 0; k < 6; k++) {
-          coder.cur = new RA.Iteration({ id: 'x' }, loop, k * 4);
-          fn(k);
-          const len = Math.round(coder.cur.cursor * 1000) / 1000;
-          if (p.odd ? !(len > 0 && len <= 16) : ![1, 2, 3, 4, 5, 6, 7, 8, 16].includes(len)) bad.push(`${p.id}/${name}: iteration ${k} lasts ${len} beats`);
-        }
+      const gs = Object.entries(r.grids || {});
+      if (!gs.length) bad.push(p.id + ': no grid');
+      for (const [name, g] of gs) {
+        const len = g.opts.ciclo * g.opts.passo;
+        if (!(len > 0 && len <= 16)) bad.push(`${p.id}/${name}: a turn lasts ${len} beats`);
       }
-      coder.cur = null;
-      coder.probing = null;
     }
     assert(!bad.length, bad.slice(0, 5).join('; '));
   });
@@ -394,20 +376,21 @@
 
   runner.test('params(): captured at compile time, read as P, kept per layer', () => {
     const coder = makeCoder();
-    const code = "params({ pad: 'dx_pad', odds: 3 })\nloop('a', (i) => { if (one_in(P.odds)) synth(P.pad, 60); sleep(4) })";
+    const code = "params({ pad: 'dx_pad' })\ngrid('g', ['@>a1 . . .'], { a: { som: P.pad } })";
     const probe = coder.probe(code, 4);
     assert(probe.ok, probe.error);
-    equal(probe.params, { pad: 'dx_pad', odds: 3 });
+    equal(probe.params, { pad: 'dx_pad' });
+    equal(probe.grids.g.sounds.a.som, 'dx_pad', 'the grid plays P.pad');
     const layer = new RA.Layer({ id: 'L', role: 'keys', pattern: { id: 'x', code } });
     assert(coder.load(layer, code, 0).ok, 'loads');
-    equal(layer.params, { pad: 'dx_pad', odds: 3 });
-    equal(RA.CodeTools.paramsOf(code), { pad: 'dx_pad', odds: 3 });
-    const next = RA.CodeTools.setParams(code, { pad: 'haze', odds: 4 });
-    equal(next.split('\n')[1], code.split('\n')[1], 'the body is untouched');
-    equal(RA.CodeTools.paramsOf(next), { pad: 'haze', odds: 4 });
+    equal(layer.params, { pad: 'dx_pad' });
+    equal(RA.CodeTools.paramsOf(code), { pad: 'dx_pad' });
+    const next = RA.CodeTools.setParams(code, { pad: 'haze' });
+    equal(next.split('\n')[1], code.split('\n')[1], 'the grid is untouched');
+    equal(RA.CodeTools.paramsOf(next), { pad: 'haze' });
     assert(RA.CodeTools.synthsUsed(next).includes('haze'), 'instruments in params count as used');
     // a pattern without params gets the line after its inst lines
-    equal(RA.CodeTools.setParams("inst('a', { osc: [] })\nloop('a', () => sleep(4))", { k: 1 }).split('\n')[1], 'params({ k: 1 })');
+    equal(RA.CodeTools.setParams("inst('a', { osc: [] })\ngrid('g', ['@>a'], { a: 'pluck' })", { k: 1 }).split('\n')[1], 'params({ k: 1 })');
   });
 
   runner.test('Variation: instruments and kits only swap within their family and the genre playing', () => {
@@ -438,27 +421,20 @@
     assert(t && t.params.kick === 'bd' && RA.Genres.of('space').palette.pad.includes(t.params.pad), 'timbre: one instrument');
   });
 
-  runner.test('Variation: tweaks keep numbers near the pattern\'s own value', () => {
-    const v = new RA.Variation({ rng: new RA.Rng(8) });
-    let p = { odds: 4, amp: 0.3, pad: 'haze' };
-    for (let k = 0; k < 500; k++) { const r = v.tweak(p, { odds: 4, amp: 0.3 }, 1); if (r) p = r.params; }
-    assert(p.odds >= 2 && p.odds <= 7 && Number.isInteger(p.odds), 'odds ' + p.odds);
-    assert(p.amp >= 0.3 * 0.4 - 1e-9 && p.amp <= 0.3 * 2 + 1e-9, 'amp ' + p.amp);
-    equal(p.pad, 'haze');
-    equal(v.tweak({ pad: 'haze' }, {}, 1), null);
-  });
 
-
-  runner.test('LiveCoder hot-swaps loops and keeps their state', () => {
+  runner.test('LiveCoder hot-swaps grids and keeps their state; a layer is a grid', () => {
     const coder = makeCoder();
     const layer = new RA.Layer({ id: 'L', role: 'keys', pattern: { id: 'x', code: '' } });
-    coder.load(layer, "loop('a', (i) => { sleep(1) })", 0);
+    assert(coder.load(layer, "grid('a', ['@>a . . .'], { a: 'pluck' })", 0).ok, 'loads');
     const loop = layer.loops.get('a');
     loop.i = 5;
-    coder.load(layer, "loop('a', (i) => { sleep(2) })");
-    assert(layer.loops.get('a') === loop && loop.i === 5, 'same loop object, counter kept');
-    coder.load(layer, "loop('b', (i) => { sleep(1) })");
-    assert(!layer.loops.has('a') && loop.stopped, 'removed loop stops');
+    assert(coder.load(layer, "grid('a', ['@>a a . .'], { a: 'pluck' })").ok, 'an edit loads');
+    assert(layer.loops.get('a') === loop && loop.i === 5, 'same grid, its turn count kept');
+    coder.load(layer, "grid('b', ['@>a . a .'], { a: 'pluck' })");
+    assert(!layer.loops.has('a') && loop.stopped, 'a grid taken out stops');
+    // code with no grid is refused (and the layer keeps playing what it had)
+    const r = coder.load(layer, "fx({ lpf: 900 })");
+    assert(!r.ok && r.error === RA.LiveCoder.NO_GRID && layer.loops.has('b'), r.error);
   });
 
   // ───── grid() ─────
@@ -471,8 +447,13 @@
     assert(gen.health(good, ['k', 's']).ok, 'a healthy grid');
     // a live cursor in a row of dots (the column turned away) is stuck too
     equal(gen.health(['> K S .', '. . . .'], ['k', 's'], [{ x: 0, y: 1, dir: '>' }]).ok, false);
+    const grids = [
+      ['> K . h', 'S . h .', '. k . h', 'h . S .'],
+      ['> K h v%', '. . . h', '. S . >', 'h . k .'],
+      ['> k s h', 'h . . .', 'K . S .', '. h h .'],
+    ];
     for (let k = 0; k < 60; k++) {
-      const rows = gen.make(['k', 's', 'h'], 'drums', 'acid');
+      const rows = grids[k % grids.length];
       const mu = gen.safe(rows, ['k', 's', 'h'], () => gen.mutate(rows, ['k', 's', 'h']));
       if (mu) assert(gen.health(mu.rows, ['k', 's', 'h']).ok, 'a change stays healthy: ' + mu.rows.join('|'));
       const sw = gen.safe(rows, ['k', 's', 'h'], () => gen.swap(rows));
@@ -497,35 +478,22 @@
       if (fix) rs = fix.rows;
     }
     assert(gen.health(rs, ['k', 's']).ok, 'unstuck: ' + rs.join('|'));
-    // a slow layer's grid: longer steps, a turn still a bar
-    assert(/passo: 4, ciclo: 1/.test(RA.GridFreeze.gridCode(['> A . .'], { a: 'sub' }, '', 'g', 4)), 'slow passo');
-    assert(/passo: 1\/4 *[,}]/.test(RA.GridFreeze.gridCode(['> A . .'], { a: 'sub' })), 'default passo');
   });
 
-  runner.test('GridGen notes: each cell of a tonal sound carries its note, in the order it played them', () => {
+  runner.test('GridGen notes: a note change picks another of its notes, never out of the mode', () => {
     const G = RA.GridGen;
-    // a bass that played degrees 1 3 5 (octave 2) and one an octave up; a kick with no notes
-    const sounds = { a: { som: 'sub', seq: [[0, 2, 0.5], [2, 2, 0.5], [4, 2, 0.5], [0, 3, 0.5]] }, k: { s: 'bd', n: 0 } };
-    equal(G.noteTokens(sounds), { a: ['1', '3', '5', "1'"] }, 'degree and octave marks');
-    equal(sounds.a.oitava, 2, 'the octave most notes sit in');
-    // walked from the top left: the cells get the notes in the order the cursor meets them
-    const rows = G.withNotes(['> a k a', '. . . .', 'a . . .', '. . . .'], sounds);
-    equal(rows, ['> a1 k a3', '. . . .', 'a5 . . .', '. . . .'], 'the row the cursor walks first, then the rest');
+    // the notes come from the phrases: a bass that played degrees 1 3 5 and 1 an octave up
+    const notes = RA.GridMaker.notesOf([['a1'], ['k'], ['a3'], ['a5'], ["a1'"]]);
+    equal(notes, { a: ['1', '3', '5', "1'"] }, 'degree and octave marks');
+    const rows = ['> a1 k a3', '. . . .', 'a5 . . .', '. . . .'];
     // a note change: another of its notes, or a step or two along the mode, never out of 1-7
     const gen = new G(new RA.Rng(5));
-    const notes = G.noteTokens(sounds);
     for (let k = 0; k < 50; k++) {
       const mu = gen.nota(rows, notes);
       assert(mu && /^a[1-7]['’,]*$/.test(mu.to) && mu.to !== mu.from && mu.from === rows[mu.y].split(' ')[mu.x], 'nota: ' + JSON.stringify(mu));
       const m2 = gen.mutate(rows, ['a', 'k'], notes);
       if (/^a/.test(m2.to)) assert(/^a[1-7]/.test(m2.to), 'a sound coming in has its note: ' + m2.to);
     }
-    // the grid's code keeps the notes (a row with ' in double quotes) and the octave
-    const code = RA.GridFreeze.gridCode(["> a1 k a1'"], sounds);
-    assert(code.includes(`"> a1 k a1'"`) && /oitava: 2/.test(code), code);
-    // a new piece as busy as the old one
-    const prof = G.profile(['> a k a', '. . . .'], ['a', 'k']);
-    assert(prof.density > 0 && prof.rates.a > prof.rates.k, JSON.stringify(prof));
     // a saved grid from the abandoned version (one long row per sound, starting with @>) is
     // never chosen; a grid the radio makes now (rows of 4 to 8, @> at the top left) is
     const bank = new RA.PatternBank([]);
@@ -619,12 +587,12 @@
 
   runner.test('Grid cells in the code: an edit rewrites one cell, columns lined up, the rest untouched', () => {
     const CT = RA.CodeTools;
-    const code = "fx({ rev: 0.2 })\ngrid('303', [\n  \"@>B1 . 1' .\",\n  '. a3 . .',\n], { b: 'acid_303', a: 'pluck' }, { tom: 'b' })\nloop('x', (i) => { sleep(4) })";
+    const code = "fx({ rev: 0.2 })\ngrid('303', [\n  \"@>B1 . 1' .\",\n  '. a3 . .',\n], { b: 'acid_303', a: 'pluck' }, { tom: 'b' })";
     equal(CT.gridCells(code, '303'), [['@>B1', '.', "1'", '.'], ['.', 'a3', '.', '.']]);
     equal(CT.gridCells(code, 'nope'), null);
     const edited = CT.setGridCell(code, '303', 2, 1, 'B5,');
     equal(CT.gridCells(edited, '303'), [['@>B1', '.', "1'", '.'], ['.', 'a3', 'B5,', '.']]);
-    assert(edited.startsWith("fx({ rev: 0.2 })\ngrid('303', [") && edited.endsWith("{ tom: 'b' })\nloop('x', (i) => { sleep(4) })"), 'the rest of the code stays');
+    assert(edited.startsWith("fx({ rev: 0.2 })\ngrid('303', [") && edited.endsWith("{ tom: 'b' })"), 'the rest of the code stays');
     // the columns line up (each column starts at the same place in every row), a row with '
     // in double quotes
     const rows = CT.gridRows(edited, '303').map((r) => r.text);
@@ -675,100 +643,48 @@
     assert(!bad.ok && /brilho/.test(bad.error), bad.error);
   });
 
-  runner.test('A layer put in a grid sounds as before: level, length, octave, cutoff, sample rate', () => {
-    const lib = new RA.InstrumentLibrary(RA.SOUND_FILES);
-    const harmony = new RA.Harmony();
-    const run = (code) => {
-      const clock = new RA.Clock(120);
-      const coder = new RA.LiveCoder({ scheduler: { clock, at() {} }, audio: { bus: () => null, createBus: () => ({ setFx() {} }) }, emitter: new RA.Emitter(), logger: new RA.Logger() });
-      coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, clock, energy: () => 0.5, instruments: lib }));
-      const layer = new RA.Layer({ id: 'S', role: 'bass', pattern: { id: 's', code } });
-      const r = coder.load(layer, code, 0);
-      if (!r.ok) throw new Error(r.error);
-      coder.pump(0, 8);
-      return layer.played;
-    };
-    const before = run("loop('b', (i) => { synth('acid_303', harmony_note = 45, { dur: 0.5, amp: 0.21, cutoff: 600 }); sleep(1); s('drumtraks', { n: 6, amp: 0.7, rate: 1.5 }); sleep(1) })".replace('harmony_note = 45', '45'));
-    const f = new RA.GridFreeze({ harmony, instruments: lib, sampleCount: () => 16 });
-    const sounds = f.profileOf(before, 0, 8).sounds;
-    const a = Object.values(sounds).find((s) => s.som === 'acid_303');
-    const p = Object.values(sounds).find((s) => s.s === 'drumtraks');
-    equal([a.amp, a.dur, a.opts.cutoff, a.seq.length], [0.21, 0.5, 600, 4], 'the instrument: level, length, cutoff, its notes in order');
-    equal([p.n, p.amp, p.rate], [6, 0.7, 1.5], 'the sample: n, level, rate');
-    const after = run(RA.GridFreeze.gridCode(['> ' + Object.keys(sounds).join(' . ')], sounds));
-    const note = after.find((e) => e.kind === 'synth'), hit = after.find((e) => e.kind === 's');
-    equal([note.amp, note.opts.cutoff, note.notes[0]], [0.21, 600, 45], 'the grid plays it the same (the same note)');
-    equal([hit.key, hit.amp, hit.rate], ['drumtraks:6', 0.7, 1.5]);
-  });
-
-  runner.test('Grid from code: the code runs ahead unheard; its phrases become the rows, joined by columns', () => {
+  runner.test('Grid sounds play as written: level, length, octave, cutoff, sample rate', () => {
     const lib = new RA.InstrumentLibrary(RA.SOUND_FILES);
     const harmony = new RA.Harmony();
     const clock = new RA.Clock(120);
     const coder = new RA.LiveCoder({ scheduler: { clock, at() {} }, audio: { bus: () => null, createBus: () => ({ setFx() {} }) }, emitter: new RA.Emitter(), logger: new RA.Logger() });
-    coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, clock, energy: () => 0.5, instruments: lib }));
-    // a bar of drums: its first half (A) and its second (B) differ
-    const drums = "fx({ lpf: 9000 })\nloop('d', (i) => {\n"
-      + "  const A = 'k.h.s.hh', B = 'k.hks.h.'\n"
-      + "  for (const c of A + B) {\n"
-      + "    if (c === 'k') synth('bombo_808bd_05', 36, { amp: 0.9 })\n"
-      + "    if (c === 's') synth('tarola_808sd_12', 60, { amp: 0.7 })\n"
-      + "    if (c === 'h') synth('hihat_808_01', 60, { amp: 0.3 })\n"
-      + "    sleep(0.25)\n  }\n})";
-    // capture: what it would play, without a sound (nothing scheduled, no layer)
-    const evs = coder.capture(drums, 0, 8);
-    equal(evs.filter((e) => e.beat < 4).map((e) => e.key[0]).join(''), 'bhthhbhbth', 'a bar, in order');
-    assert(evs.every((e) => e.beat < 8), 'only the beats asked for');
-    equal(coder.capture('nothing(', 0, 8), null, 'a code that does not run: null');
-    // the material: step by step, a letter each (k s h); the grid: four rows of 8
-    const freezer = new RA.GridFreeze({ harmony, instruments: lib, sampleCount: () => 16 });
-    const maker = new RA.GridMaker({ coder, freezer });
-    const m = maker.material(drums, 'drums', 0);
-    equal(m.passo, 0.25);
-    equal(m.cells.slice(0, 16).map((c) => c.join('') || '.').join(' '), 'k . h . s . h h k . h k s . h .');
-    const made = maker.make(drums, { role: 'drums', genre: 'idm', seed: 7 });
-    equal(made.fails, [], 'it passes its own checks');
-    const cells = made.rows.map((r) => r.split(' '));
-    equal([cells.length, cells.every((r) => r.length === 8)], [4, true], '4 rows of 8');
-    const body = (c) => RA.GridGen.split(c).body + RA.GridGen.split(c).mods || '.';
-    equal(cells[0].map(body).join(' '), 'k . h . s . h h', 'the first row is the groove, as the code played it');
-    assert(cells[0][0].startsWith('@>'), 'the cursor starts there, going right');
-    // each row has one junction (v and how often it turns); its column has an exit (>)
-    cells.forEach((r, y) => {
-      const j = r.findIndex((c) => /^v%+/.test(c));
-      assert(j >= 0 && r.filter((c) => /^v/.test(c)).length === 1, 'one junction in row ' + y + ': ' + r.join(' '));
-      assert(cells.some((rr, yy) => yy !== y && /^@?>/.test(rr[j])), 'an exit below the junction of row ' + y);
-    });
-    assert(/semente: \d+/.test(made.code) && made.code.startsWith('fx({ lpf: 9000 })'), made.code);
-    // the grid runs, plays only its sounds, and the cursor reaches every row
-    const layer = new RA.Layer({ id: 'G', role: 'drums', pattern: { id: 'g', code: made.code } });
-    const r = coder.load(layer, made.code, 0);
+    coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, instruments: lib }));
+    const code = "grid('g', ['@>a1 k . .'], { a: { som: 'acid_303', amp: 0.21, dur: 0.5, oitava: 2, opts: { cutoff: 600 } }, k: { s: 'drumtraks', n: 6, amp: 0.7, rate: 1.5 } })";
+    const layer = new RA.Layer({ id: 'S', role: 'bass', pattern: { id: 's', code } });
+    const r = coder.load(layer, code, 0);
     assert(r.ok, r.error);
-    coder.pump(0, 64);
-    const keys = new Set(layer.played.map((e) => e.key));
-    assert([...keys].every((k) => ['bombo_808bd_05', 'tarola_808sd_12', 'hihat_808_01'].includes(k)), [...keys].join());
-    const g = RA.Grid.parse('grelha', made.rows, { k: 'k', s: 's', h: 'h' }, { semente: +/semente: (\d+)/.exec(made.code)[1] });
-    equal(new Set(RA.Grid.walk(g, RA.Grid.init(g), 512).path.map((q) => q[0][1])).size, 4, 'every row is heard');
-    // no swing in a straight code; a swung one (its odd sixteenths 0.2 of a step late) keeps it
-    assert(!/swing/.test(made.code), 'straight');
-    const swung = "loop('h', (i) => {\n  for (let k = 0; k < 16; k++) {\n    synth('hihat_808_01', 60, { amp: k % 4 ? 0.3 : 0.5 })\n    sleep(swing(0.25, k, 0.2))\n  }\n})";
-    const sw = maker.make(swung, { role: 'drums', seed: 3 });
-    assert(/swing: 0\.2\b/.test(sw.code), sw.code);
-    const hl = new RA.Layer({ id: 'H', role: 'drums', pattern: { id: 'h', code: sw.code } });
-    assert(coder.load(hl, sw.code, 0).ok);
-    coder.pump(0, 4);
-    const offs = hl.played.filter((e) => e.beat < 4).map((e) => Math.round((e.beat * 4 - Math.floor(e.beat * 4 + 1e-6)) * 100) / 100);
-    assert(offs.length && offs.every((x) => x === 0 || x === 0.2), 'odd steps 0.2 of a step late: ' + offs.join(' '));
-    assert(offs.includes(0.2), 'some are late');
+    coder.pump(0, 8);
+    const note = layer.played.find((e) => e.kind === 'synth'), hit = layer.played.find((e) => e.kind === 's');
+    equal([note.key, note.amp, note.dur, note.opts.cutoff], ['acid_303', 0.21, 0.5, 600], 'the instrument: level, length, cutoff');
+    equal(note.notes[0], harmony.degree(harmony.degreeAt(0), 2), 'degree 1 of the chord, octave 2');
+    equal([hit.key, hit.amp, hit.rate], ['drumtraks:6', 0.7, 1.5], 'the sample: n, level, rate');
+  });
+
+  runner.test('Grid from phrases: a pattern comes in as another arrangement of them; swing', () => {
+    const coder = makeCoder();
     // a pattern of the bank (a grid with its phrases) comes in as another arrangement of them:
     // only its rows change (its sounds, step and seed stay as written)
     const pat = RA.PATTERNS.find((p) => p.id === 'dub_broken_rims');
-    const again = maker.recompose(pat.code, pat.material, coder.probe(pat.code).grids, { role: 'drums', genre: 'dub', seed: 9 });
+    const again = RA.GridMaker.recompose(pat.code, pat.material, coder.probe(pat.code).grids, { role: 'drums', genre: 'dub', seed: 9 });
     assert(again.code !== pat.code && coder.probe(again.code).ok, 'recomposed: ' + again.code);
     const rowsOut = (c) => c.replace(/grid\('grelha', \[\n[\s\S]*?\n\]/, '');
     equal(rowsOut(again.code), rowsOut(pat.code));
     equal(again.material.cells, pat.material);
+    equal(RA.GridMaker.recompose("fx({ lpf: 900 })", pat.material, {}, {}), null, 'no grid: nothing');
+    // the grid runs and the cursor reaches every row
+    const g = coder.probe(again.code).grids.grelha;
+    equal(new Set(RA.Grid.walk(g, RA.Grid.init(g), 512).path.map((q) => q[0][1])).size, g.h, 'every row is heard');
+    // a grid without phrases: its own cells, row after row (arrows and % left out), and its notes
+    const cells = RA.GridMaker.cellsOf(['@>K . h', 'v%a3 k* .']);
+    equal(cells, [['K'], [], ['h'], ['a3'], ['k', '*'], []]);
     equal(RA.GridMaker.notesOf([['a1', 'k'], [], ["A5'"]]), { a: ['1', "5'"] }, 'the notes of the phrases');
+    // swing: the odd sixteenths 0.2 of a step late
+    const hl = new RA.Layer({ id: 'H', role: 'drums', pattern: { id: 'h', code: '' } });
+    assert(coder.load(hl, "grid('h', ['@>h h h h h h h h'], { h: 'hihat_808_01' }, { swing: 0.2 })", 0).ok);
+    coder.pump(0, 4);
+    const offs = hl.played.filter((e) => e.beat < 4).map((e) => Math.round((e.beat * 4 - Math.floor(e.beat * 4 + 1e-6)) * 100) / 100);
+    assert(offs.length && offs.every((x) => x === 0 || x === 0.2), 'odd steps 0.2 of a step late: ' + offs.join(' '));
+    assert(offs.includes(0.2), 'some are late');
   });
 
   runner.test('GridComposer: groove, variation, break and fill; a sparse code stays sparse; an odd cycle keeps its length', () => {
@@ -800,55 +716,39 @@
     equal(new C(new RA.Rng(1)).compose(mat('. . . .'), { role: 'lead' }), null);
   });
 
-  runner.test('Sequencer lines: mute() and hits() rows round-trip in the code', () => {
+  runner.test('Sequencer lines: the mute() line round-trips in the code', () => {
     const CT = RA.CodeTools;
-    const base = "fx({ amp: 0.8 })\nloop('kit', (i) => {\n  s('bd', { n: 1 })\n  sleep(1)\n})";
-    let code = CT.setMutes(base, ['sn:0', 'sub']);
+    const base = "fx({ amp: 0.8 })\ngrid('kit', ['@>k . s .'], { k: { s: 'bd', n: 1 }, s: { s: 'sn' } })";
+    const code = CT.setMutes(base, ['sn:0', 'sub']);
     equal(CT.muteKeys(code), ['sn:0', 'sub']);
     assert(CT.split(code).head.endsWith("mute('sn:0', 'sub')"), 'the mute line is part of the head');
-    code = CT.setHits(code, 'bd:1', 'x...x...x...x...', { amp: 0.7 });
-    code = CT.setHits(code, 'sub', 'x...............', { note: 36, dur: 1 });
-    equal(CT.hitsRows(code).map((r) => r.key), ['bd:1', 'sub']);
-    code = CT.setHits(code, 'bd:1', 'x.x.............');
-    equal(CT.hitsRows(code)[0], { key: 'bd:1', pattern: 'x.x.............', opts: '{ amp: 0.7 }', loop: 'hand' });
-    // another cycle length gets its own loop: 12 steps = 3 beats
-    code = CT.setHits(code, 'hh:0', 'x.x.x.x.x.x.');
-    assert(/loop\('hand_12', \(i\) => \{\n  hits\('hh:0', 'x\.x\.x\.x\.x\.x\.'\)\n  sleep\(3\)\n\}\)/.test(code), 'hand_12 loop');
-    equal(CT.hitsRows(code).map((r) => r.loop), ['hand', 'hand', 'hand_12']);
     assert(makeCoder().probe(code).ok, 'still valid code');
-    code = CT.setHits(code, 'hh:0', null);
-    code = CT.setHits(CT.setHits(code, 'bd:1', null), 'sub', null);
-    code = CT.setMutes(code, []);
-    equal(code, base);
+    equal(CT.setMutes(code, []), base);
   });
 
-  runner.test('Sequencer runtime: hits() rows replace the sound, mute() silences, all is recorded', () => {
+  runner.test('Sequencer runtime: mute() silences a grid\'s sound, all is recorded and shown', () => {
     const coder = makeCoder();
     const layer = new RA.Layer({ id: 'L', role: 'drums', pattern: { id: 'x', code: '' } });
-    let code = "loop('kit', (i) => {\n  s('bd', { n: 1 })\n  s('sn', { amp: 0.5 })\n  sleep(1)\n})";
-    code = RA.CodeTools.setHits(RA.CodeTools.setMutes(code, ['sn:0']), 'bd:1', 'x.......X.......', { amp: 0.6 });
+    const code = RA.CodeTools.setMutes("grid('kit', ['@>k . s . k . s . k . s . k . s .'], { k: { s: 'bd', n: 1 }, s: { s: 'sn', amp: 0.5 } })", ['sn:0']);
     assert(coder.load(layer, code, 0).ok, 'loads');
     coder.pump(0, 4);
     const at = (key, silent) => layer.played.filter((e) => e.key === key && e.silent === silent).map((e) => e.beat);
-    equal(at('bd:1', 'hand'), [0, 1, 2, 3]);      // the generated kicks go quiet
-    equal(at('bd:1', false), [0, 2]);             // the hits row plays
-    equal(at('sn:0', 'mute'), [0, 1, 2, 3]);
-    const accent = layer.played.find((e) => e.key === 'bd:1' && e.beat === 2 && !e.silent);
-    assert(Math.abs(accent.amp - 0.78) < 1e-9, 'X is an accent');
+    equal(at('bd:1', false), [0, 1, 2, 3]);
+    equal(at('sn:0', 'mute'), [0.5, 1.5, 2.5, 3.5]);
     const rows = RA.SequencerView.rows(layer, 0.5);
     const bd = rows.find((r) => r.key === 'bd:1'), sn = rows.find((r) => r.key === 'sn:0');
-    assert(bd.hand && bd.steps === 16 && bd.cells[0] > 0 && bd.cells[8] > 0 && bd.cells[4] === 0 && bd.head === 2, 'the hand row shows its pattern');
-    // the 'kit' loop is 1 beat long: its rows have 4 steps
-    assert(sn.muted && sn.steps === 4 && sn.cells[0] > 0 && sn.head === 2, 'a muted row still shows when it would play');
+    assert(bd && bd.steps === 16 && bd.cells[0] > 0 && bd.cells[4] > 0 && bd.cells[2] === 0 && bd.head === 2, 'the kick\'s row: ' + JSON.stringify(bd));
+    assert(sn && sn.muted && sn.cells[2] > 0, 'a muted row still shows when it would play');
     equal(RA.SequencerView.cycles([layer], 0.5), [16]);
+    // a grid of 12 steps a turn: its rows have 12 steps
     const odd = new RA.Layer({ id: 'O', role: 'perc', pattern: { id: 'o', code: '' } });
-    assert(coder.load(odd, "loop('m', (i) => {\n  for (let k = 0; k < 12; k++) { s('hh', { n: 0 }); sleep(0.25) }\n})", 0).ok, 'loads');
+    assert(coder.load(odd, "grid('m', ['@>h h h h h h h h h h h h'], { h: { s: 'hh' } }, { ciclo: 12 })", 0).ok, 'loads');
     coder.pump(0, 4);
     const hh = RA.SequencerView.rows(odd, 3.5).find((r) => r.key === 'hh:0');
-    assert(hh.steps === 12 && hh.cells.every((v) => v > 0) && hh.head === 2, `a 12-step loop: ${hh.steps} steps, head ${hh.head}`);
+    assert(hh && hh.steps === 12 && hh.cells.every((v) => v > 0) && hh.head === 2, `a 12-step grid: ${hh && hh.steps} steps, head ${hh && hh.head}`);
     equal(RA.SequencerView.cycles([layer, odd], 3.5), [12, 16]);
     const text = RA.FullCodeView.text([layer], { genre: 'SAW', section: 'SPARSE', bpm: 90, key: 'A minor' });
-    assert(text.includes('// ── BATERIA · x') && text.includes("hits('bd:1'") && text.includes("mute('sn:0')"), 'the full code has it all');
+    assert(text.includes('// ── BATERIA · x') && text.includes("grid('kit'") && text.includes("mute('sn:0')"), 'the full code has it all');
   });
 
   runner.test('STEPS: a grid is measured by its rows\' length, and a chosen count picks fitting ones', () => {
@@ -922,41 +822,6 @@
     assert(m.heard('a|x') && !m.heard('a|y'), 'versions');
   });
 
-  runner.test('Generators: chords, bassline, collage and motif fill the bar; drone drifts a step at a time', () => {
-    const h = new RA.Harmony();
-    h.key = 45; h.mode = 'dorian'; h.prog = [0, 3];
-    const coder = makeCoder(h);
-    const code = (body) => `loop('g', (i) => {\n  for (const e of ${body}) sleep(e.dur)\n})`;
-    for (const body of ["chords('c', { rhythm: 'stab' })", "chords('c', { rhythm: 'long', voicing: 'quartal' })", "chords('c', { rhythm: 'offbeat', voicing: 'dub' })",
-      "bassline('b', { style: 'dub' })", "bassline('b', { style: 'acid' })", "bassline('b', { style: '808' })", "bassline('b', { style: 'walk' })",
-      "collage('c', { pool: ['speech'], rate: 0.8 })", "motif('m', { beats: 4 })", "motif('m', { beats: 8 })"]) {
-      const r = coder.probe(code(body), 24);
-      assert(r.ok, body + ': ' + r.error);
-      const lens = [...new Set(r.lengths.g.map((l) => Math.round(l * 1000) / 1000))];
-      assert(lens.length === 1 && (lens[0] === 4 || lens[0] === 8), `${body}: bar lengths ${lens}`);
-    }
-    // chords follow the harmony: notes of the chord, in the mode
-    equal(RA.ChordGen.voice(h, 0, 'triad', 1), [57, 60, 64]);
-    equal(RA.ChordGen.voice(h, 0, 'fifths', 1), [57, 64, 69]);
-    const rng = new RA.Rng(3);
-    const d = new RA.DroneGen(rng, 3);
-    let prev = d.next().steps, moves = 0;
-    for (let k = 0; k < 60; k++) {
-      const { steps, changed } = d.next();
-      if (changed) {
-        moves++;
-        const diff = steps.reduce((s, x, j) => s + Math.abs(x - prev[j]), 0);
-        assert(diff <= 2, 'one voice, one step: ' + prev + ' → ' + steps);
-      }
-      prev = steps;
-    }
-    assert(moves >= 5 && moves <= 30, 'drifts now and then: ' + moves);
-    const g = new RA.ChordGen(rng, 'stab');
-    let same = 0, last = '';
-    for (let k = 0; k < 40; k++) { const s = g.next(1).join(); if (s === last) same++; last = s; }
-    assert(same > 20 && same < 39, 'holds an idea for a few bars, then varies: ' + same);
-  });
-
   runner.test('Harmony: reharm() always moves to another progression of the genre', () => {
     const h = new RA.Harmony();
     const rng = new RA.Rng(2);
@@ -989,31 +854,6 @@
     assert(busy < 16 && calm > 30 && dread > busy && dread < calm, `average pace: surge ${busy}, dread ${dread}, drift ${calm}`);
   });
 
-  runner.test('Melodies: every style fills the bar; ostinato repeats then turns, drift detunes, probability leaves the mode, cells overlap', () => {
-    const h = new RA.Harmony();
-    h.key = 45; h.mode = 'aeolian'; h.prog = [0, 3];
-    const coder = makeCoder(h);
-    for (const style of ['ostinato', 'drift', 'probability', 'cells']) {
-      const r = coder.probe(`loop('m', (i) => {\n  for (const n of melody('m', { style: '${style}' })) sleep(n.dur)\n})`, 32);
-      assert(r.ok, style + ': ' + r.error);
-      assert(r.lengths.m.every((l) => Math.abs(l - 4) < 1e-9), `${style}: bars of ${[...new Set(r.lengths.m)]}`);
-    }
-    const rng = new RA.Rng(8);
-    const o = new RA.OstinatoGen(rng, [[0, 0.5], [2, 0.5], [4, 0.5]]);
-    const bars = Array.from({ length: 24 }, () => o.next(4).map((e) => e.step).join());
-    assert(bars[0] !== bars[1] && new Set(bars).size < 20, 'a 1.5-beat cell runs across the bar and repeats');
-    assert(new Set(bars).size > 3, 'and changes over time');
-    const d = new RA.DriftGen(rng).next(16);
-    assert(d.some((e) => Math.abs(e.detune) > 3) && d.some((e) => e.step == null), 'drift: detuned notes and rests');
-    const p = new RA.ProbabilityGen(rng);
-    const semis = new Set();
-    for (let k = 0; k < 40; k++) for (const e of p.next(4)) if (e.semi != null) semis.add(((e.semi % 12) + 12) % 12);
-    assert([...semis].some((s) => ![0, 2, 3, 5, 7, 8, 10].includes(s)), 'probability: notes outside the minor mode: ' + [...semis]);
-    const c = new RA.CellsGen(rng);
-    assert(new Set(c.voices.map((v) => v.cell.length)).size === c.voices.length, 'cells: each voice its own cycle length');
-    assert(RA.MelodyBank.ostinato.length >= 20 && RA.MelodyBank.drift.length >= 14 && RA.MelodyBank.cells.length >= 12, 'a big bank of cells');
-  });
-
   runner.test('Decision scheme: section intents shape the moves', () => {
     const I = RA.Composer.intent;
     assert(I('dropout', 'drift') > I('dropout', 'sparse'), 'dub drops in a drift, not in sparse');
@@ -1022,22 +862,23 @@
     assert(I('reharm', 'release') > I('reharm', 'surge'), 'reharmonise when it calms down');
   });
 
-  runner.test('LiveCoder rejects code without loops or sleeps', () => {
+  runner.test('LiveCoder rejects code without a grid, and the old code words', () => {
     const coder = makeCoder();
-    assert(!coder.probe("s('bd')").ok, 'no loop');
-    assert(!coder.probe("loop('a', () => { s('bd') })").ok, 'no sleep');
+    equal(coder.probe("fx({ lpf: 900 })").error, RA.LiveCoder.NO_GRID);
+    assert(!coder.probe("loop('a', () => { sleep(1) })").ok, 'no loop() any more');
+    assert(!coder.probe("grid('g', ['@>a'], { a: 'pluck' })\ns('bd')").ok, 'no s() any more');
     assert(!coder.probe('this is not js').ok, 'syntax error');
   });
 
   runner.test('CodeTools reads and writes the fx line', () => {
-    const code = "fx({ lpf: 1800, rev: 0.45 })\nloop('a', (i) => {\n  fx({ lpf: 400 })\n  sleep(1)\n})";
+    const grid = "grid('a', ['@>a . . .'], { a: 'pluck' })";
+    const code = "fx({ lpf: 1800, rev: 0.45 })\n" + grid;
     equal(RA.CodeTools.fxParams(code), { lpf: 1800, rev: 0.45 });
     const c2 = RA.CodeTools.setFxParam(code, 'lpf', 2500);
-    assert(c2.startsWith('fx({ lpf: 2500, rev: 0.45 })'), c2.split('\n')[0]);
-    assert(c2.includes('fx({ lpf: 400 })'), 'inner fx untouched');
+    assert(c2.startsWith('fx({ lpf: 2500, rev: 0.45 })\n'), c2.split('\n')[0]);
     const c3 = RA.CodeTools.setFxParam(code, 'crush', 0.3);
     assert(c3.startsWith('fx({ lpf: 1800, rev: 0.45, crush: 0.3 })'), c3.split('\n')[0]);
-    const c4 = RA.CodeTools.setFxParam("loop('a', (i) => { sleep(1) })", 'wobble', 0.5);
+    const c4 = RA.CodeTools.setFxParam(grid, 'wobble', 0.5);
     assert(c4.startsWith('fx({ wobble: 0.5 })\n'), c4);
     assert(makeCoder().probe(c3).ok && makeCoder().probe(c4).ok, 'edited code still runs');
   });
@@ -1105,75 +946,6 @@
     equal(lib.files('my'), []);
   });
 
-  runner.test('MelodyGen: motifs fill their length and vary', () => {
-    const gen = new RA.MelodyGen(new RA.Rng(11));
-    for (let k = 0; k < 50; k++) {
-      const m = gen.create({ beats: 8, density: k / 50 });
-      const total = m.notes.reduce((s, n) => s + n.dur, 0);
-      assert(Math.abs(total - 8) < 1e-9, 'motif lasts 8 beats: ' + total);
-      const v = gen.vary(m, 1);
-      assert(Math.abs(v.notes.reduce((s, n) => s + n.dur, 0) - 8) < 1e-9, 'variation keeps the length');
-    }
-  });
-
-  runner.test('Phrase: 64 bars of melody never repeat a 4-bar stretch exactly', () => {
-    const gen = new RA.MelodyGen(new RA.Rng(5));
-    const ph = new RA.Phrase(gen, { beats: 4, density: 0.5, rest: 0.15, evolve: 2 });
-    const bars = [];
-    for (let k = 0; k < 64; k++) bars.push(JSON.stringify(ph.next().notes.map((n) => [n.step, n.dur, n.rest])));
-    const chunks = new Set();
-    let repeats = 0;
-    for (let k = 0; k + 4 <= bars.length; k += 4) {
-      const c = bars.slice(k, k + 4).join('|');
-      if (chunks.has(c)) repeats++;
-      chunks.add(c);
-    }
-    assert(repeats <= 1, `${repeats} repeated 4-bar chunks`);
-    return `${chunks.size} different 4-bar chunks out of 16`;
-  });
-
-  runner.test('phrase() gives in-mode notes, strong beats on chord tones', () => {
-    const h = new RA.Harmony();
-    h.key = 45; h.mode = 'aeolian'; h.prog = [0];
-    const coder = makeCoder(h);
-    const layer = { id: 'L', vars: new Map() };
-    const loop = new RA.Loop('a', () => {}, 0);
-    const api = new RA.LanguageApi({ coder, audio: null, harmony: h, clock: new RA.Clock(90), energy: () => 0.5, rng: new RA.Rng(2) });
-    const inMode = new Set([0, 2, 3, 5, 7, 8, 10]); // A aeolian, relative to A
-    const chord = new Set([0, 3, 7, 10]);           // Am7
-    for (let k = 0; k < 40; k++) {
-      coder.cur = new RA.Iteration(layer, loop, k * 4);
-      let pos = 0;
-      for (const n of api.phrase('m', { beats: 4, density: 0.6 })) {
-        if (n.note != null) {
-          const pc = RA.MathUtil.mod(n.note - 45, 12);
-          assert(inMode.has(pc), 'note in mode: ' + n.note);
-          if (n.dur >= 1 && pos % 1 === 0) assert(chord.has(pc), 'strong beat on chord tone: ' + n.note);
-        }
-        pos += n.dur;
-      }
-    }
-    coder.cur = null;
-  });
-
-  runner.test('vary() holds a value for a while, then changes it; walk() stays in range', () => {
-    const coder = makeCoder();
-    const api = new RA.LanguageApi({ coder, audio: null, harmony: new RA.Harmony(), clock: new RA.Clock(90), energy: () => 0.5, rng: new RA.Rng(3) });
-    const layer = { id: 'L', vars: new Map() };
-    const loop = new RA.Loop('a', () => {}, 0);
-    const seen = [];
-    for (let bar = 0; bar < 64; bar++) {
-      coder.cur = new RA.Iteration(layer, loop, bar * 4);
-      seen.push(api.env.vary('x', ['a', 'b', 'c'], 4));
-      const w = api.env.walk('w', 10, 20, 0.3);
-      assert(w >= 10 && w <= 20, 'walk in range: ' + w);
-    }
-    coder.cur = null;
-    let changes = 0;
-    for (let k = 1; k < seen.length; k++) if (seen[k] !== seen[k - 1]) changes++;
-    assert(changes >= 6 && changes <= 40, 'changes now and then: ' + changes);
-  });
-
   runner.test('Arc moves through sparse and tension sections', () => {
     const arc = new RA.Arc(new RA.Rng(9));
     const seen = new Set();
@@ -1186,20 +958,6 @@
     }
     for (const s of Object.keys(RA.Arc.SECTIONS)) assert(seen.has(s), 'visits ' + s);
     assert(minLevel < 0.15 && maxLevel > 0.9, `level range ${minLevel.toFixed(2)}..${maxLevel.toFixed(2)}`);
-  });
-
-  runner.test('BeatGen: every style keeps its downbeat and evolves', () => {
-    for (const style of Object.keys(RA.BeatGen.STYLES)) {
-      const g = new RA.BeatGen(new RA.Rng(4), style, 0.6);
-      const bars = [];
-      for (let k = 0; k < 32; k++) {
-        const b = g.next();
-        assert(b.length === g.length && b.length >= 11 && b.length <= 24, `${style}: ${b.length} steps`);
-        assert(b[0].k, `${style}: kick on the downbeat`);
-        bars.push(JSON.stringify(b.map((st) => [st.k, st.s, st.h])));
-      }
-      assert(new Set(bars).size >= 4, `${style}: only ${new Set(bars).size} different bars in 32`);
-    }
   });
 
   runner.test('Mixer: no hiss, a -1 dB ceiling, groups, low cut and the kick sidechain', async () => {
@@ -1422,25 +1180,6 @@
     assert(rms(hard, 48000, 52000) < rms(hard, 500, 5000) * 0.6, 'the note decays while held');
   });
 
-  runner.test('phrase() gives human feel: varied velocities, small nudges, some grace notes', () => {
-    const coder = makeCoder();
-    const r = coder.probe("loop('m', (i) => { for (const n of phrase('m', { beats: 8, density: 0.6 })) { if (n.note) synth('piano', n.note, { vel: n.vel, nudge: n.nudge }); sleep(n.dur) } })", 8);
-    assert(r.ok, r.error);
-    const api = new RA.LanguageApi({ coder, audio: null, harmony: new RA.Harmony(), clock: { bpm: 120 }, energy: () => 0.5, rng: new RA.Rng(3) });
-    let grace = 0, vels = new Set(), maxNudge = 0;
-    coder.cur = { layer: { vars: new Map() } };
-    coder.bar = () => 0;
-    for (let k = 0; k < 60; k++) for (const n of api.phrase('x', { beats: 8, density: 0.6 })) {
-      if (n.grace) grace++;
-      vels.add(n.vel.toFixed(2));
-      maxNudge = Math.max(maxNudge, n.nudge);
-    }
-    coder.cur = null;
-    assert(grace > 0, 'some grace notes');
-    assert(vels.size > 20, 'velocities vary');
-    assert(maxNudge > 0.01 && maxNudge <= 0.06, 'nudge ' + maxNudge);
-  });
-
   runner.test('Genre drift: random starts and a random order, never the same sequence', () => {
     const run = (seed) => {
       const m = new RA.GenreDrift(new RA.Rng(seed), { legMinutes: [1, 1] });
@@ -1479,11 +1218,11 @@
     // a sound made of parts, with the sample it replaces: inst(name, { layers }, { substitui })
     const drum = RA.InstrumentLibrary.clone(lib.get('bombo_808bd_05'));
     drum.layers[0].gain *= 0.5;
-    const dcode = `inst('bombo_808bd_05', ${RA.CodeTools.toCode(drum)}, { substitui: '808bd:5' })\ninst('novo_bombo', ${RA.CodeTools.toCode(drum)}, { substitui: '808bd:99' })\nloop('k', () => { s('808bd', { n: 5 }); sleep(1) })`;
+    const dcode = `inst('bombo_808bd_05', ${RA.CodeTools.toCode(drum)}, { substitui: '808bd:5' })\ninst('novo_bombo', ${RA.CodeTools.toCode(drum)}, { substitui: '808bd:99' })\ngrid('k', ['@>k . . .'], { k: { s: '808bd', n: 5 } })`;
     assert(coder.load(new RA.Layer({ id: 'D', role: 'drums', pattern: p }), dcode, 0).ok, 'drum inst loads');
     equal(lib.get('bombo_808bd_05').layers[0].gain, drum.layers[0].gain, 'the drum part changed');
     equal(lib.replacing('808bd:99'), 'novo_bombo', 'a new sound replacing a sample');
-    // instruments chosen with vary() are found too
+    // every instrument a grid names is found
     const multi = RA.PATTERNS.find((x) => x.id === 'ae_clank_grid');
     const names = RA.CodeTools.synthsUsed(multi.code, lib.names());
     assert(names.includes('clank') && names.includes('zap'), names.join(','));

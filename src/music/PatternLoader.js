@@ -9,7 +9,6 @@ import { loadTexts } from '../../lib/util/bundle.js';
 //   // role: lead
 //   // genres: saw 1, space 0.6
 //   // energy: 0-1
-//   // odd: true             (patterns with odd-meter loops)
 //   // fora: edm             (out of the radio: kept on disk, never chosen; "idm sim, edm não")
 //   // frases: 4x A1 a1 . a6+* . ...   (its phrases: what its code played, a cell per step)
 //   params({ bell: 'dx_bell' })
@@ -19,7 +18,7 @@ import { loadTexts } from '../../lib/util/bundle.js';
 // recompose: the same phrases, another arrangement).
 // The same format exports and imports your own patterns (SavePanel).
 export class PatternLoader {
-  // A .rad text -> { id, role, genres, energy, odd?, code }. `id` comes from the file name.
+  // A .rad text -> { id, role, genres, energy, material?, off?, code }. `id` comes from the file name.
   static parse(text, file = '') {
     const lines = text.replace(/\r/g, '').split('\n');
     const head = {};
@@ -34,7 +33,6 @@ export class PatternLoader {
     for (const [, g, v] of (head.genres || '').matchAll(/(\w+)\s+([0-9.]+)/g)) genres[g] = +v;
     const [lo, hi] = (head.energy || '0-1').split('-').map(Number);
     const p = { id, role: head.role, genres, energy: [lo, hi], code: lines.slice(k).join('\n').trim() };
-    if (head.odd === 'true') p.odd = true;
     if (head.fora) p.off = head.fora;
     if (head.frases) p.material = PatternLoader.cells(head.frases);
     if (!p.role || !PatternBank.ROLES.includes(p.role)) throw new Error(`${file || id}: no valid "// role:" line`);
@@ -45,7 +43,6 @@ export class PatternLoader {
   static format(p) {
     const num = (v) => String(Math.round(v * 100) / 100);
     const head = [`// role: ${p.role}`, `// genres: ${Object.entries(p.genres || {}).map(([g, v]) => `${g} ${num(v)}`).join(', ')}`, `// energy: ${num(p.energy[0])}-${num(p.energy[1])}`];
-    if (p.odd) head.push('// odd: true');
     if (p.material && p.material.length) head.push(`// frases: ${PatternLoader.frases(p.material)}`);
     if (p.off) head.unshift(`// fora: ${p.off}`);
     if (p.user) head.unshift(`// id: ${p.id}`);

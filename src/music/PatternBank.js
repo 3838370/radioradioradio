@@ -18,6 +18,8 @@ export class PatternBank {
     // one long row per sound, each starting with its cursor @>) is out of the radio; it stays
     // saved (SAVE panel), never chosen
     if (out.user && !out.off && PatternBank.oldGrid(out.code)) out.off = 'grelha antiga errada';
+    // one saved as code (loop(), before only grids played): it stays saved, never chosen
+    if (out.user && !out.off && !/\bgrid\(/.test(out.code)) out.off = 'código: só grelhas tocam';
     return out;
   }
 
@@ -66,34 +68,22 @@ export class PatternBank {
     return 1;
   }
 
-  // ───── meter: the loops' cycle lengths in 16th steps ─────
+  // ───── meter: the grids' cycle lengths in 16th steps ─────
 
   static STRAIGHT = [4, 8, 16, 32]; // these all line up with a bar of 16
 
-  // The short cycles (2-32 steps) of a pattern's loops, measured with `probe` (code ->
-  // { lengths: { loop: [beats...] } }), a few times since some patterns pick their meter
-  // at random (vary('meter', ...)). Longer loops (pads, drones) set no meter.
-  // A grid's cycle is its rows' length (a row is a phrase; rows of 5, 6, 7 against 8 are the
-  // radio's polymeter): its width in 16th steps.
+  // The short cycles (2-32 steps) of a pattern's grids, read with `probe` (code ->
+  // { grids }): a grid's cycle is its rows' length (a row is a phrase; rows of 5, 6, 7
+  // against 8 are the radio's polymeter), in 16th steps. Slow grids (pads, drones) set none.
   cycles(p, probe) {
     this.cycleCache = this.cycleCache || new Map();
     if (this.cycleCache.size > 400) this.cycleCache.clear(); // live code keeps changing
     if (!this.cycleCache.has(p.code)) {
       const set = new Set();
-      for (let run = 0; run < 8; run++) {
-        const r = probe(p.code);
-        const grids = Object.values((r && r.grids) || {});
-        if (grids.length) {
-          for (const g of grids) {
-            const n = Math.round(g.w * g.opts.passo * 4);
-            if (n >= 2 && n <= 32) set.add(n);
-          }
-          break; // (a grid is the same each time)
-        }
-        for (const ls of Object.values((r && r.lengths) || {})) for (const l of ls) {
-          const n = Math.round(l * 4);
-          if (n >= 2 && n <= 32) set.add(n);
-        }
+      const r = probe(p.code);
+      for (const g of Object.values((r && r.grids) || {})) {
+        const n = Math.round(g.w * g.opts.passo * 4);
+        if (n >= 2 && n <= 32) set.add(n);
       }
       this.cycleCache.set(p.code, [...set].sort((a, b) => a - b));
     }

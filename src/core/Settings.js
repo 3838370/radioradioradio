@@ -44,14 +44,11 @@ export class Settings extends Emitter {
     { id: 'wSwap', def: 1, group: 'variation', label: 'trocas', hint: 'quantas vezes uma camada é trocada por outro padrão', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'wReroll', def: 1, group: 'variation', label: 'versões', hint: 'quantas vezes uma camada volta numa versão nova de si mesma (outros instrumentos da família)', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'wTimbre', def: 1, group: 'variation', label: 'timbres', hint: 'quantas vezes um instrumento é trocado por outro da família, com as mesmas notas', min: 0, max: 3, step: 0.1, ui: 'params' },
-    { id: 'wMutate', def: 1, group: 'variation', label: 'ajustes', hint: 'quantas vezes mudam pequenos valores (números dos params)', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'wDropout', def: 1, group: 'variation', label: 'silêncios', hint: 'quantas vezes uma camada se cala por uns compassos (à dub)', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'wCollage', def: 1, group: 'variation', label: 'colagens', hint: 'quantas vezes aparecem vozes, rádio e sons de campo por cima da música', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'wReharm', def: 1, group: 'variation', label: 'progressões', hint: 'quantas vezes muda a progressão de acordes dentro do género', min: 0, max: 3, step: 0.1, ui: 'params' },
 
     // human feel and tuning
-    { id: 'humanTime', def: 1, group: 'feel', label: 'tempo humano', hint: 'quão soltas no tempo são as melodias (rubato)', min: 0, max: 3, step: 0.1, ui: 'params' },
-    { id: 'humanVel', def: 1, group: 'feel', label: 'dinâmica', hint: 'quanto varia a força das notas das melodias', min: 0, max: 3, step: 0.1, ui: 'params' },
     { id: 'detune', def: 0.5, group: 'feel', label: 'desafinação', hint: 'quanto cada nota sai do tom (drift dos sintetizadores e detune das melodias); 0 = afinado, 1 = como os instrumentos foram desenhados. O wow da fita (por género) dobra tudo junto', min: 0, max: 2, step: 0.05, ui: 'params' },
 
     // harmony

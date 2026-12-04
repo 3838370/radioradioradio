@@ -13,14 +13,14 @@ import { Transitions } from './Transitions.js';
 // arc (sections: layer count, tempo, colour), and every `pace` bars makes one move: add or
 // drop layers toward the target, replace a layer that no longer fits the genre, or one move
 // chosen by score (see candidates()): swap a pattern, play a new version of it, change an
-// instrument for another of its family, tweak a number, reset, drop a layer out for a few
+// instrument for another of its family, drop a layer out for a few
 // bars, reharmonise, scatter a collage phrase, push or drag the tempo.
 // The work is shared out:
 //   deck         Layers: the layers playing and their life (enter, fade, swap, edits)
 //   transitions  Transitions: genre hand-overs and how layers fade in and out
 //   steering     Steering: what the listener does by hand
 //   fxAuto       FxAuto: effect pads, delay jumps, breaks and fills
-// Versions, timbres and tweaks only change a layer's params({ ... }) line (see Variation).
+// Versions and timbres only change a layer's params({ ... }) line (see Variation).
 // Locked layers are never touched. Emits layer:add / layer:change / layer:remove.
 export class Composer {
   static CALM = ['sparse', 'drift', 'release', 'collapse', 'suspense'];
@@ -120,7 +120,7 @@ export class Composer {
     // Off the layer target (the listener's count, or the arc moved): don't wait a whole pace.
     if (this.deck.size !== this.target()) this.nextMove = Math.min(this.nextMove, bar + this.interval());
     if (bar >= this.nextMove) {
-      // Freeze holds the code: no swaps, resets or tweaks. The layer count still follows
+      // Freeze holds the code: no swaps, versions or timbres. The layer count still follows
       // the listener's density (on auto it stays as it is), and the first two layers always
       // come in so it's never silent.
       const freeze = this.settings.get('freeze') && this.deck.size >= 2;
@@ -305,9 +305,7 @@ export class Composer {
   }
 
   // The PARAMS weight for each kind of move.
-  static WEIGHTS = { swap: 'wSwap', reroll: 'wReroll', timbre: 'wTimbre', mutate: 'wMutate', dropout: 'wDropout', reharm: 'wReharm', collage: 'wCollage' };
-
-  static hasNumbers(code) { return Object.values(CodeTools.paramsOf(code)).some((v) => typeof v === 'number'); }
+  static WEIGHTS = { swap: 'wSwap', reroll: 'wReroll', timbre: 'wTimbre', dropout: 'wDropout', reharm: 'wReharm', collage: 'wCollage' };
 
   // [{ score, run }] for this move.
   candidates(bar, free, w) {
@@ -322,8 +320,7 @@ export class Composer {
     const out = [];
     for (const l of free) {
       out.push({ score: (0.08 + 0.3 * v) * MathUtil.clamp(age(l) / 48, 0.2, 2) * I('swap') / free.length, run: () => this.swap(l, bar, 'variedade') });
-      // versions and timbres only where the genre has other instruments or kits for its params;
-      // tweaks only where it has numbers
+      // versions and timbres only where the genre has other instruments or kits for its params
       const params = CodeTools.paramsOf(l.code);
       if (Object.values(params).some((x) => typeof x === 'string' && variation.options(x, this.genre).length)) {
         out.push({ score: 0.2 * (0.5 + v) * MathUtil.clamp(age(l) / 24, 0.3, 1.5) * I('reroll') / free.length, run: () => this.reroll(l, bar) });
@@ -331,7 +328,6 @@ export class Composer {
       if (variation.canTimbre(params, this.genre)) {
         out.push({ score: 0.12 * (0.5 + v) * I('timbre') / free.length, run: () => this.timbre(l, bar) });
       }
-      if (Composer.hasNumbers(l.code)) out.push({ score: 0.35 * I('mutate') / free.length, run: () => this.mutate(l, bar) });
       if (free.length >= 2 && !l.muted) out.push({ score: (0.04 + 0.25 * dubby) * I('dropout') / free.length, run: () => this.dropout(l, bar) });
     }
     if (this.settings.get('key') === 'auto' || this.settings.get('mode') === 'auto') {
@@ -349,7 +345,6 @@ export class Composer {
     if (!r.changes.length) return;
     const params = CodeTools.paramsOf(r.code);
     if (!this.deck.loadParams(layer, params, 'versão nova: ' + r.changes.slice(0, 3).join(', '), bar)) return;
-    layer.base = r.code;
     this.deck.memory.note(layer.patternId, r.sig, bar);
   }
 
@@ -357,15 +352,6 @@ export class Composer {
   timbre(layer, bar) {
     const r = this.deck.variation.timbre(CodeTools.paramsOf(layer.code), this.genre);
     if (r) this.deck.loadParams(layer, r.params, r.change, bar);
-  }
-
-  // A small move of one of the layer's numeric params (odds...), near the pattern's own value.
-  mutate(layer, bar) {
-    const original = CodeTools.paramsOf(layer.base || layer.pattern.code);
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const r = this.deck.variation.tweak(CodeTools.paramsOf(layer.code), original, this.settings.get('variation'));
-      if (r && this.deck.loadParams(layer, r.params, r.change, bar)) return;
-    }
   }
 
   // Dub-style drop: the layer goes quiet for 1-4 bars from the next bar, then comes back.
@@ -456,7 +442,7 @@ export class Composer {
   // Another pattern in this layer's role, from the next phrase.
   swap(layer, bar, why, startBar = this.phraseStart(bar)) {
     const pattern = this.pickPattern(layer.role, [layer.patternId]);
-    if (!pattern) return this.mutate(layer, bar);
+    if (!pattern) return;
     if (this.deck.replace(layer, pattern, startBar)) this.logger.add(`compasso ${bar}: ${PatternBank.roleLabel(layer.role)} ${layer.patternId} → ${pattern.id} (${why})`);
   }
 

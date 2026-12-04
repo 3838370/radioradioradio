@@ -3,7 +3,7 @@
 // energy: 0.35-1
 // frases: 2x K+H h h h s+H . k+h . . k h . s+H . k s+h | 2x K+H h h h s+H . k+h . . k h s s+H . k s+h | 3x K+H h h h s+H . k+h . . k h s s+H . h s+h | K+H h h h s+H . k+h . . k h s s+p p p P
 params({ perc: 'tabla' })
-fx({ lpf: walk('lpf', 2500, 7000, 0.1), rev: 0.2, delay: 0.1 })
+fx({ lpf: 4750, rev: 0.2, delay: 0.1 })
 grid('grelha', [
   '@>KH h >h >%h sH . kh v%%',
   '. k h >s v%%sH . h >%sh',

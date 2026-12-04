@@ -1,8 +1,9 @@
 import { Families } from '../music/Families.js';
 
-// CodeTools: small, safe text edits on pattern code used by the editing UI.
+// CodeTools: small, safe text edits on a layer's code (its params, fx, mute and inst lines
+// and its grid's cells) used by the composer and the editing UI.
 export class CodeTools {
-  static FX_LINE = /^fx\(\{([^\n]*)\}\)[ \t]*$/m; // top-level only (lines inside loops are indented)
+  static FX_LINE = /^fx\(\{([^\n]*)\}\)[ \t]*$/m; // top-level only
 
   static splice(code, start, len, str) { return code.slice(0, start) + str + code.slice(start + len); }
 
@@ -49,8 +50,8 @@ export class CodeTools {
   }
 
   // ───── the params line: what may vary in a pattern ─────
-  // params({ pad: 'boc_pad', kick: '808bd', odds: 4 }) at the top; the code reads P.pad,
-  // P.kick, P.odds. The composer only rewrites this line (see Variation).
+  // params({ pad: 'boc_pad', kick: '808bd' }) at the top; the grid's sounds read P.pad,
+  // P.kick. The composer only rewrites this line (see Variation).
 
   static PARAMS_LINE = /^params\(\{([^\n]*)\}\)[ \t]*$/m;
 
@@ -75,23 +76,13 @@ export class CodeTools {
     return lines.join('\n');
   }
 
-  // Instruments a layer plays: synth('name', ...), the instruments in its params line, and
-  // names chosen in code on synth lines, e.g. synth(vary('v', ['bell', 'glass'], 8), ...).
-  // `known` (sound names, the library's) filters the quoted words; without it, the names
-  // the Families know.
+  // Instruments a layer plays: the instruments in its params line and the ones its grid's
+  // sound list names ({ a: { som: 'pluck' } }; the rows are cells, never sound names).
+  // `known` (sound names, the library's) filters them; without it, the names the Families know.
   static synthsUsed(code, known = null) {
     const set = new Set(known || Object.values(Families.SYNTHS).flat());
-    const names = [...code.matchAll(/synth\('(\w+)'/g)].map((m) => m[1]);
-    for (const v of Object.values(CodeTools.paramsOf(code))) if (set.has(v)) names.push(v);
-    if (known) {
-      for (const line of code.split('\n')) {
-        if (!line.includes('synth(')) continue;
-        for (const [, w] of line.matchAll(/'(\w+)'/g)) if (set.has(w)) names.push(w);
-      }
-      // the sounds of a grid(): its map { k: 'bombo_808bd_05', ... } (the rows are cells, never
-      // sound names)
-      if (/\bgrid\(/.test(code)) for (const [, w] of code.matchAll(/:\s*'(\w+)'/g)) if (set.has(w)) names.push(w);
-    }
+    const names = Object.values(CodeTools.paramsOf(code)).filter((v) => set.has(v));
+    for (const [, w] of code.matchAll(/:\s*'(\w+)'/g)) if (set.has(w)) names.push(w);
     return [...new Set(names)];
   }
 
@@ -231,27 +222,16 @@ export class CodeTools {
     return CodeTools.setGridCells(code, name, cells);
   }
 
-  // Sample folders a layer plays: s('folder', ...) and the folders in its params line.
+  // Sample folders a layer plays: its grid's { s: 'folder' } and the folders in its params line.
   static samplesUsed(code) {
-    const names = [...code.matchAll(/\bs\('(\w+)'/g)].map((m) => m[1]);
+    const names = [...code.matchAll(/\bs:\s*'(\w+)'/g)].map((m) => m[1]);
     for (const v of Object.values(CodeTools.paramsOf(code))) if (typeof v === 'string' && Families.kitFamily(v)) names.push(v);
     return [...new Set(names)];
   }
 
-  // ───── the sequencer's lines ─────
-  // mute('a:1', 'sub') in the head, and the hand-made rows at the end, one loop per cycle
-  // length (16 steps = a bar: 'hand'; others, e.g. 12 or 20 steps: 'hand_12', 'hand_20'):
-  //   loop('hand', (i) => {
-  //     hits('drumtraks:6', 'x...x...........', { amp: 0.75 })
-  //     sleep(4)
-  //   })
+  // ───── the sequencer's line: mute('a:1', 'sub') in the head ─────
 
   static MUTE_LINE = /^mute\(([^\n]*)\)[ \t]*$/m;
-  static HAND_BLOCK = /\n*^loop\('(hand(?:_\d+)?)', \(i\) => \{\n((?:  hits\([^\n]*\)\n)*)  sleep\(([\d.]+)\)\n\}\)[ \t]*$/gm;
-  static HITS_ROW = /^  hits\('([^']*)', '([^']*)'(?:, (\{[^\n]*\}))?\)$/;
-
-  static handLoopName(steps) { return steps === 16 ? 'hand' : `hand_${steps}`; }
-
   static muteKeys(code) {
     const m = CodeTools.MUTE_LINE.exec(code);
     return m ? [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]) : [];
@@ -269,41 +249,5 @@ export class CodeTools {
     if (!line) return code;
     const { head, body } = CodeTools.split(code);
     return CodeTools.join(head ? head + '\n' + line : line, body);
-  }
-
-  static hitsKeys(code) { return [...code.matchAll(/\bhits\('([^']*)'/g)].map((m) => m[1]); }
-
-  // The rows of the hand loops: [{ key, pattern, opts, loop }] (opts: the literal's text or '').
-  static hitsRows(code) {
-    const out = [];
-    for (const m of code.matchAll(CodeTools.HAND_BLOCK)) {
-      for (const l of m[2].split('\n')) {
-        const r = CodeTools.HITS_ROW.exec(l);
-        if (r) out.push({ key: r[1], pattern: r[2], opts: r[3] || '', loop: m[1] });
-      }
-    }
-    return out;
-  }
-
-  // Sets (or with pattern null removes) the row for `key`; `opts` is an object or a
-  // literal's text. The pattern's length picks the loop (16 steps → 'hand', a bar); loops
-  // are added at the end, and removed when their last row goes.
-  static setHits(code, key, pattern, opts = '') {
-    const rows = CodeTools.hitsRows(code);
-    const optsText = typeof opts === 'string' ? opts : Object.keys(opts).length ? CodeTools.toCode(opts) : '';
-    const k = rows.findIndex((r) => r.key === key);
-    if (pattern == null) { if (k >= 0) rows.splice(k, 1); }
-    else if (k >= 0) rows[k] = { key, pattern, opts: optsText || rows[k].opts };
-    else rows.push({ key, pattern, opts: optsText });
-    const without = code.replace(CodeTools.HAND_BLOCK, '').replace(/\s+$/, '');
-    if (!rows.length) return without;
-    const byLen = new Map();
-    for (const r of rows) {
-      if (!byLen.has(r.pattern.length)) byLen.set(r.pattern.length, []);
-      byLen.get(r.pattern.length).push(`  hits('${r.key}', '${r.pattern}'${r.opts ? ', ' + r.opts : ''})`);
-    }
-    const blocks = [...byLen].map(([len, lines]) =>
-      [`loop('${CodeTools.handLoopName(len)}', (i) => {`, ...lines, `  sleep(${len / 4})`, '})'].join('\n'));
-    return `${without}\n${blocks.join('\n')}`;
   }
 };

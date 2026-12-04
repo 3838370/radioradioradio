@@ -21,7 +21,7 @@ import { Grid } from '../lang/Grid.js';
 // density. The best try that passes is kept.
 //
 // The material: { cells: [[token]] (one list per step: 'K', 'h', 'a3', "c5'", '*', '%'),
-// passo (beats a step), sounds ({ letter: spec }) } (GridFreeze.cellsOf).
+// passo (beats a step) } (a pattern's "// frases:", PatternLoader.cells).
 export class GridComposer {
   static WIDTH = { drums: 8, perc: 6, bass: 8, lead: 7, keys: 6, texture: 5 };
   // how often each row's junction turns down: a quarter of its passes, the fill's half
