@@ -896,6 +896,31 @@
     assert(/1 min, 32 compassos/.test(RA.Simulator.text(r)), 'the text');
   });
 
+  runner.test('Set plan: the energy rises in waves to a peak two thirds in and comes down; the arc follows it', () => {
+    const p = RA.SetPlan.make(new RA.Rng(5), 0, 1800);
+    const at = (f) => p.at(f * 1800);
+    assert(at(0) < 0.3 && at(p.peak + 0.03) > 0.85 && at(1) < 0.3, `low → peak → low: ${at(0)} ${at(p.peak + 0.03)} ${at(1)}`);
+    let jump = 0;
+    for (let t = 10; t <= 1800; t += 10) jump = Math.max(jump, Math.abs(p.at(t) - p.at(t - 10)));
+    assert(jump < 0.05, `a curve, not steps: ${jump}`);
+    // 4 hours of an arc: sections of 16 bars or more, gradual passages, levels that follow the plan
+    const arc = new RA.Arc(new RA.Rng(11), { minutes: 30 });
+    const busy = ['tension', 'surge', 'peak'], calm = ['sparse', 'suspense', 'drift'];
+    const lens = [], pairs = [], fit = [];
+    let from = 0;
+    for (let bar = 1; bar < 7200; bar++) {
+      const before = arc.section;
+      if (arc.advanceBar(bar, 2)) { lens.push(bar - from); pairs.push([before, arc.section]); from = bar; }
+      fit.push([arc.energy, RA.Arc.SECTIONS[arc.section].level]);
+    }
+    assert(Math.min(...lens.slice(1)) >= 16, `shortest section ${Math.min(...lens.slice(1))}`);
+    const jumps = pairs.filter(([a, b]) => busy.includes(a) && calm.includes(b));
+    equal(jumps, [], 'no jump from busy to calm');
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length);
+    const hi = mean(fit.filter(([e]) => e > 0.7).map(([, l]) => l)), lo = mean(fit.filter(([e]) => e < 0.35).map(([, l]) => l));
+    assert(hi > lo + 0.3, `sections follow the plan: level ${hi.toFixed(2)} when the plan is high, ${lo.toFixed(2)} when low`);
+  });
+
   runner.test('Pace on auto: short periods in busy sections, long ones in calm sections, never the same twice', () => {
     const fake = (section) => ({ arc: { section }, rng: new RA.Rng(7), autoPace: 32, paceUntil: 0, nextMove: 999, pace() { return this.autoPace; }, logger: { add() {} } });
     const avg = (section) => {
@@ -1013,7 +1038,7 @@
     const seen = new Set();
     let minLevel = 1, maxLevel = 0;
     for (let bar = 0; bar < 2000; bar++) {
-      arc.advanceBar(bar);
+      arc.advanceBar(bar, 2); // (2 s a bar: the set plan's clock moves)
       seen.add(arc.section);
       minLevel = Math.min(minLevel, arc.level);
       maxLevel = Math.max(maxLevel, arc.level);
@@ -1174,8 +1199,10 @@
       return hit / n;
     };
     const ae = share('ae', ['dread', 'suspense']), acid = share('acid', ['dread', 'suspense']);
-    assert(ae > acid * 1.8, `ae leans to slow tension: ${ae.toFixed(2)} vs acid ${acid.toFixed(2)}`);
-    assert(share('acid', ['surge', 'peak']) > share('space', ['surge', 'peak']) * 3, 'acid leans to surge and peak, space away from them');
+    // (since v5's set plan the plan's energy weighs most; the genre still leans)
+    assert(ae > acid * 1.4, `ae leans to slow tension: ${ae.toFixed(2)} vs acid ${acid.toFixed(2)}`);
+    // (every set reaches a peak now, whatever the genre: acid gets there more often, not alone)
+    assert(share('acid', ['surge', 'peak']) > share('space', ['surge', 'peak']) * 1.5, 'acid leans to surge and peak, space away from them');
   });
 
   runner.test('Steering: manual layers/tempo pick a section; the arc holds it, then carries on from it', () => {
@@ -1210,7 +1237,8 @@
       return calm / total;
     };
     const free = calmShare(false), leaned = calmShare(true);
-    assert(leaned > free + 0.15 && leaned > 0.8, `calm share ${free.toFixed(2)} → ${leaned.toFixed(2)}`);
+    // (since v5's set plan the radio already starts low in its set, so the margin is smaller)
+    assert(leaned > free + 0.1 && leaned > 0.8, `calm share ${free.toFixed(2)} → ${leaned.toFixed(2)}`);
     const arc = new RA.Arc(new RA.Rng(1));
     arc.hold('sparse', 0, 0.8); arc.letGo(0);
     assert(Math.abs(arc.tempo - 0.8) < 0.01, 'tempo stays at the listener\'s');

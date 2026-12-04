@@ -11,7 +11,7 @@ drifts slowly (8–20 minutes each) through four IDM genres, each at its own tem
 
 The order is drawn at random, leaning on each genre's `tends` (`src/music/Genres.js`) (acid into ae, ae into acid or space, space into dub...). The genres of earlier versions (fog, deep, atmos, rave, industrial) map to these, both in saved choices and in your saved patterns' flavours; SAW, DRILL, BOC, MINIMAL and DARK were taken out (their patterns that also served these four moved into their folders).
 
-On top of the genre, an **arc** moves through sections. Tension comes two ways, fast or slow:
+On top of the genre, an **arc** moves through sections, following a **set plan**: a set of 20-40 minutes (PARAMS **set**, 30 by default) whose energy starts low, rises in waves to a peak about two thirds in, holds a little and comes down; then the next set. The next section is drawn by how close its level is to the plan then (and whether the plan rises or falls), by the genre, and from gradual passages only (never from a peak or tension straight to sparse; a genre hand-over from a busy section goes through release). Sections last at least 16 bars. The composer's energy is half the plan, half the genre and section; the layer count and the grids' pace follow it. `radio.simulate()` draws it (.svg). Tension comes two ways, fast or slow:
 
 | Section | Layers | Tempo | Character |
 |---|---|---|---|

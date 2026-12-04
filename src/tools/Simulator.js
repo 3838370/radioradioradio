@@ -29,6 +29,7 @@ export class Simulator {
     const bar = () => composer.bar;
     const add = (e) => events.push(Object.assign({ bar: bar() }, e));
 
+    const t0 = clock.time;
     const deck = composer.deck;
     const enter = deck.enter.bind(deck), exit = deck.exit.bind(deck);
     deck.enter = (role, pattern, startBar, o) => {
@@ -52,10 +53,10 @@ export class Simulator {
     const hook = composer.onBarHook;
     composer.onBarHook = (b) => {
       if (hook) hook(b);
-      bars.push({ bar: b, section: app.arc.section, genre: composer.genre, layers: deck.size, bpm: Math.round(clock.bpm) });
+      bars.push({ bar: b, section: app.arc.section, genre: composer.genre, layers: deck.size, bpm: Math.round(clock.bpm), energy: composer.energy, plan: app.arc.energy, t: clock.time - t0 });
     };
 
-    const t0 = clock.time, end = t0 + minutes * 60;
+    const end = t0 + minutes * 60;
     while (clock.time < end) {
       scheduler.runTo(Math.min(end, clock.time + 8));
       if (onProgress) onProgress((clock.time - t0) / (end - t0));
@@ -90,8 +91,13 @@ export class Simulator {
     for (const b of bars) {
       const last = sections[sections.length - 1];
       if (last && last.name === b.section) last.bars++;
-      else sections.push({ name: b.section, from: b.bar, bars: 1 });
+      else sections.push({ name: b.section, from: b.bar, bars: 1, at: (b.t || 0) / 60 });
     }
+    // the energy over time (a point every 8 bars): the set plan's curve, the composer's
+    // energy (plan + genre + section) and the layers playing
+    const r2 = (x) => Math.round((x || 0) * 100) / 100;
+    const curve = bars.filter((b, k) => k % 8 === 0).map((b) => [r2((b.t || 0) / 60), r2(b.plan), r2(b.energy), b.layers]);
+    const energies = bars.map((b) => b.energy || 0);
     const lens = sections.slice(1, -1).map((s) => s.bars).sort((a, b) => a - b);
     const jumps = [];
     for (let k = 1; k < sections.length; k++) {
@@ -138,9 +144,16 @@ export class Simulator {
       sections: {
         count: sections.length,
         minBars: lens[0] || 0,
+        under16: lens.filter((x) => x < 16).length,
+        spans: sections.map((s) => [s.name, r2(s.at)]),
         medianBars: lens[lens.length >> 1] || 0,
         jumpsBusyToCalm: jumps,
         list: sections.map((s) => `${s.name} ${s.bars}`).join(' · '),
+      },
+      energy: {
+        mean: r2(energies.reduce((s, x) => s + x, 0) / Math.max(1, n)),
+        min: r2(Math.min(...energies, 1)), max: r2(Math.max(...energies, 0)),
+        curve,
       },
       events: {
         dropouts: re(/cala-se/), breaks: re(/: break$/), fills: re(/: fill/), swaps: re(/→ .*\((variedade|género|renovar)/),
@@ -167,11 +180,42 @@ export class Simulator {
     L.push('## Ao mesmo tempo');
     L.push(`- compassos com alguma mudança: ${r.together.barsWithChange}; com 2 ou mais camadas a mudar: ${r.together.barsWithTwoOrMore} (${r.together.shareTwoOrMore}); no máximo ${r.together.most} no mesmo compasso`);
     L.push('## Secções');
-    L.push(`- ${r.sections.count} secções; a mais curta ${r.sections.minBars} compassos, a mediana ${r.sections.medianBars}`);
+    L.push(`- ${r.sections.count} secções; a mais curta ${r.sections.minBars} compassos, a mediana ${r.sections.medianBars}; com menos de 16: ${r.sections.under16}`);
     L.push(`- saltos de agitado para calmo: ${r.sections.jumpsBusyToCalm.length ? r.sections.jumpsBusyToCalm.join(', ') : 'nenhum'}`);
     L.push(`- ${r.sections.list}`);
+    if (r.energy) {
+      L.push('## Energia');
+      L.push(`- média ${r.energy.mean}, mínima ${r.energy.min}, máxima ${r.energy.max} (gráfico: o .svg com o mesmo nome)`);
+      L.push(`- a cada 5 min (plano / energia / camadas): ${r.energy.curve.filter(([m], k, a) => k === 0 || Math.floor(m / 5) > Math.floor(a[k - 1][0] / 5)).map(([m, p, e, l]) => `${Math.round(m)}′ ${p}/${e}/${l}`).join(' · ')}`);
+    }
     L.push('## Outros');
     L.push(`- silêncios de camada ${r.events.dropouts}, breaks ${r.events.breaks}, fills ${r.events.fills}, trocas de padrão ${r.events.swaps}, géneros ${r.events.genres}, harmonia ${r.events.harmony}`);
     return L.join('\n') + '\n';
+  }
+
+  // The energy over the run as an SVG chart: the sections as bands (darker = calmer), the set
+  // plan's curve (dashed), the composer's energy (solid) and the layers playing (steps).
+  static svg(r) {
+    const W = 960, H = 300, pad = 36, mins = r.minutes || 1;
+    const x = (m) => pad + (m / mins) * (W - 2 * pad);
+    const y = (v) => H - pad - v * (H - 2 * pad);
+    const level = { sparse: 0.05, suspense: 0.25, collapse: 0.3, release: 0.35, drift: 0.4, build: 0.7, dread: 0.85, tension: 0.9, surge: 1, peak: 1 };
+    const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="monospace" font-size="10">`, `<rect width="${W}" height="${H}" fill="#fff"/>`];
+    const spans = (r.sections && r.sections.spans) || [];
+    spans.forEach(([name, at], k) => {
+      const to = k + 1 < spans.length ? spans[k + 1][1] : mins;
+      const a = 0.06 + 0.3 * (level[name] || 0.5);
+      out.push(`<rect x="${x(at).toFixed(1)}" y="${pad}" width="${Math.max(0.5, x(to) - x(at)).toFixed(1)}" height="${H - 2 * pad}" fill="#e07a2a" fill-opacity="${a.toFixed(2)}"><title>${name} ${at}′</title></rect>`);
+    });
+    const c = (r.energy && r.energy.curve) || [];
+    const line = (k, scale = 1) => c.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[k] * scale).toFixed(1)}`).join('');
+    out.push(`<path d="${c.map((p, i) => `${i ? 'H' + x(p[0]).toFixed(1) + 'V' : 'M' + x(p[0]).toFixed(1) + ','}${y(p[3] / 6).toFixed(1)}`).join('')}" fill="none" stroke="#888" stroke-width="1"/>`);
+    out.push(`<path d="${line(1)}" fill="none" stroke="#222" stroke-width="1.5" stroke-dasharray="5 4"/>`);
+    out.push(`<path d="${line(2)}" fill="none" stroke="#1a5fb4" stroke-width="2"/>`);
+    for (let m = 0; m <= mins; m += 5) out.push(`<text x="${x(m)}" y="${H - pad + 14}" text-anchor="middle">${m}′</text>`);
+    for (const v of [0, 0.5, 1]) out.push(`<text x="${pad - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`);
+    out.push(`<text x="${pad}" y="20">energia: — plano do set (tracejado) · — energia (azul) · camadas/6 (cinzento) · secções: laranja mais escuro = mais intensa</text>`);
+    out.push('</svg>');
+    return out.join('\n');
   }
 };

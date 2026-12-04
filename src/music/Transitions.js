@@ -140,8 +140,10 @@ export class Transitions {
     // the hand-over goes through a quiet section the new genre likes (not while the listener
     // steers the arc by hand, or holds the layer count)
     if (settings.get('handoffCalm') && !arc.held && settings.get('densityAuto') && !Transitions.QUIET.includes(arc.section) && arc.section !== 'collapse') {
+      // from a busy section only through release (gradual: never from a peak straight to sparse)
       const w = { [dom]: 1 };
-      const quiet = rng.weighted(Transitions.QUIET.map((s) => [s, Arc.genreBias(s, w)]));
+      const options = Transitions.BUSY.includes(arc.section) || arc.section === 'dread' ? ['release'] : Transitions.QUIET;
+      const quiet = rng.weighted(options.map((s) => [s, Arc.genreBias(s, w)]));
       arc.enter(quiet, bar);
       logger.add(`compasso ${bar}: secção → ${Arc.label(quiet).toUpperCase()} (passagem)`, 'event');
     }

@@ -11,7 +11,7 @@
 # and rewrites instrumentos/index.txt after each. Only .inst files under instrumentos/,
 # only from this computer (127.0.0.1).
 # And it keeps what the radio measures and records (radio.simulate(), radio.record()):
-#   PUT    /__render/<nome>.(wav|md|json)          writes it to renders/ (or to the folder
+#   PUT    /__render/<nome>.(wav|md|json|svg)      writes it to renders/ (or to the folder
 #                                                  given with --renders <pasta>)
 import functools
 import json
@@ -22,7 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SOUND = re.compile(r'^/instrumentos/([a-z0-9_]+)/([a-z0-9_]+)/([a-z0-9_]+)\.inst$')
-RENDER = re.compile(r'^/__render/([a-z0-9_.-]+\.(?:wav|md|json))$')
+RENDER = re.compile(r'^/__render/([a-z0-9_.-]+\.(?:wav|md|json|svg))$')
 RENDERS = os.path.join(ROOT, 'renders')
 if '--renders' in sys.argv:
     RENDERS = os.path.abspath(sys.argv[sys.argv.index('--renders') + 1])

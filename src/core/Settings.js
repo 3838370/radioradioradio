@@ -66,6 +66,7 @@ export class Settings extends Emitter {
     { id: 'lufs', def: -14, group: 'output', label: 'loudness', hint: 'o volume médio que a rádio mantém, em LUFS (como as plataformas: -14). Mais baixo = mais dinâmica', min: -24, max: -9, step: 0.5, ui: 'params' },
     { id: 'agc', def: true, group: 'output', label: 'nível automático', hint: 'puxa devagar o volume médio para o loudness escolhido (desce em ~2 s, sobe em ~6 s)', kind: 'bool', ui: 'params' },
     { id: 'ceiling', def: -1, group: 'output', label: 'teto', hint: 'nenhum pico passa daqui, em dBFS (limitador com 5 ms de antecipação)', min: -6, max: -0.3, step: 0.1, ui: 'params' },
+    { id: 'setMinutes', def: 30, group: 'transitions', label: 'set', hint: 'minutos de uma onda inteira do arco: começa calmo, sobe aos poucos até um pico a dois terços e desce; depois vem outra', min: 10, max: 60, step: 5, ui: 'params' },
     { id: 'sectionLength', def: 1, group: 'transitions', label: 'secções', hint: 'quanto tempo o arco fica em cada secção (×)', min: 0.25, max: 3, step: 0.05, ui: 'params' },
   ];
 

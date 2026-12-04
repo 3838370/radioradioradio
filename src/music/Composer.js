@@ -86,7 +86,9 @@ export class Composer {
     this.steering.steer(bar);
     const section = this.arc.advanceBar(bar, 240 / this.clock.bpm, this.drift.weights());
     this.steering.lean();
-    this.energy = MathUtil.clamp(this.drift.intensity() + this.arc.boost, 0.03, 1);
+    // the energy: half the set plan's curve (Arc: SetPlan), half the genre's own intensity
+    // and the section's push; the layer count, the grids' pace and the patterns chosen follow it
+    this.energy = MathUtil.clamp(0.5 * this.arc.energy + 0.5 * (this.drift.intensity() + this.arc.boost), 0.03, 1);
     if (section) {
       this.logger.add(`compasso ${bar}: secção → ${Arc.label(section).toUpperCase()}`, 'event');
       if (this.settings.get('densityAuto')) this.nextMove = Math.min(this.nextMove, bar + 1);

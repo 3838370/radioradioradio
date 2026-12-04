@@ -103,7 +103,7 @@ export class App {
     this.log = new LogView(this.logger);
     this.xy = new XYPad((v) => { if (this.fx) this.fx.setXY(v); });
     this.meter = new LevelMeter(); // the output level (Mixer)
-    this.arc = new Arc(this.rng, { scale: this.sectionScale() });
+    this.arc = new Arc(this.rng, { scale: this.sectionScale(), minutes: this.setMinutes() });
     SynthVoice.detuneScale = this.settings.get('detune');
     this.state = 'idle'; // idle | loading | playing
     this.muted = false;
@@ -121,10 +121,14 @@ export class App {
   // How long the arc's sections last (PARAMS: sections ×); ?fast=1 shortens them.
   sectionScale() { return (this.fast ? 0.25 : 1) * this.settings.get('sectionLength'); }
 
+  // How long a set lasts (the arc's energy plan, PARAMS: set), in minutes.
+  setMinutes() { return (this.fast ? 0.25 : 1) * this.settings.get('setMinutes'); }
+
   // A PARAMS value that isn't read live where it acts: pass it on.
   applyParam(name) {
     if (name === 'legMin' || name === 'legMax') this.drift.legMinutes = this.legMinutes();
     if (name === 'sectionLength') this.arc.scale = this.sectionScale();
+    if (name === 'setMinutes') this.arc.minutes = this.setMinutes();
     if (name === 'detune') SynthVoice.detuneScale = this.settings.get('detune');
     if (name === 'lufs' || name === 'agc' || name === 'ceiling') this.applyLoudness();
   }
@@ -342,6 +346,7 @@ export class App {
     console.log(text);
     await this.saveRender(name + '.md', text);
     await this.saveRender(name + '.json', JSON.stringify(r, null, 1));
+    await this.saveRender(name + '.svg', Simulator.svg(r));
     return r;
   }
 
@@ -615,7 +620,8 @@ export class App {
     const [lo, hi] = App.GRID_PACE[this.arc.section] || [8, 16];
     const genre = App.GENRE_PACE[this.composer.genre] || 1;
     const v = this.settings.get('variation');
-    return Math.max(2, Math.round(this.rng.int(lo, hi) * genre * (1.3 - 0.6 * v)));
+    const energy = 1.25 - 0.5 * (this.composer.energy || 0.5); // the set's energy: more of it, quicker
+    return Math.max(2, Math.round(this.rng.int(lo, hi) * genre * (1.3 - 0.6 * v) * energy));
   }
 
   // A layer's grid as gridTick works on it, or null (locked, edited, not an instrument grid).
