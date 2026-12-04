@@ -473,7 +473,7 @@
     equal(gen.health(['> K S .', '. . . .'], ['k', 's'], [{ x: 0, y: 1, dir: '>' }]).ok, false);
     const grids = [
       ['> K . h', 'S . h .', '. k . h', 'h . S .'],
-      ['> K h v%', '. . . h', '. S . >', 'h . k .'],
+      ['@> K h v', 'h . . <', '> S . v', 'h . k <'],
       ['> k s h', 'h . . .', 'K . S .', '. h h .'],
     ];
     for (let k = 0; k < 60; k++) {
@@ -488,9 +488,9 @@
         equal(parts(sw.rows).map((c) => c.pre), parts(rows).map((c) => c.pre), 'the arrows stay');
         assert(gen.health(sw.rows, ['k', 's', 'h']).ok, 'a swap stays healthy');
       }
-      // a change keeps the arrows where they are (only how often they turn)
+      // a change keeps the arrows as they are (they are the path)
       const mu2 = gen.mutate(rows, ['k', 's', 'h']);
-      const pre = (c) => RA.GridGen.split(c).pre.replace(/%/g, '');
+      const pre = (c) => RA.GridGen.split(c).pre;
       equal(pre(mu2.to), pre(mu2.from), 'an arrow stays: ' + mu2.from + ' -> ' + mu2.to);
     }
     // a grid stuck from the start: any healthy change unsticks it
@@ -536,18 +536,16 @@
     equal(G.cell('kh', 'x').hits.map((h) => h.letter), ['k', 'h']);
     equal(['.', '#', '=', '~', 'v'].map((t) => G.cell(t, 'x').kind), ['rest', 'skip', 'wait', 'hold', 'rest']);
     equal(G.cell('vh', 'x').dir, 'v');
-    // % right after an arrow: how often it turns (the cell still plays, all the time)
-    equal([G.cell('v%%a3', 'x').turn, G.cell('v%%a3', 'x').chance, G.cell('v%%a3', 'x').hits[0].degree], [0.25, 1, 3]);
-    equal([G.cell('>%h%', 'x').turn, G.cell('>%h%', 'x').chance], [0.5, 0.5]);
-    equal([G.cell('v%', 'x').turn, G.cell('v%', 'x').kind, G.cell('?', 'x').turn], [0.5, 'rest', 1]);
+    // an old v5 grid's % right after an arrow is read and ignored: the arrow is obeyed
+    equal([G.cell('v%%a3', 'x').dir, G.cell('v%%a3', 'x').chance, G.cell('v%%a3', 'x').hits[0].degree], ['v', 1, 3]);
+    equal([G.cell('>%h%', 'x').dir, G.cell('>%h%', 'x').chance], ['>', 0.5]);
     {
-      // a row whose last cell turns down half the time (it loops twice on average); the
-      // row below comes back up
-      const g = G.parse('t', ['@>a . . v%b', '^ . . >'], { a: 'x', b: 'y' }, { semente: 3 });
+      // an arrow is always obeyed, as in Befunge: every pass through v goes down at once
+      const g = G.parse('t', ['@>a . . v%b', '^ . . <'], { a: 'x', b: 'y' }, { semente: 3 });
       let passes = 0, turns = 0;
-      const xs = G.walk(g, G.init(g), 4000).path.map((q) => q[0]);
-      xs.forEach(([x, y], k) => { if (y === 0 && x === 3) { passes++; if (k + 1 < xs.length && xs[k + 1][1] === 1) turns++; } });
-      assert(passes > 100 && turns / passes > 0.4 && turns / passes < 0.6, `v% turns half the time (${turns}/${passes})`);
+      const xs = G.walk(g, G.init(g), 400).path.map((q) => q[0]);
+      xs.forEach(([x, y], k) => { if (y === 0 && x === 3 && k + 1 < xs.length) { passes++; if (xs[k + 1][1] === 1) turns++; } });
+      assert(passes > 10 && turns === passes, `v always turns (${turns}/${passes})`);
     }
     const err = (f) => { try { f(); } catch (e) { return e.message; } return ''; };
     assert(/máximo 4/.test(err(() => G.parse('t', ['@a @a @a @a @a'], { a: 'x' }))), 'at most 4 cursors');
@@ -732,10 +730,21 @@
     const b = new C(new RA.Rng(2)).compose(bass, { role: 'bass' });
     equal([b.w, b.fails], [7, []]);
     assert(b.rows[0].split(' ').map(body).join(' ') === "a1 . a3 a5 . a1' .", b.rows[0]);
-    // a pad, one note a bar, in cells of a beat: 3 rows of 4, about as sparse
+    // a pad, one note a bar, in cells of a beat: 4 rows of 4, about as sparse
     const pad = mat('c1 . . . c5 . . .', 4, 1);
     const p = new C(new RA.Rng(3)).compose(pad, { role: 'texture' });
-    equal([p.w, p.h, p.fails], [4, 3, []]);
+    equal([p.w, p.h, p.fails], [4, 4, []]);
+    // the path: arrows only at the ends of the rows, every one obeyed; the cursor goes through
+    // every cell once (right, down, left, down...) and back to the @, as in the old Befunge grids
+    for (const m of [made, b, p]) {
+      const sounds = {};
+      for (const l of 'abcdefghijklmnopqrstuwxyz') sounds[l] = l;
+      const g = RA.Grid.parse('t', m.rows, sounds);
+      const n = g.w * g.h;
+      const path = RA.Grid.walk(g, RA.Grid.init(g), n * 2).path.map((q) => q[0].join(','));
+      equal(new Set(path.slice(0, n)).size, n, 'every cell once a turn: ' + m.rows.join(' | '));
+      equal(path.slice(n), path.slice(0, n), 'and the same path again');
+    }
     // nothing played: no grid
     equal(new C(new RA.Rng(1)).compose(mat('. . . .'), { role: 'lead' }), null);
   });
@@ -863,7 +872,7 @@
   runner.test('Grid changes have a direction: grow plays more, shrink less, shift keeps the sounds', () => {
     const G = RA.GridGen;
     equal([G.weight('.'), G.weight('k'), G.weight('K'), G.weight('k*'), G.weight('kh'), G.weight('>a3'), G.weight('h%')], [0, 1, 1.25, 1.5, 2, 1, 0.5]);
-    const rows = ['@>K . h . v%%', '>%s . h k .', 'v% . . h >', '>k . s h* .'];
+    const rows = ['@>K . h . v', '<s . h k .', '>k . s h* v', '<. . h .'];
     const letters = ['k', 's', 'h'];
     const total = (rs) => rs.join(' ').split(/\s+/).reduce((s, c) => s + G.weight(c), 0);
     const gen = new G(new RA.Rng(3));

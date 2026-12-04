@@ -190,10 +190,10 @@ Return each pattern as a `.rad` file: a short header in comments, then the code.
 params({ acid_bass: 'sh_bass' })
 fx({ lpf: 650, rev: 0.05 })
 grid('grelha', [
-  '@>a1 . . . >% . >a1 v%%',
-  'v%% . a1 . >a1 . . >%',
-  '>%a1 . . . . . v%% >',
-  '>a1 . ? . v% . >%a1 a3*',
+  '@>a1 . . . . . a1 v',
+  'v . . a1 . a1 . <',
+  '>a1 . . . . . . v',
+  'v a1 . . . a1 . <a3*',
 ], { a: { som: P.acid_bass, amp: 0.32, dur: 2, opts: { cutoff: 500 }, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 49876 })
 ```
 - the file name (the id): prefixed with the genre (`acid_`, `dub_`, `space_`, `ae_`), snake_case, unique.
@@ -206,7 +206,7 @@ grid('grelha', [
 ### Language
 A layer's code has only these lines, all at the top level; the grid is what plays.
 - `grid('grelha', rows, sounds, opts)`: each turn its cursors walk `ciclo` steps (16 by default) of the grid and play what they land on; the next turn carries on from there. Rows are strings of cells separated by spaces (rows of 4 to 8 cells; the row's length is the layer's cycle: rows of 5, 6, 7 against 8 are polymeter).
-  - **Cells:** `@` a cursor starts (with `> < ^ v` its direction; 4 at most; none: the top left, going right). `> < ^ v` turn it, and a `%` right after the arrow makes it turn only sometimes (`v%` half the time, `v%%` a quarter). `?` a direction by chance. `.` rest, `#` skip the next cell, `=` wait for the next bar, `~` hold the note one step more. `a`–`z` a sound of the list (`v` never is one), `A`–`Z` the same accented, `kh` two at once. `1`–`7` a degree for the `tom` sound, `b3` sound b on degree 3, `'` `,` an octave up/down. `*` a roll (twice in the step), `%` at the end: it plays half the time.
+  - **Cells:** `@` a cursor starts (with `> < ^ v` its direction; 4 at most; none: the top left, going right). `> < ^ v` turn it, always (as in Befunge). A composed grid is a serpentine: `@>` ... `v`, then the next row right to left (`<` at its right end, `v` at its left), and so on; the last `v` wraps to the `@`, so every cell plays once a turn. `?` a direction by chance. `.` rest, `#` skip the next cell, `=` wait for the next bar, `~` hold the note one step more. `a`–`z` a sound of the list (`v` never is one), `A`–`Z` the same accented, `kh` two at once. `1`–`7` a degree for the `tom` sound, `b3` sound b on degree 3, `'` `,` an octave up/down. `*` a roll (twice in the step), `%` at the end: it plays half the time.
   - **Sounds:** a letter → `{ s: 'folder', n, amp, rate, pan, begin, cut, reverse }` (a sample; `cut` in beats, `begin` 0..1), or `{ som: 'instrument', amp, dur, oitava, acorde, opts: { cutoff, res, attack, release } }` (an instrument of the INSTRUMENTOS panel; `dur` in beats), or just `'instrument'`. Degrees follow the current chord and never leave the mode; drum instruments play at their own pitch.
   - **Options:** `passo` (beats per step: 1/4 a sixteenth, 1/2, 1, 4 for pads), `ciclo` (steps per turn), `tom` (the letter that plays bare degrees), `oitava`, `graus` ('acorde' or 'tom'), `fixo` (strong beats on chord tones), `acorde` (3 or 4: chord stabs), `dur`, `vol`, `swing` (0..0.5 of a step, the odd steps late), `semente` (the seed: chance walks the same way every time, in the probe, the sound and a pasted copy), `tipo` ('maestro': chords and sections bar by bar; 'efeitos': rows `linhas: ['filtro', 'reverb', 'pads', ...]` of 0-9 curves and pads 1-8).
   - While it plays, the radio changes a cell now and then: each layer on its own pace (every 4–8 bars in a build-up, 8–24 when calm; twice as long in dub), one layer at a time, in the section's direction (a build-up grows, a release thins out, tension moves things around), never leaving the grid stuck. Now and then a new arrangement of the phrases comes in a row a bar. So write a groove that can repeat for a while.

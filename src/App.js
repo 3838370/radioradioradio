@@ -730,14 +730,12 @@ export class App {
   }
 
   // Writes a cell change into the layer's code and logs it, as the GRELHA view shows it
-  // (E3 → G3; an arrow that only turns more or less often: "v 1/4 → v 1/2").
+  // (E3 → G3).
   applyGridChange(layer, G, mu, desc, bar) {
     let code = CodeTools.setGridCell(layer.code, G.name, mu.x, mu.y, mu.to);
     if (mu.x2 != null) code = CodeTools.setGridCell(code, G.name, mu.x2, mu.y2, mu.to2);
     const show = (raw) => this.gridView.label(raw, { own: true, g: G.g }, bar);
-    const turn = (raw) => { const p = GridGen.split(raw).pre.replace('@', ''); const n = (p.match(/%/g) || []).length; return p ? `${p[0]} ${n ? '1/' + 2 ** n : 'sempre'}` : ''; };
-    const what = show(mu.from) !== show(mu.to) ? `${show(mu.from)} → ${show(mu.to)}`
-      : turn(mu.from) !== turn(mu.to) ? `${turn(mu.from)} → ${turn(mu.to)}` : `${mu.from} → ${mu.to}`;
+    const what = show(mu.from) !== show(mu.to) ? `${show(mu.from)} → ${show(mu.to)}` : `${mu.from} → ${mu.to}`;
     const where = mu.x2 != null ? `(${mu.x + 1},${mu.y + 1}) ↔ (${mu.x2 + 1},${mu.y2 + 1})` : `(${mu.x + 1},${mu.y + 1}): ${what}`;
     this.setLayerCode(layer, code, `${desc} ${where}`);
   }

@@ -15,7 +15,10 @@ export class GridMaker {
     if (!g) return null;
     const material = { cells, passo: g.opts.passo };
     const made = new GridComposer(new Rng(o.seed || 1)).compose(material, { role: o.role, genre: o.genre, semente: g.opts.semente });
-    if (!made || made.fails.length || !made.letters.every((l) => g.sounds[l])) return { code, material };
+    // (a grid a little denser or sparser than its phrases still will do: its path is whole,
+    // where the old one written in the file may not be)
+    const hard = made ? made.fails.filter((f) => f !== 'densidade') : [];
+    if (!made || hard.length || !made.letters.every((l) => g.sounds[l])) return { code, material };
     const rows = made.rows.map((r) => r.trim().split(/\s+/));
     const w = Math.max(...rows.map((r) => r.length));
     const sized = w !== g.w || rows.length !== g.h ? CodeTools.resizeGrid(code, name, w, rows.length) : code;

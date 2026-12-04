@@ -204,8 +204,8 @@ export class GridView {
     return pic;
   }
 
-  // A cell's text as shown: its arrow as it is (v is the arrow, never a sound) without the %
-  // of how often it turns, its sounds in upper case; 3 characters at most.
+  // A cell's text as shown: its arrow as it is (v is the arrow, never a sound) (an old grid's %
+  // after it left out), its sounds in upper case; 3 characters at most.
   static symbol(raw) {
     if (raw === '.') return '.';
     const m = /^(@?)([><^v?]?)%*(.*)$/.exec(raw);

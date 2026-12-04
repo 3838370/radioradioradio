@@ -116,9 +116,8 @@ export class GridGen {
     return { x, y, from, to: cells[y][x], x2, y2, from2, to2: cells[y2][x2], rows: cells.map((r) => r.join(' ')) };
   }
 
-  // One change to a program, the way it grows while it plays, its arrows kept where they
-  // are (they are its phrases' junctions and exits):
-  //   an arrow (not the start's) turns more or less often (a % more or less)
+  // One change to a program, the way it grows while it plays, its arrows kept as they are
+  // (they are its path: the cursor obeys them every time):
   //   a silent cell starts to sound (now and then softly: half the time)
   //   a sound falls silent, becomes another sound, gets a roll (*) or loses it, or its
   //   accent comes or goes
@@ -134,13 +133,7 @@ export class GridGen {
     const sound = (l) => (notes[l] ? l + this.rng.pick(notes[l]) : l);
     const r = this.rng.float(0, 1);
     let to;
-    if (c.pre && c.pre[0] !== '@' && r < 0.3) {
-      // how often it turns: a junction (v) at least half the time, another arrow ever
-      const dir = c.pre[0];
-      const n = (c.pre.match(/%/g) || []).length;
-      const n2 = Math.max(dir === 'v' ? 1 : 0, Math.min(3, n + this.rng.pick([-1, 1])));
-      to = GridGen.join(dir + '%'.repeat(n2), c.body, c.mods);
-    } else if (!c.body) {
+    if (!c.body) {
       to = GridGen.join(c.pre, sound(this.rng.pick(letters)), this.rng.chance(0.3) ? '%' : '');
     } else {
       const m = GridGen.NOTE.exec(from);
