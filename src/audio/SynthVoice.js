@@ -30,6 +30,9 @@ import { MathUtil } from '../core/MathUtil.js';
 // Note options: amp, vel (0..1, also scales amp), dur, attack, release, cutoff, res, pan,
 //   slide: { from (midi), time (s) }   a 303's slide: the pitch glides in from the note
 //                                      before, and the filter isn't plucked again (legato)
+//   bend: { cents, at: 'end'|'start' } end: the held note sags at its end (BoC's tape);
+//                                      start: it comes in from below (Aphex)
+//   swell: { rate, depth (cents) }     a vibrato that grows over a long note
 export class SynthVoice {
   static noiseBuffers = new WeakMap();
   static driveCurves = new Map();
@@ -140,7 +143,9 @@ export class SynthVoice {
       input = shaper;
     }
 
-    const vib = P.vibrato ? this.vibrato(P.vibrato, time, end) : null;
+    const vib = [P.vibrato ? this.vibrato(P.vibrato, time, end) : null,
+      o.bend && +o.bend.cents ? this.bend(o.bend, time, releaseAt, end) : null,
+      o.swell && +o.swell.depth ? this.swell(o.swell, time, releaseAt, end) : null].filter(Boolean);
     // Partials that fade (spec.decay) stop once inaudible; cleanup waits for the last one.
     let last = null;
     const width = clamp(+P.width || 0, 0, 1);
@@ -210,7 +215,7 @@ export class SynthVoice {
       } else {
         osc.detune.value = base;
       }
-      if (vib) vib.connect(osc.detune);
+      for (const m of vib) m.connect(osc.detune);
       const g = this.node(ac.createGain());
       this.level(g, level / Math.sqrt(voices), spec, time);
       osc.connect(g);
@@ -242,6 +247,38 @@ export class SynthVoice {
     osc.connect(gain);
     osc.start(time);
     osc.stop(end);
+    return gain;
+  }
+
+  // A note's bend (cents, into osc.detune): sagging at its end, or coming in from below.
+  bend({ cents, at = 'end' }, time, releaseAt, end) {
+    const c = this.node(this.ac.createConstantSource());
+    const len = Math.max(0.02, releaseAt - time);
+    if (at === 'start') {
+      c.offset.setValueAtTime(-cents, time);
+      c.offset.linearRampToValueAtTime(0, time + Math.min(0.09, len * 0.3));
+    } else {
+      c.offset.setValueAtTime(0, time);
+      c.offset.setValueAtTime(0, time + len * 0.5);
+      c.offset.linearRampToValueAtTime(-cents, releaseAt + (end - releaseAt) * 0.4);
+    }
+    c.start(time);
+    c.stop(end);
+    return c;
+  }
+
+  // A vibrato still at first that grows to its depth as the note is held.
+  swell({ rate, depth }, time, releaseAt, end) {
+    const lfo = this.node(this.ac.createOscillator());
+    lfo.frequency.value = rate * (0.9 + Math.random() * 0.2);
+    const gain = this.node(this.ac.createGain());
+    const len = Math.max(0.02, releaseAt - time);
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.setValueAtTime(0, time + len * 0.3);
+    gain.gain.linearRampToValueAtTime(depth, releaseAt + 0.01);
+    lfo.connect(gain);
+    lfo.start(time);
+    lfo.stop(end);
     return gain;
   }
 

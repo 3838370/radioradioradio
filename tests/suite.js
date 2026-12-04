@@ -117,6 +117,21 @@
     assert(phaseOk, 'phasing: one step longer');
     assert(bassOk, 'the bass: the motif, in its own register');
     equal(M.converse('drums', keys, lead, { genre: 'idm', otherRole: 'lead' }, new RA.Rng(1)), null, 'drums do not talk');
+    // M5: expression
+    let droops = 0, scoops = 0, swells = 0;
+    for (let k = 0; k < 400; k++) {
+      const e = M.expression('space', 'lead', 'g:' + k, 1.2);
+      if (e && e.bend && e.bend.at === 'end') droops++;
+      if (e && e.bend && e.bend.at === 'start') scoops++;
+      if (e && e.swell) swells++;
+    }
+    assert(droops > 180 && droops < 300 && swells > 100, `space: long notes sag and swell (${droops}, ${swells})`);
+    equal(M.expression('space', 'lead', 'g:1', 1.2), M.expression('space', 'lead', 'g:1', 1.2), 'fixed per cell');
+    equal(M.expression('idm', 'drums', 'g:1', 1), null, 'drums have none');
+    let dbl = 0; for (let k = 0; k < 200; k++) if (M.doubles('acid', 'lead', 'peak', 'g:' + k)) dbl++;
+    assert(dbl > 70 && dbl < 130 && !M.doubles('acid', 'lead', 'sparse', 'g:1'), 'the lead doubles at the peak only');
+    const arps = new Set(); for (let k = 0; k < 200; k++) arps.add(M.arp('idm', 'g:' + k).length);
+    assert(arps.has(5) && arps.has(7), 'idm: arpeggios in 5s and 7s');
   });
 
   runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {

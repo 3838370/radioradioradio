@@ -143,6 +143,11 @@ export class LanguageApi {
     // voice leading), drawn once per grid; chords (acorde) always follow the chord
     if (state.keyRead == null) state.keyRead = o.graus == null && !o.acorde && Melody.readsKey(feel && feel.genre, role, `${g.name}:${o.semente}`);
     const keyRead = state.keyRead;
+    // (M5) the grid's arpeggio and whether the lead doubles an octave up, drawn per grid
+    const gkey = `${g.name}:${o.semente}`;
+    if (!state.arpSeq) state.arpSeq = Melody.arp(feel && feel.genre, gkey);
+    const arpSeq = state.arpSeq;
+    const doubled = Melody.doubles(feel && feel.genre, role, this.arc && this.arc.section, gkey);
     try {
       for (const h of hits) {
         let at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
@@ -194,7 +199,7 @@ export class LanguageApi {
             opts = { amp: 0.4 * o.vol * snd.vol * acc };
           } else {
             // a letter alone (A, C) walks an arpeggio of the chord: root, 3rd, 5th, octave
-            const arp = hit.degree == null && !o.acorde ? [0, 2, 4, 7][(state.arp = (state.arp || 0) + 1) % 4] : 0;
+            const arp = hit.degree == null && !o.acorde ? arpSeq[(state.arp = (state.arp || 0) + 1) % arpSeq.length] : 0;
             const step = this.gridStep(g, hit.degree || 1, bar, inBar, keyRead && hit.degree != null) + arp;
             const octave = o.oitava + hit.octave;
             const size = o.acorde >= 4 ? 4 : o.acorde ? 3 : 1;
@@ -216,9 +221,16 @@ export class LanguageApi {
             const p = Groove.pan(gr, hit.letter || o.tom, `${g.name}:${h.x},${h.y}`);
             if (p) opts = Object.assign({}, opts, { pan: p });
           }
+          // (M5) expression: bends and a growing vibrato on a line's notes, fixed per cell
+          if (!drums && !opts.slide && notes.length === 1 && !this.isDrum(snd.som) && n === 1) {
+            const secs = opts.dur != null && beatsPerMs ? opts.dur / beatsPerMs / 1000 : null;
+            const ex = Melody.expression(feel && feel.genre, role, `${g.name}:${h.x},${h.y}:${hit.letter || o.tom}`, secs);
+            if (ex) opts = Object.assign({}, opts, ex);
+          }
           for (let r = 0; r < n; r++) {
             it.cursor = at + (r * o.passo) / n;
             this.synth(snd.som, notes, n > 1 && opts.dur ? Object.assign({}, opts, { dur: opts.dur / n }) : opts);
+            if (doubled && notes.length === 1 && !this.isDrum(snd.som)) this.synth(snd.som, [notes[0] + 12], Object.assign({}, opts, { amp: (opts.amp != null ? opts.amp : 0.3) * 0.4, bend: null, swell: null }));
           }
         }
       }

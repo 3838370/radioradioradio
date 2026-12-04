@@ -314,6 +314,62 @@ export class Melody {
     return { kind, cells: Melody.recast(cells, head, shift) };
   }
 
+  // ───── expression (M5) ─────
+  // Fixed per cell (by its key), so the loop plays the same way every time round.
+  //   droop   a long note sags 20-40 cents at its end (BoC's tape)
+  //   scoop   a note comes in from below (Aphex's bends into the note)
+  //   swell   a long note's vibrato grows
+  //   double  at the peak the lead is doubled an octave up, softly
+  //   arps    the arpeggio a grid walks: root-3rd-5th-octave, or in 5s and 7s across the
+  //           pulse (Drukqs), from an inversion, or with the 9th and 11th
+  static EXPRESS = {
+    acid: { droop: 0.1, scoop: 0.25, swell: 0.2, double: 0.5 },
+    dub: { droop: 0.35, scoop: 0.05, swell: 0.3, double: 0.2 },
+    space: { droop: 0.6, scoop: 0.05, swell: 0.5, double: 0.5 },
+    idm: { droop: 0.2, scoop: 0.2, swell: 0.2, double: 0.4 },
+  };
+  static ARPS = {
+    plain: [0, 2, 4, 7], five: [0, 2, 4, 7, 4], seven: [0, 2, 4, 6, 7, 4, 2], up: [2, 4, 7, 9], high: [4, 7, 9, 11],
+    nine: [0, 4, 7, 8], eleven: [0, 2, 4, 8, 10, 8],
+  };
+  static ARP_LIKES = {
+    acid: { plain: 3, five: 2, up: 1, nine: 0.5 },
+    dub: { plain: 4, up: 1, nine: 1 },
+    space: { plain: 2, nine: 3, eleven: 2, high: 1, five: 0.5 },
+    idm: { five: 3, seven: 3, plain: 1, up: 1, high: 1, eleven: 1 },
+  };
+  static LINES = ['lead', 'keys', 'texture'];
+
+  // A note's expression: { bend, swell } (SynthVoice note options) or null.
+  // secs: how long the note is held (null: not known).
+  static expression(genre, role, key, secs) {
+    if (!Melody.ON || !Melody.LINES.includes(role)) return null;
+    const e = Melody.EXPRESS[genre] || Melody.EXPRESS.idm;
+    const h = (what) => Melody.hash(`${what}:${key}`);
+    const out = {};
+    const long = secs != null && secs >= 0.4;
+    if (long && h('droop') < e.droop) out.bend = { cents: 20 + 20 * h('droop-c'), at: 'end' };
+    else if (h('scoop') < e.scoop * 0.5) out.bend = { cents: 30 + 40 * h('scoop-c'), at: 'start' };
+    if (secs != null && secs >= 0.6 && h('swell') < e.swell) out.swell = { rate: 4.5 + 1.5 * h('swell-r'), depth: 8 + 10 * h('swell-d') };
+    return out.bend || out.swell ? out : null;
+  }
+
+  // Whether a grid's line is doubled an octave up (the lead, at the peak), drawn per grid.
+  static doubles(genre, role, section, key) {
+    if (!Melody.ON || role !== 'lead' || !['peak', 'surge'].includes(section)) return false;
+    return Melody.hash('double:' + key) < (Melody.EXPRESS[genre] || Melody.EXPRESS.idm).double;
+  }
+
+  // The arpeggio a grid walks (steps over the chord's root), drawn per grid.
+  static arp(genre, key) {
+    if (!Melody.ON) return Melody.ARPS.plain;
+    const likes = Melody.ARP_LIKES[genre] || Melody.ARP_LIKES.idm;
+    const names = Object.keys(likes);
+    let x = Melody.hash('arp:' + key) * names.reduce((s, n) => s + likes[n], 0);
+    for (const n of names) { x -= likes[n]; if (x <= 0) return Melody.ARPS[n]; }
+    return Melody.ARPS[names[0]];
+  }
+
   static hash(key) {
     let h = 2166136261;
     const s = String(key);
