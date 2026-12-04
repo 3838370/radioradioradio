@@ -16,7 +16,7 @@ export class Families {
     bell: ['bell', 'glass', 'chip', 'dx_bell', 'fm_glass', 'dx_marimba', 'efd_bell'],
     organ: ['efd_organ', 'efd_stab', 'dub_stab_m7'],
     pluck: ['pluck', 'glitch_blip', 'ae_blip'],
-    lead: ['mono', 'pulse', 'sync_lead', 'sh_lead', 'saw2_square', 'aphex_lead'],
+    lead: ['mono', 'pulse', 'sync_lead', 'sh_lead', 'saw2_square', 'aphex_lead', 'analord_pulse'],
     lead_harsh: ['metal_lead', 'screech', 'fm_metal'],
     stab: ['stab', 'brass', 'dx_brass', 'dub_chord'],
     sub: ['sub', 'sub808', 'fm_sub', 'dub_sub', 'dx_bass', 'drill_sub'],

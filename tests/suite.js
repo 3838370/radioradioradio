@@ -42,6 +42,25 @@
     assert(bad && /role/.test(bad), 'a file without a valid role is refused');
   });
 
+  runner.test('Groove: swing, ghost notes, late backbeat and slides by genre, fixed per step', () => {
+    const Gv = RA.Groove;
+    for (const g of RA.Genres.LIST) {
+      const gr = Gv.of(g);
+      for (const k of Object.keys(Gv.NONE)) assert(typeof gr[k] === 'number', `${g}: groove.${k}`);
+      for (let bar = 0; bar < 128; bar += 7) { const s = Gv.swing(gr, bar); assert(s >= 0 && s <= 0.5, `${g}: swing ${s}`); }
+    }
+    equal([0, 0.5, 0.25, 1, 2.75].map((b) => Gv.level(b)), [0, 0.5, 1, 0, 1]);
+    const acid = Gv.of('acid'), space = Gv.of('space');
+    equal(Gv.vel(acid, 0, 0.5), 1, 'the beat is full');
+    assert(Gv.vel(acid, 0.25, 0.2) < Gv.vel(acid, 0.5, 0.2) && Gv.vel(acid, 0.5, 0.2) < 1, 'off 8ths softer, 16ths softer still');
+    assert(Gv.vel(acid, 0.25, 1) > Gv.vel(acid, 0.25, 0), 'harder at high energy');
+    equal(Gv.offsetMs(acid, 1, 'x:5'), 0, 'acid: on the grid');
+    assert(Gv.offsetMs(space, 1, 'x:5') > 5, 'space: the backbeat behind');
+    equal(Gv.offsetMs(space, 0.5, 'x:9'), Gv.offsetMs(space, 0.5, 'x:9'), 'the same step, the same offset');
+    assert(Gv.slides('acid_303') && Gv.slides('tb303_saw') && !Gv.slides('dx_pad'), 'only a 303 slides');
+    assert(Gv.swing(Gv.of('idm'), 16) !== Gv.swing(Gv.of('idm'), 48), 'idm: the swing drifts');
+  });
+
   runner.test('Genres: one table, every genre complete and consistent', () => {
     const G = RA.Genres;
     const sections = Object.keys(RA.Arc.SECTIONS);

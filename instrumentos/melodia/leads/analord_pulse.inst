@@ -1,0 +1,26 @@
+// nome: analord_pulse
+// família: lead
+{
+  "osc": [
+    {
+      "type": "square",
+      "level": 0.7
+    },
+    {
+      "type": "sawtooth",
+      "detune": 4,
+      "level": 0.35
+    }
+  ],
+  "attack": 0.003,
+  "dur": 0.12,
+  "release": 0.15,
+  "cutoff": 700,
+  "res": 8,
+  "fenv": 5,
+  "fdecay": 0.18,
+  "veltrack": 0.8,
+  "drive": 0.35,
+  "gain": 0.17,
+  "drift": 3
+}

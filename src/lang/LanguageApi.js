@@ -1,5 +1,6 @@
 import { Grid } from './Grid.js';
 import { Rng } from '../core/Rng.js';
+import { Groove } from '../music/Groove.js';
 
 // LanguageApi: everything a layer's code can say. A layer is a grid: the code only sets it up,
 // at the top level, and the grid plays.
@@ -13,7 +14,8 @@ import { Rng } from '../core/Rng.js';
 //
 // The grid's symbols are in Grid.js (and Entregas\grelha-especificacao.md).
 export class LanguageApi {
-  constructor({ coder, audio, harmony, fx = null, instruments = null, rng = new Rng(), onSetup = null, arc = null }) {
+  constructor({ coder, audio, harmony, fx = null, instruments = null, rng = new Rng(), onSetup = null, arc = null, feel = null }) {
+    this.feel = feel;       // () => { genre, energy, bpm }: how the grids are played (Groove)
     this.arc = arc;         // the Arc, for maestro grids (sections)
     this.onSetup = onSetup; // setup({ bpm, key, mode, progression, chordBars }): the App applies it
     this.instruments = instruments; // InstrumentLibrary, for inst() and the drums' pitch
@@ -122,18 +124,33 @@ export class LanguageApi {
     state.trace.push({ start: it.start + it.cursor, passo: o.passo, step0, path });
     if (state.trace.length > 4) state.trace.shift();
     const base = it.cursor;
-    // swing: the odd steps (counted in time, from the start of the song) a little late
-    const swing = Math.max(0, Math.min(0.5, +o.swing || 0)) * o.passo;
+    // the genre's hand (Groove): swing, ghost notes, a late backbeat, the 303's slides
+    const feel = this.feel && this.feel();
+    const gr = Groove.of(feel && feel.genre);
+    const role = it.layer && it.layer.role;
+    const drums = role === 'drums' || role === 'perc';
+    const beatsPerMs = feel && feel.bpm ? feel.bpm / 60000 : 0;
+    // swing: the odd steps (counted in time, from the start of the song) a little late; the
+    // grid's own, or the genre's (on 16ths and 8ths)
+    const sw = +o.swing || (o.passo <= 0.5 ? Groove.swing(gr, Math.floor((it.start + base) / 4)) : 0);
+    const swing = Math.max(0, Math.min(0.5, sw)) * o.passo;
     const pos0 = Math.round((it.start + base) / o.passo);
+    const last = state.last || (state.last = {}); // letter -> { step, midi }: for the slides
     try {
       for (const h of hits) {
-        const at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
-        const beat = it.start + at;
-        const bar = Math.floor(beat / 4 + 1e-6);
+        let at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
+        const beat0 = it.start + at;
+        const inBar = beat0 - Math.floor(beat0 / 4 + 1e-6) * 4;
+        let level = 1;
+        if (drums) {
+          level = Groove.vel(gr, inBar, feel ? feel.energy : 0.5);
+          if (beatsPerMs) at = Math.max(base, at + Groove.offsetMs(gr, inBar, `${g.name}:${pos0 + h.k}`) * beatsPerMs);
+        }
+        const bar = Math.floor(beat0 / 4 + 1e-6);
         for (const hit of h.cell.hits) {
           const snd = g.sounds[hit.letter || o.tom];
           if (!snd) continue;
-          const acc = hit.accent ? 1.3 : 1;
+          const acc = (hit.accent ? 1.3 : 1) * level;
           const n = h.cell.ratchet;
           if (snd.s) {
             // a sample: its n, level, rate (and start, length, pan, reverse when given)
@@ -152,13 +169,15 @@ export class LanguageApi {
             const amp = snd.amp != null ? snd.amp : drum ? 0.4 : 0.3;
             if (drum) notes = [60];
             else {
-              const step = this.gridStep(g, hit.degree || 1, bar, beat - bar * 4);
+              const step = this.gridStep(g, hit.degree || 1, bar, inBar);
               const octave = (snd.oitava != null ? snd.oitava : o.oitava) + hit.octave;
               notes = [this.harmony.degree(step, octave)];
               const size = snd.acorde || (o.acorde >= 4 ? 4 : o.acorde ? 3 : 1);
               for (let k = 1; k < size; k++) notes.push(this.harmony.degree(step + 2 * k, octave));
             }
-            opts = Object.assign({}, snd.opts || {}, { amp: amp * o.vol * acc });
+            // (an instrument's accent is its velocity: as loud as before, and a 303's filter
+            // (veltrack) opens on it)
+            opts = Object.assign({}, snd.opts || {}, drum ? { amp: amp * o.vol * acc } : { amp: amp * o.vol, vel: acc });
             // the length it had (none given: the instrument's own), longer when held (~)
             if (!drum && (snd.dur != null || h.hold)) opts.dur = (snd.dur != null ? snd.dur : o.passo) + h.hold * o.passo;
           } else if (this.isDrum(snd.som)) {
@@ -167,12 +186,22 @@ export class LanguageApi {
           } else {
             // a letter alone (A, C) walks an arpeggio of the chord: root, 3rd, 5th, octave
             const arp = hit.degree == null && !o.acorde ? [0, 2, 4, 7][(state.arp = (state.arp || 0) + 1) % 4] : 0;
-            const step = this.gridStep(g, hit.degree || 1, bar, beat - bar * 4) + arp;
+            const step = this.gridStep(g, hit.degree || 1, bar, inBar) + arp;
             const octave = o.oitava + hit.octave;
             const size = o.acorde >= 4 ? 4 : o.acorde ? 3 : 1;
             notes = [];
             for (let k = 0; k < size; k++) notes.push(this.harmony.degree(step + 2 * k, octave));
-            opts = { amp: 0.3 * o.vol * snd.vol * acc, dur: (o.dur + h.hold) * o.passo };
+            opts = { amp: 0.3 * o.vol * snd.vol, vel: acc, dur: (o.dur + h.hold) * o.passo };
+          }
+          // the 303's slide: a note right after another of the same sound glides from it (on
+          // the cells drawn for it, so the line slides in the same places every time round)
+          if (notes.length === 1 && !this.isDrum(snd.som)) {
+            const key = hit.letter || o.tom, now = pos0 + h.k, prev = last[key];
+            if (gr.slide && !hit.accent && prev && prev.step === now - 1 && prev.midi !== notes[0] && Groove.slides(snd.som)
+              && Groove.hash(`${g.name}:${h.x},${h.y}:${key}`) < gr.slide && beatsPerMs) {
+              opts = Object.assign({}, opts, { slide: { from: prev.midi, time: Math.min(0.09, (o.passo / beatsPerMs) / 1000 * 0.6) } });
+            }
+            last[key] = { step: now, midi: notes[0] };
           }
           for (let r = 0; r < n; r++) {
             it.cursor = at + (r * o.passo) / n;

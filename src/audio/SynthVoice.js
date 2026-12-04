@@ -23,7 +23,9 @@ import { MathUtil } from '../core/MathUtil.js';
 //   veltrack: 0..1                      opts.vel opens the filter (soft notes are darker)
 //   keytrack: 0..1                      the filter follows the pitch (1 = fully)
 //   per osc: ratio (frequency multiple, inharmonic partials), decay (s) the partial fades
-// Note options: amp, vel (0..1, also scales amp), dur, attack, release, cutoff, res, pan
+// Note options: amp, vel (0..1, also scales amp), dur, attack, release, cutoff, res, pan,
+//   slide: { from (midi), time (s) }   a 303's slide: the pitch glides in from the note
+//                                      before, and the filter isn't plucked again (legato)
 export class SynthVoice {
   static noiseBuffers = new WeakMap();
   static driveCurves = new Map();
@@ -94,7 +96,7 @@ export class SynthVoice {
     if (P.veltrack) cutoff *= Math.pow(2, P.veltrack * 2.5 * (vel - 0.8));
     if (P.keytrack) cutoff *= Math.pow(2, P.keytrack * (this.midi - 60) / 12);
     cutoff = clamp(cutoff, 40, 18000);
-    if (P.fenv) {
+    if (P.fenv && !o.slide) {
       filt.frequency.setValueAtTime(clamp(cutoff * P.fenv, 40, 18000), time);
       filt.frequency.setTargetAtTime(cutoff, time + 0.002, (P.fdecay || 0.2) / 3);
     } else {
@@ -170,7 +172,15 @@ export class SynthVoice {
     for (let v = 0; v < voices; v++) {
       const osc = this.node(ac.createOscillator());
       osc.type = spec.type;
-      osc.frequency.value = freq * Math.pow(2, spec.octave || 0) * (spec.ratio || 1);
+      const f = freq * Math.pow(2, spec.octave || 0) * (spec.ratio || 1);
+      const sl = this.o.slide;
+      if (sl && sl.from != null && sl.from !== this.midi) {
+        // glides in from the note before (exponential, like the 303's)
+        osc.frequency.setValueAtTime(f * Math.pow(2, (sl.from - this.midi) / 12), time);
+        osc.frequency.exponentialRampToValueAtTime(f, time + Math.max(0.01, +sl.time || 0.06));
+      } else {
+        osc.frequency.value = f;
+      }
       const offset = voices > 1 ? (v / (voices - 1) - 0.5) * 2 * spread : 0;
       // o.detune: this note's own detune in cents
       const base = (spec.detune || 0) + drift + offset + (+this.o.detune || 0) * SynthVoice.detuneScale;

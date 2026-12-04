@@ -308,6 +308,8 @@ export class App {
       coder: this.coder, audio: this.audio, harmony: this.harmony, clock: this.clock, fx: this.fx, rng: this.rng,
       instruments: this.instruments, arc: this.arc,
       onSetup: (cfg) => this.applySetup(cfg),
+      // the genre playing, the set's energy and the tempo: how the grids are played (Groove)
+      feel: () => (this.composer ? { genre: this.composer.genre, energy: this.composer.energy, bpm: this.clock.bpm } : null),
     }));
     this.composer = new Composer({
       bank: this.bank, coder: this.coder, audio: this.audio, samples: this.samples, harmony: this.harmony,

@@ -168,6 +168,7 @@ bateria/toms/tom_808mt_00.inst
 bateria/toms/tom_sequential_06.inst
 bateria/toms/tom_sequential_07.inst
 bateria/toms/tom_synth.inst
+melodia/leads/analord_pulse.inst
 melodia/leads/aphex_lead.inst
 melodia/leads/boc_flute.inst
 melodia/leads/boc_lead.inst
