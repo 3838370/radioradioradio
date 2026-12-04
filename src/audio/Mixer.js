@@ -22,11 +22,11 @@ export class Mixer {
   // to one side or the other by their number (two layers of a role rarely share a side), keys
   // a little, leads less (they lead), textures and perc further out. Mono mixes sound small:
   // these are where the parts sit on a desk.
-  static PAN = { keys: 0.25, lead: 0.15, texture: 0.4, perc: 0.2 };
+  static PAN = { keys: 0.4, lead: 0.3, texture: 0.55, perc: 0.3 };
 
   // How far each role drifts from side to side (× the genre's autopan) and how slowly: one
   // sweep every 8-30 s, its own rate per layer so they never move together.
-  static AUTOPAN = { keys: 0.2, lead: 0.12, texture: 0.45, perc: 0.3 };
+  static AUTOPAN = { keys: 0.3, lead: 0.2, texture: 0.5, perc: 0.35 };
 
   static autoPanFor(busId) {
     const [role, n] = String(busId).split('-');

@@ -127,9 +127,9 @@ export class AudioEngine {
 
   bus(id) { return this.buses.get(id) || null; }
 
-  // The mix's width: 1 as played, 0 mono, up to 1.5 wider.
+  // The mix's width: 1 as played, 0 mono, up to 1.8 wider.
   setWidth(w, time = this.ac.currentTime) {
-    const v = MathUtil.clamp(w, 0, 1.5);
+    const v = MathUtil.clamp(w, 0, 1.8);
     const [ll, rl, rr, lr] = this.widthGains;
     for (const g of [ll, rr]) g.gain.setTargetAtTime((1 + v) / 2, time, 0.5);
     for (const g of [rl, lr]) g.gain.setTargetAtTime((1 - v) / 2, time, 0.5);
@@ -146,7 +146,7 @@ export class AudioEngine {
   }
 
   // The width that brings the mix to its target (stereo.target: side / mid as heard), from
-  // the mix as it is now (a wide drone narrows, an almost mono mix opens up to 1.5); called
+  // the mix as it is now (a wide drone narrows, an almost mono mix opens up to 1.8); called
   // every bar, eased. -> { heard (side / mid before), width } or null (silence, no target)
   autoWidth() {
     const t = this.stereo.target;
@@ -156,7 +156,7 @@ export class AudioEngine {
     const m = rms(this.midA), sd = rms(this.sideA);
     if (m < 1e-3) return null;
     const heard = sd / m;
-    const want = MathUtil.clamp(t / Math.max(heard, 1e-3), 0.4, 1.5);
+    const want = MathUtil.clamp(t / Math.max(heard, 1e-3), 0.4, 1.8);
     this.autoW = this.autoW == null ? want : this.autoW + 0.35 * (want - this.autoW);
     this.setWidth(this.autoW);
     return { heard, width: this.autoW };
