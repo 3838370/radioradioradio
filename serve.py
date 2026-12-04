@@ -3,7 +3,8 @@
 # On start (and after each save) it writes patterns/bundle.json and instrumentos/bundle.json:
 # every .rad / .inst in one file, so the site loads them in one request each. Run
 #   python serve.py --bundle
-# to only write them (do it before sending the site, after editing .rad or .inst by hand).
+# to only write them (do it before sending the site, after editing .rad or .inst by hand,
+# or after adding or removing a .js module: it also rewrites index.html's modulepreload list).
 # It also lets the INSTRUMENTOS panel save sounds to their source files:
 #   GET    /__gravar                               -> "ok" (the page knows it can save)
 #   PUT    /instrumentos/<papel>/<grupo>/<nome>.inst  writes the file (body = its text)
@@ -46,6 +47,40 @@ def write_bundle(folder, ext):
 
 def write_bundles():
     return write_bundle('patterns', '.rad'), write_bundle('instrumentos', '.inst')
+
+
+IMPORT = re.compile(r"""\bfrom\s*['"](\.{1,2}/[^'"]+)['"]|^\s*import\s*['"](\.{1,2}/[^'"]+)['"]""", re.M)
+
+
+def write_preload():
+    """index.html: a <link rel="modulepreload"> for every module src/main.js imports, so the
+    browser asks for them all at once (not one level of imports after another: ~10 round
+    trips on a phone). Written between the <!-- modulepreload --> lines."""
+    seen = []
+
+    def walk(path):
+        if path in seen or not os.path.exists(path):
+            return
+        seen.append(path)
+        with open(path, encoding='utf-8') as f:
+            src = f.read()
+        for a, b in IMPORT.findall(src):
+            walk(os.path.normpath(os.path.join(os.path.dirname(path), a or b)))
+
+    walk(os.path.normpath(os.path.join(ROOT, 'src', 'main.js')))
+    rels = sorted(os.path.relpath(p, ROOT).replace(os.sep, '/') for p in seen)
+    page = os.path.join(ROOT, 'index.html')
+    with open(page, encoding='utf-8') as f:
+        html = f.read()
+    mark = '<!-- modulepreload -->'
+    a = html.index(mark) + len(mark)
+    b = html.index(mark, a)
+    links = ''.join(f'\n  <link rel="modulepreload" href="{r}">' for r in rels)
+    new = html[:a] + links + '\n  ' + html[b:]
+    if new != html:
+        with open(page, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(new)
+    return len(rels)
 
 
 def write_index():
@@ -130,8 +165,9 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     n_pat, n_inst = write_bundles()
+    n_mod = write_preload()
     if '--bundle' in sys.argv:
-        print(f'bundles: {n_pat} padrões, {n_inst} sons')
+        print(f'bundles: {n_pat} padrões, {n_inst} sons; index.html: {n_mod} módulos pré-carregados')
         sys.exit(0)
     port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8765
     handler = functools.partial(NoCacheHandler, directory=ROOT)

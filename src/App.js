@@ -169,6 +169,9 @@ export class App {
     // light mode (phones, small computers): half the frames and fewer voices, same look
     this.lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
     if (this.lite) p.frameRate(30);
+    // a touch screen at 3× draws 9 pixels per point: 2× is as sharp to the eye, under half
+    // the work per frame (a computer with a mouse keeps its own)
+    if (matchMedia('(pointer: coarse)').matches) p.pixelDensity(Math.min(2, p.pixelDensity()));
     // a phone: the simple stage (PhoneView; styles.css hides the rest by the same query)
     this.phoneView = new PhoneView();
     const phoneQuery = matchMedia(PhoneView.QUERY);
