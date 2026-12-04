@@ -16,8 +16,10 @@ export class ControlPanel {
     this.build();
   }
 
-  group(name, hint) {
+  // keep: shown on a phone too (styles.css hides the others there)
+  group(name, hint, keep = false) {
     const g = this.p.createDiv().addClass('control').parent(this.root);
+    if (keep) g.addClass('keep');
     this.p.createSpan(name).addClass('name').parent(g).attribute('title', hint);
     return g;
   }
@@ -52,7 +54,7 @@ export class ControlPanel {
       if (!v) this.paceVal.html(`${S[this.pace.value()]} bars`);
     });
 
-    g = this.group('variação', 'o tamanho de cada mudança');
+    g = this.group('variação', 'o tamanho de cada mudança', true);
     const variation = p.createSlider(0, 100, settings.get('variation') * 100, 1).parent(g);
     const varVal = this.valueLabel(g);
     const showVar = () => varVal.html(`${variation.value()}%`);
@@ -60,7 +62,7 @@ export class ControlPanel {
     showVar();
 
     // One layer per role, so at most PatternBank.ROLES.length (6).
-    g = this.group('densidade', 'quantas camadas tocam; auto: o arco vai do esparso ao cheio. "2 → 5": 2 a tocar, a caminho de 5');
+    g = this.group('densidade', 'quantas camadas tocam; auto: o arco vai do esparso ao cheio. "2 → 5": 2 a tocar, a caminho de 5', true);
     this.density = p.createSlider(1, PatternBank.ROLES.length, settings.get('density'), 1).parent(g);
     this.denVal = this.valueLabel(g);
     // Moving the slider takes over from auto and holds that many layers.
@@ -111,7 +113,7 @@ export class ControlPanel {
     mode.selected(settings.get('mode'));
     mode.changed(() => settings.set('mode', mode.value()));
 
-    g = this.group('volume', 'volume geral');
+    g = this.group('volume', 'volume geral', true);
     const vol = p.createSlider(0, 100, settings.get('volume') * 100, 1).parent(g);
     vol.input(() => settings.set('volume', vol.value() / 100));
 

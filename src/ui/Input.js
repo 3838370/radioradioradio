@@ -15,6 +15,7 @@ export class Input {
     // Only presses on the canvas itself (not on the editor or panels laid over it).
     if (!event || event.target !== p.canvas) return;
     const mx = p.mouseX, my = p.mouseY;
+    if (this.app.phone) return this.app.phoneView.press(this.app, mx, my);
     const top = this.app.hud.hit(mx, my);
     if (top) {
       if (top.type === 'refresh') this.app.composer.refreshAll();
@@ -54,6 +55,17 @@ export class Input {
       this.app.drag = { type: 'scrub', layer: num.card.layer, start: num.start, len: num.len, from: code.substr(num.start, num.len), y0: my, moved: false, last: 0, code, line: num.card.lineAt(mx, my) };
       return;
     }
+    // a finger: dragged, it scrolls the cards (the wheel does it with a mouse); a tap is a
+    // click (release)
+    if (event.type === 'touchstart' && this.app.grid.contains(mx, my)) {
+      this.app.drag = { type: 'swipe', y: my, y0: my, x0: mx };
+      return;
+    }
+    this.cardPress(mx, my);
+  }
+
+  // A click on a card: its buttons, or the code (opens the editor).
+  cardPress(mx, my) {
     const hit = this.app.grid.hit(mx, my);
     if (!hit) return;
     if (hit.action === 'edit') {
@@ -176,6 +188,7 @@ export class Input {
     if (!d) return;
     if (d.type === 'xy') { this.app.xy.set(p.mouseX, p.mouseY); return; }
     if (d.type === 'eq') { this.app.eqCurve.move(p.mouseX, p.mouseY); return; }
+    if (d.type === 'swipe') { this.app.grid.wheel(d.y - p.mouseY); d.y = p.mouseY; return; }
     const dy = d.y0 - p.mouseY;
     if (Math.abs(dy) > 2) d.moved = true;
     if (!d.moved || performance.now() - d.last < 50) return;
@@ -194,6 +207,7 @@ export class Input {
     const d = this.app.drag;
     this.app.drag = null;
     if (d && d.type === 'eq') this.app.eqCurve.release();
+    if (d && d.type === 'swipe' && Math.abs(d.y - d.y0) < 8) this.cardPress(d.x0, d.y0);
     if (!d || d.type !== 'scrub') return;
     if (d.moved) this.applyScrub(d, d.y0 - p.mouseY, true);
     else { // a plain click on a number edits, as a click anywhere on the card

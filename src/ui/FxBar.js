@@ -18,9 +18,16 @@ export class FxBar {
       const b = p.createButton('').addClass('pad').parent(padBox).attribute('title', `${pad.hint} · esquerdo: segurar · direito: ligar/desligar · tecla ${pad.key}`);
       b.html(`<span class="k">${pad.key}</span>${pad.label}`);
       const el = b.elt;
+      let lastTap = 0;
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !this.fx) return;
         el.setPointerCapture(e.pointerId);
+        // a finger has no right button: two quick taps latch (toggle)
+        if (e.pointerType === 'touch') {
+          const now = performance.now();
+          if (now - lastTap < 350) { lastTap = 0; this.fx.toggle(pad.id, 'latch'); return; }
+          lastTap = now;
+        }
         this.fx.engage(pad.id, 'hold');
       });
       const release = () => { if (this.fx) this.fx.release(pad.id, 'hold'); };

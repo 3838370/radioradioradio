@@ -142,3 +142,38 @@ input[type=checkbox]:checked { background: var(--bright); }
 .pad.latched { box-shadow: inset 0 0 0 2px var(--bright); }
 .pad.auto:not(.latched) { border-style: dashed; }
 .fxctl { display: flex; flex-wrap: wrap; gap: 4px 0; align-items: center; font-size: 11px; }
+
+/* ───── touch screens (iPad, phones): bigger things to touch; the computer (a mouse) never
+   sees these rules ───── */
+@media (pointer: coarse) {
+  #app { height: 100dvh; } /* the visible height, under the browser's bars */
+  input[type=range] { height: 30px; }
+  input[type=range]::-webkit-slider-thumb { width: 16px; height: 26px; margin-top: -13px; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 26px; }
+  .control input[type=range] { width: 110px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  .check label { gap: 6px; padding: 6px 2px; }
+  select { padding: 6px 6px; }
+  .btn { padding: 9px 12px; }
+  .chip { padding: 6px 9px; }
+  .tab { padding: 13px 2px; }
+  .tab.close { width: 44px; }
+  .pad { height: 52px; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .start { padding: 14px 26px; white-space: nowrap; }
+}
+
+/* ───── a phone: the simple version (src/ui/PhoneView.js, same media query). Only variação,
+   densidade and volume above (.keep), the effect pads below; no side panel ───── */
+@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .controls { padding: 6px 12px; gap: 0; }
+  .controls > .control:not(.keep), .controls .tail { display: none; }
+  .controls > .control.keep { width: 100%; padding: 0; border-left: none; }
+  .control.keep .name { width: 86px; flex: none; }
+  .control.keep input[type=range] { flex: 1; min-width: 0; width: auto; }
+  .control.keep .value { min-width: 60px; text-align: right; }
+  #drawer, #drawer.open, .fxctl { display: none; }
+  .fxbar { padding: 6px 8px; }
+  .pads { grid-template-columns: repeat(4, 1fr); flex: 1 1 100%; }
+  .pad { height: 44px; padding: 2px; }
+  .pad .k { display: none; }
+}

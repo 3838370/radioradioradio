@@ -43,6 +43,7 @@ import { SequencerView } from './ui/SequencerView.js';
 import { Spectrum } from './ui/Spectrum.js';
 import { Theme } from './ui/Theme.js';
 import { XYPad } from './ui/XYPad.js';
+import { PhoneView } from './ui/PhoneView.js';
 import { LevelMeter } from './ui/LevelMeter.js';
 import { GridView } from './ui/GridView.js';
 import { GridGen } from './music/GridGen.js';
@@ -167,6 +168,11 @@ export class App {
     // light mode (phones, small computers): half the frames and fewer voices, same look
     this.lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
     if (this.lite) p.frameRate(30);
+    // a phone: the simple stage (PhoneView; styles.css hides the rest by the same query)
+    this.phoneView = new PhoneView();
+    const phoneQuery = matchMedia(PhoneView.QUERY);
+    this.phone = phoneQuery.matches;
+    phoneQuery.addEventListener('change', () => { this.phone = phoneQuery.matches; this.resize(p); });
     // the audio starts in the ▶ click (browsers allow it only then); samples decode on it
     this.samples = new SampleLibrary((url, ok, err) => loadBuffer(this.audioContext(), url).then((buffer) => ok({ buffer }), err), this.logger);
     // a sample with a sound rebuilt in code plays as code: its file is never loaded
@@ -1095,6 +1101,7 @@ export class App {
       [...this.composer.layers.values()].filter((l) => l.muted).length, this.composer.basePace());
     this.paramsBar.sync();
     if (this.drawer.isOpen && this.drawer.current === 'layer') this.layerPanel.tick();
+    if (this.phone) return this.phoneView.draw(p, this, now);
 
     const bottomH = 104;
     const top = Hud.HEIGHT + 10;
@@ -1218,6 +1225,11 @@ export class App {
     } else if (this.patternsLoaded[0] < this.patternsLoaded[1] || this.soundsLoaded[0] < this.soundsLoaded[1] || !this.soundsLoaded[1]) {
       p.fill(T.dim);
       p.text(`A CARREGAR PADRÕES ${this.patternsLoaded[0]} / ${this.patternsLoaded[1]} · SONS ${this.soundsLoaded[0]} / ${this.soundsLoaded[1]}`, cx, cy + 76);
+    }
+    if (this.phone) { // the simple version: say where the full one is
+      p.fill(T.text);
+      p.text(PhoneView.NOTE[0], cx, p.height - 46);
+      p.text(PhoneView.NOTE[1], cx, p.height - 30);
     }
     p.textAlign(p.LEFT);
   }
