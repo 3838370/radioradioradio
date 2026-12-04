@@ -1,0 +1,14 @@
+// role: keys
+// genres: idm 1
+// energy: 0.3-1
+// frases: 2x C1 c3 c5 c7 c2' c7 c5 c1 c3 c5 c7 c2' c7 c5
+params({ som1: 'dx_marimba' })
+fx({ delay: 0.2, rev: 0.25 })
+grid('grelha', [
+  "@>c5 c1 c3 c5 ?c5 c2'",
+  "c7 c5 C1 c3 ?c1 c1",
+  "C5 c1 c3 c5 ?c3 c2'",
+  "c4 c7, c2 c4 ?c5 c2",
+  "c5 . . c5 ?c7 .",
+  "c5 c1 c3 c5 ?c2' c2'*",
+], { c: { som: P.som1, amp: 0.15, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 94959 })

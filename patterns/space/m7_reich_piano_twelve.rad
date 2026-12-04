@@ -1,0 +1,14 @@
+// role: keys
+// genres: space 0.7, idm 0.6
+// energy: 0.1-0.9
+// frases: 2x C1 c2 c5 c6 c2 c1 c6 c5 c2 c1 c5 c6
+params({ som1: 'piano' })
+fx({ rev: 0.3 })
+grid('grelha', [
+  "@>C1 c2 c5 c6 ?c5 c1",
+  "c6 c5 c2 c1 ?c6 c1",
+  "C1 c2 c6 c6 ?c2 c2",
+  "C3 c4 c7 c1' ?c1 c1",
+  "C1 . . c6 ?c6 .",
+  "c1 c2 c5 c6 ?c5 c1",
+], { c: { som: P.som1, amp: 0.14, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 11428 })

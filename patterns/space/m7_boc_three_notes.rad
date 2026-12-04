@@ -1,0 +1,16 @@
+// role: lead
+// genres: space 1
+// energy: 0-0.7
+// frases: 2x a1 . . a3 . . a5 . . . . . a3 . . .
+params({ som1: 'tape_warble' })
+fx({ rev: 0.5, wobble: 0.3 })
+grid('grelha', [
+  "@>a1 . ?a1 a3 . . a5 .",
+  ". . ? . a1 . . .",
+  "a1 . ? a3 . a2 . .",
+  "a4 . ?a3 a6 . . a1' .",
+  ". . ? . a2 . . .",
+  "a4 . ? a6 . . a1' .",
+  "a1 . ?a5 . . . . .",
+  "a1 . ? a3 . . a5 a3*",
+], { a: { som: P.som1, amp: 0.15, dur: 2, oitava: 1 } }, { passo: 1/2, tom: 'a', semente: 33225 })

@@ -1,0 +1,14 @@
+// role: keys
+// genres: acid 1, idm 0.6
+// energy: 0.3-1
+// frases: C1 c3 c5 c1' c5 c3 c1 c3 C5 c1' c3' c1' c5 c3 c1 c5, | C1 c3 c5 c1' c5 c3 c1 c3 C6 c1' c4' c1' c6 c4 c2 c7,
+params({ som1: 'pluck' })
+fx({ delay: 0.2, rev: 0.2 })
+grid('grelha', [
+  "@>C1 c3 c5 c1' ?C6 c3",
+  "c1 c3 C5 c1' ?c1' c1'",
+  "C1 c3 c4 c1' ?c4' c3",
+  "C3 c1 c6, c3, ?c1' c1",
+  "C1 . . c1' ?c6 .",
+  "C1 c3 c5 c1' ?c4 c3",
+], { c: { som: P.som1, amp: 0.15, dur: 0.25, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 25204 })

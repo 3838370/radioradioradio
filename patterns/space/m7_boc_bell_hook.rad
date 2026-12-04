@@ -1,0 +1,12 @@
+// role: keys
+// genres: space 1
+// energy: 0-0.9
+// frases: 2x c1' . c5 . c3' . . . c1' . c5 . c2' . . .
+params({ som1: 'efd_bell' })
+fx({ rev: 0.5, delay: 0.3 })
+grid('grelha', [
+  "@>c1' . ?c5 .",
+  "c3' . ? .",
+  "c6 . ?c5 .",
+  "c1' . ? c3'*",
+], { c: { som: P.som1, amp: 0.13, dur: 1.2, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 80789 })

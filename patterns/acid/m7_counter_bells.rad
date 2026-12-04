@@ -1,0 +1,12 @@
+// role: keys
+// genres: acid 1, idm 0.5
+// energy: 0.2-1
+// frases: C5' . . c3' . . c1' . c7 . . c5 . . c3 . | C5' . . c4' . . c2' . c1' . . c6 . . c5 .
+params({ som1: 'dx_bell' })
+fx({ delay: 0.3, rev: 0.35 })
+grid('grelha', [
+  "@>C5' . . ?C5'",
+  ". . c1' ?",
+  "C5' . . ?",
+  "C5' . . ?c3'",
+], { c: { som: P.som1, amp: 0.14, dur: 0.5, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 88529 })

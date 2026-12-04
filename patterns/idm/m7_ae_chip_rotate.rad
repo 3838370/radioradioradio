@@ -1,0 +1,14 @@
+// role: lead
+// genres: idm 1
+// energy: 0.3-1
+// frases: 2x A5 . a1 . a3 a5 . a1 . a3 a5 a1 . a3 . .
+params({ som1: 'chip' })
+fx({ delay: 0.3, rev: 0.2 })
+grid('grelha', [
+  "@>A5 . a1 . ?A4",
+  "a3 a5 . a1 ?",
+  "A6 . a1 . ?a7,",
+  ". a7 A2' . ?",
+  "A5 . a1 . ?a2",
+  "a3 a5 a1 . ?a4",
+], { a: { som: P.som1, amp: 0.14, dur: 0.25, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 15909 })

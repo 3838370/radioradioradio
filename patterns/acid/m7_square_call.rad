@@ -1,0 +1,14 @@
+// role: lead
+// genres: acid 1
+// energy: 0.35-1
+// frases: A5 . a5 a6 . a5 . . a3 . a2 . a1 . . . | A5 . a5 a6 . a1' . . a7 . a6 . A5 . . .
+params({ som1: 'saw2_square' })
+fx({ delay: 0.25, rev: 0.2 })
+grid('grelha', [
+  "@>A5 . ?a5 a6 . a5",
+  ". . ? . a1 .",
+  "A5 . ? a6 . a5",
+  "A4 . ? a5 . a1",
+  "A5 . ?A2' a6 . .",
+  "A5 . ? a6* A7 a5*",
+], { a: { som: P.som1, amp: 0.15, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 42469 })
