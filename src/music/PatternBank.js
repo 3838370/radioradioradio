@@ -14,8 +14,16 @@ export class PatternBank {
   static normalize(p) {
     const out = Object.assign({}, p, { code: p.code.trim(), genres: Genres.migrateWeights(p.genres || p.flavours) });
     delete out.flavours;
+    // a saved pattern that is a grid from the abandoned "grelha maestro" (v5, 2026-12-03:
+    // one long row per sound, each starting with its cursor @>) is out of the radio; it stays
+    // saved (SAVE panel), never chosen
+    if (out.user && !out.off && PatternBank.oldGrid(out.code)) out.off = 'grelha antiga errada';
     return out;
   }
+
+  // Whether code is a grid() written by that version: a row that starts with @> (the grids
+  // the radio makes now start with > at the top left, and keep their cursor there).
+  static oldGrid(code) { return /\bgrid\(/.test(code) && /^\s*['"]@>/m.test(code); }
 
   constructor(patterns) {
     this.patterns = patterns.map(PatternBank.normalize);

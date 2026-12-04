@@ -509,6 +509,13 @@
     // a new piece as busy as the old one
     const prof = G.profile(['> a k a', '. . . .'], ['a', 'k']);
     assert(prof.density > 0 && prof.rates.a > prof.rates.k, JSON.stringify(prof));
+    // a saved grid from the abandoned version (rows starting with @>) is never chosen; a grid
+    // the radio makes now is
+    const bank = new RA.PatternBank([]);
+    bank.upsert({ id: 'user_x', user: true, role: 'lead', code: "grid('grelha', [\n  \"@>a1 a1' . a3\",\n], { a: { som: 'pluck' } })" });
+    bank.upsert({ id: 'user_y', user: true, role: 'lead', code: "grid('grelha', [\n  '> a1 . a3',\n  '. . . .',\n], { a: { som: 'pluck' } })" });
+    equal(bank.byRole('lead').map((p) => p.id), ['user_y']);
+    equal(bank.userPatterns().length, 2, 'it stays saved');
   });
 
   runner.test('Grid: cells, cursors and paths (arrows, #, =, ?, wrap)', () => {
