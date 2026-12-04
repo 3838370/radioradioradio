@@ -64,8 +64,9 @@ Nothing repeats for long:
   chord. **↺** puts one back; **export / import / reset all** for the lot.
 - **LOCK** (top right): holds the code of every layer; a manual density still works.
 - **Genres:** click a genre's name to turn it on or off. **[↻ REFRESH]** swaps the layers.
-- **Views** (⇄ bottom right, or **V**): code cards, the full code (live; **[COPY]**), and a
-  step sequencer. Everything you do in any view is written into the same code.
+- **Views** (⇄ bottom right, or **V**): the grids (first), code cards, the full code (live;
+  **[COPY]**), and a step sequencer. Everything you do in any view is written into the same
+  code. The XY pad and the EQ at the bottom work in every view.
 - **Code cards:** drag a number up/down to change it; click to edit (click outside to run).
   In the corner: **[≈]** sound panel, **[S]** solo (only the layers on solo are heard; several
   can be on), **[M]** mute, **[L]** lock, **[↻]** another pattern. The sequencer has [S] [M] [L] too.

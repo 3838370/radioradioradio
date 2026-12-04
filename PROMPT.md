@@ -94,7 +94,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
   - Struck-through styles never play, and at least one stays on. The choice is saved.
   - Turning off the style playing now moves to another one at once.
 - **[↻ REFRESH]** (top right, or the **R** key): swaps every playing layer for new patterns from the next phrase. Locked layers stay.
-- **Views:** the **⇄** button (bottom right of the stage, or the **V** key) cycles cards → full code → sequencer → cards. All three show the same code.
+- **Views:** the **⇄** button (bottom right of the stage, or the **V** key) cycles grid → cards → full code → sequencer → grid (the radio opens on the grid). All four show the same code. The XY pad and the EQ at the foot work in every view.
   - **Full code:** every playing layer's code as one program, live; with Freeze on it doesn't change (Freeze also stops auto from rewriting the fx lines). Scroll with the wheel; **[COPY]** copies it all.
   - **Sequencer:** one block per layer and one row per sound (`folder:n` samples, synth names with `~`). Each row shows the cycle of the loop that plays it, in 16th steps: 16 for a bar, or 12, 20, 22… for IDM loops of other lengths (loops longer than 32 steps show the bar being heard). Its length is written at the row's end. Cells are wide, low bars that light white as the playhead passes a hit. The HUD shows the lengths playing next to the BPM, e.g. `16 STEPS` or `12 · 16 STEPS` for a polyrhythm. A sound switched off is written into the layer's code and locks the layer:
     - **[●]/[○]** turns a sound on or off, through a `mute('key', …)` line in the code's head.

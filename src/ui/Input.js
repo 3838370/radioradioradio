@@ -25,6 +25,17 @@ export class Input {
     }
     if (this.app.inViewButton(mx, my)) return this.app.nextView();
     if (this.app.plusPress(mx, my)) return;
+    // the XY pad and the EQ, at the foot, in every view
+    if (this.app.xy.contains(mx, my)) {
+      this.app.drag = { type: 'xy' };
+      this.app.xy.set(mx, my);
+      return;
+    }
+    if (this.app.eqCurve.contains(mx, my)) {
+      this.app.drag = { type: 'eq' };
+      this.app.eqCurve.press(mx, my);
+      return;
+    }
     if (this.app.view === 'code') {
       const b = this.app.fullCode.hit(mx, my);
       if (b && b.type === 'copy') this.app.copyFullCode();
@@ -39,16 +50,6 @@ export class Input {
     }
     if (this.app.view === 'grid') return this.gridPress(mx, my);
     if (this.app.view !== 'cards') return; // the cards aren't on screen
-    if (this.app.xy.contains(mx, my)) {
-      this.app.drag = { type: 'xy' };
-      this.app.xy.set(mx, my);
-      return;
-    }
-    if (this.app.eqCurve.contains(mx, my)) {
-      this.app.drag = { type: 'eq' };
-      this.app.eqCurve.press(mx, my);
-      return;
-    }
     const num = this.app.grid.numberAt(mx, my);
     if (num) {
       const code = num.card.layer.code;

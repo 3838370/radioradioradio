@@ -96,8 +96,9 @@ export class App {
     this.drift = new GenreDrift(this.rng, { legMinutes: this.legMinutes(), allowed: this.settings.get('genres') });
     this.hud = new Hud();
     this.grid = new CardGrid(this.emitter);
-    // The stage shows the same code three ways; the ⇄ button (or V) cycles through them.
-    this.view = 'cards'; // cards | code | seq
+    // The stage shows the same code four ways; the ⇄ button (or V) cycles through them
+    // (App.VIEWS), the grids first.
+    this.view = 'grid'; // grid | cards | code | seq
     this.fullCode = new FullCodeView(this.grid.highlighter);
     this.seq = new SequencerView();
     this.gridView = new GridView(); // the GRELHA view
@@ -851,9 +852,9 @@ export class App {
   }
 
 
-  // ───── views: cards → full code → sequencer → grid → cards ─────
+  // ───── views: grid → cards → full code → sequencer → grid ─────
 
-  static VIEWS = ['cards', 'grid', 'code', 'seq'];
+  static VIEWS = ['grid', 'cards', 'code', 'seq'];
   static VIEW_NAMES = { cards: 'CARTÕES', code: 'CÓDIGO COMPLETO', seq: 'SEQUENCIADOR', grid: 'GRELHA' };
 
   nextView() {
