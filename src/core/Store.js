@@ -2,8 +2,11 @@
 // localStorage; dropped audio files (too big for that) go to IndexedDB. Everything is
 // best-effort: private windows or blocked storage just mean nothing is remembered.
 export class Store {
-  static KEY = 'radio-ai-v3';
-  static OLD_KEYS = ['radio-ai-v2']; // read once if there's nothing under KEY yet (Settings.migrate does the rest)
+  static KEY = 'radioradioradio-v3';
+  // read once if there's nothing under KEY yet (the radio's earlier names; Settings.migrate
+  // does the rest). The IndexedDB of dropped audio keeps its old name 'radio-ai', so those
+  // files stay.
+  static OLD_KEYS = ['radio-ai-v3', 'radio-ai-v2'];
 
   constructor() {
     this.timer = null;

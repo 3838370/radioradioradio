@@ -59,8 +59,12 @@
     // styles → genres; saved settings from before the grid mode take its four genres, once
     // (genresV 2); after that, the listener's choice stays
     equal(RA.Settings.migrate({ styles: ['acid'], bpm: 100, genresV: 2 }), { bpm: 100, genresV: 2, genres: ['acid'] });
-    equal(RA.Settings.migrate({ genres: null, bpm: 100 }), { genres: ['acid', 'ae', 'dub', 'space'], bpm: 100, genresV: 2 });
-    equal(new RA.Settings().get('genres'), ['acid', 'ae', 'dub', 'space']);
+    equal(RA.Settings.migrate({ genres: null, bpm: 100 }), { genres: ['acid', 'idm', 'dub', 'space'], bpm: 100, genresV: 2 });
+    equal(new RA.Settings().get('genres'), ['acid', 'idm', 'dub', 'space']);
+    // AE is now IDM: saved choices and tuning follow, and old patterns' "ae" weighs as idm
+    equal(RA.Settings.migrate({ genresV: 2, genres: ['acid', 'ae'], genreTune: { ae: { tempo: 120 } } }), { genresV: 2, genres: ['acid', 'idm'], genreTune: { idm: { tempo: 120 } } });
+    equal([RA.Genres.migrateWeights({ ae: 0.5, acid: 1 }), RA.Genres.migrate(['ae', 'dub'])], [{ idm: 0.5, acid: 1 }, ['idm', 'dub']]);
+    equal([RA.Genres.LIST.includes('ae'), RA.Genres.label('idm').toUpperCase()], [false, 'IDM']);
   });
 
   runner.test('Settings: one schema; PARAMS defaults within their ranges', () => {
@@ -200,9 +204,9 @@
     // "fade in" at 0: at once; dub stretches up to 16 bars
     equal(fakeComposer({ arc: at('build'), settings: { fadeIn: 0 } }).transitions.entry('keys', 8).style, 'corte');
     equal(fakeComposer({ arc: at('drift'), genre: 'dub' }).transitions.length('out'), 16);
-    // how they leave: dub throws into the echo, ae empties its grids
+    // how they leave: dub throws into the echo, idm empties its grids
     const styles = (genre) => { const t = fakeComposer({ arc: at('drift'), genre }).transitions; const s = new Set(); for (let k = 0; k < 60; k++) s.add(t.exit('keys', 8).style); return s; };
-    assert(styles('dub').has('eco') && styles('ae').has('esvaziar') && styles('acid').has('filtro'), 'styles per genre');
+    assert(styles('dub').has('eco') && styles('idm').has('esvaziar') && styles('acid').has('filtro'), 'styles per genre');
     equal([RA.Transitions.describe(calm.entry('keys', 8)).replace(/^fade/, 'filtro'), RA.Transitions.describe({ style: 'corte', bars: 0, drop: true })], ['filtro, 8 compassos', 'drop']);
   });
 
@@ -426,9 +430,9 @@
         assert(list.every((f) => RA.Families.KITS[fam] && RA.Families.KITS[fam].includes(f)), `${g} kits ${fam}`);
       }
     }
-    // a dub bell never turns into a Boards of Canada sound, and ae has no such pads
+    // a dub bell never turns into a Boards of Canada sound, and idm has no such pads
     assert(!v.options('efd_bell', 'dub').some((n) => /^boc_/.test(n)), 'dub bells');
-    equal(v.options('boc_pad', 'ae'), [], 'ae has no boc pads');
+    equal(v.options('boc_pad', 'idm'), [], 'idm has no boc pads');
     let changed = 0;
     for (let k = 0; k < 200; k++) {
       const r = v.version({ pad: 'strings', kick: 'bd', odds: 3 }, 'dub', 1);
@@ -783,7 +787,7 @@
     }
     const fits = RA.PatternBank.fits;
     assert(fits([4, 16], 16) && !fits([4], 16) && fits([4], 4) && fits([], 12) && !fits([12], 16) && fits([12, 20], 20) && !fits([16], 12), 'fits');
-    const w = Object.assign(RA.Genres.zeroWeights(), { ae: 1 });
+    const w = Object.assign(RA.Genres.zeroWeights(), { idm: 1 });
     for (const [role, steps] of [['perc', 6], ['perc', 12], ['drums', 8], ['lead', 7]]) {
       const meter = { steps, probe };
       for (let k = 0; k < 10; k++) {
@@ -1150,9 +1154,9 @@
     // choices saved with the old genres carry over (rave → acid, fog → dub, deep → space)
     equal(new RA.GenreDrift(new RA.Rng(1), { allowed: ['rave', 'fog', 'deep'] }).allowed.sort(), ['acid', 'dub', 'space']);
     equal(RA.Genres.migrateWeights({ fog: 1, atmos: 0.4, saw: 1 }), { dub: 1, space: 0.4 });
-    const one = new RA.GenreDrift(new RA.Rng(4), { allowed: ['ae'] });
+    const one = new RA.GenreDrift(new RA.Rng(4), { allowed: ['idm'] });
     for (let bar = 0; bar < 5000; bar++) one.advanceBar(120);
-    equal(one.dominant(), 'ae');
+    equal(one.dominant(), 'idm');
     const all = new RA.GenreDrift(new RA.Rng(5));
     const cur = all.from;
     all.setAllowed(RA.Genres.LIST.filter((f) => f !== cur));
@@ -1198,9 +1202,9 @@
       }
       return hit / n;
     };
-    const ae = share('ae', ['dread', 'suspense']), acid = share('acid', ['dread', 'suspense']);
+    const ae = share('idm', ['dread', 'suspense']), acid = share('acid', ['dread', 'suspense']);
     // (since v5's set plan the plan's energy weighs most; the genre still leans)
-    assert(ae > acid * 1.4, `ae leans to slow tension: ${ae.toFixed(2)} vs acid ${acid.toFixed(2)}`);
+    assert(ae > acid * 1.4, `idm leans to slow tension: ${ae.toFixed(2)} vs acid ${acid.toFixed(2)}`);
     // (every set reaches a peak now, whatever the genre: acid gets there more often, not alone)
     assert(share('acid', ['surge', 'peak']) > share('space', ['surge', 'peak']) * 1.5, 'acid leans to surge and peak, space away from them');
   });
@@ -1247,15 +1251,15 @@
     for (let b = 75; b < 151; b++) arc.advanceBar(b, 2); // 302 s
     assert(!arc.lean, 'gone after 5 minutes');
     // from acid, a slow and sparse stretch leads to space (the slowest, sparsest genre) more
-    // often than anywhere else (acid itself tends to ae, so ae still comes up)
-    const picks = { acid: 0, ae: 0, dub: 0, space: 0 };
+    // often than anywhere else (acid itself tends to idm, so idm still comes up)
+    const picks = { acid: 0, idm: 0, dub: 0, space: 0 };
     for (let k = 0; k < 200; k++) {
-      const m = new RA.GenreDrift(new RA.Rng(k), { allowed: ['acid', 'ae', 'dub', 'space'] });
+      const m = new RA.GenreDrift(new RA.Rng(k), { allowed: ['acid', 'idm', 'dub', 'space'] });
       m.from = 'acid';
       m.lean = { energy: 0.27, bpm: 70, strength: 1 };
       picks[m.pickNext()]++;
     }
-    assert(picks.space > 1.2 * Math.max(picks.dub, picks.ae), `slow and sparse leads to space: ${JSON.stringify(picks)}`);
+    assert(picks.space > 1.2 * Math.max(picks.dub, picks.idm), `slow and sparse leads to space: ${JSON.stringify(picks)}`);
   });
 
   runner.test('Piano: harder notes are louder, and held notes decay naturally', async () => {

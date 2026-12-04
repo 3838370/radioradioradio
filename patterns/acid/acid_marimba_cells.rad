@@ -1,5 +1,5 @@
 // role: keys
-// genres: acid 1, ae 0.5
+// genres: acid 1, idm 0.5
 // energy: 0.25-1
 // frases: C3'' . c3' . . . c5' . c1' . c3'' . c1'' . . . c5' . c1'' . c3'' . . . c1'' . C5' . . . c3'' . C1' . c3' . c5' . . . c3'' . c1'' . . . C5' . c1'' . c3'' . . . c1'' . c5' . c3' . C3'' . . . c3 . C7 . . . C5' . C3' . c5 . c7 . c3' . c5' . c5 . C3' . c7 . c3 . c5' . . . . . c7 . c5 . c5' . c3' . c3 . c7 . c3' . c5' . c3 . c3' . C7 . . . C5' . c5 . . . c7 .
 params({ bell: 'dx_marimba' })

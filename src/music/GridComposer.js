@@ -334,7 +334,7 @@ export class GridComposer {
     const h = slow ? 3 : 4;
     const win = GridComposer.windows(cells, w, slow ? 1 : 4);
     if (!win.length) return null;
-    const chaos = ['ae', 'idm', 'glitch'].includes(o.genre) ? 0.6 : 0.3;
+    const chaos = ['idm', 'glitch'].includes(o.genre) ? 0.6 : 0.3;
     let best = null;
     const tries = o.tries || 24;
     for (let t = 0; t < tries; t++) {

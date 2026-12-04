@@ -1,0 +1,13 @@
+// fora: edm
+// role: perc
+// genres: idm 0.5
+// energy: 0.45-1
+// frases: 7x h h H h | h h H H | 3x h h H h | 2x h h h h h h H H | h h H | 2x h h h H H h h H h h h h | 4x h h h H | 2x H h h H h h h H h h h H | H
+params({ hat: 'hh' })
+fx({ lpf: 12000, rev: 0.1 })
+grid('grelha', [
+  '@>h h >H h h v%%h',
+  '>H v%%h h h H >%h',
+  'h >% v%% . . >',
+  'v%h >h >%H h* h* h*',
+], { h: { s: P.hat, n: 8, amp: 0.07 } }, { passo: 1/4, semente: 37902 })

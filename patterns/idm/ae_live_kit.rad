@@ -1,0 +1,12 @@
+// role: drums
+// genres: idm 1
+// energy: 0.3-1
+// frases: K . k+a1' p+b K k+b K+B k+a1' b k A1'+d k+a1' K . k+a1' b+f K k+b K+B k+a1' b k A1'+g k+a1' K i k+a1' b K k+b K+B k+a1' b k A1'+l k+a1' K m k+a1' b K k+b K+B k+a1' b K B K K j k+a1' a1'+b K k+b K+B k+a1' b k A1'+n k+a1' K l k+a1' a1'+b K k+b K+B k+a3 b k A3+l a3 K o k+a3 a3+b K k+b K+B k+a3 b k A3+j a3 K o k+a3 a3+b K k+b K+B k+a3 b k A3+p a3 K q k+a3 b+j K k+a3 K+B k+a3 b k A3+f a3 K d k+a3 b+i K k+b K+B k+a3 b k A3+e a3 K m k+a3 b+e K k+b K+B k+a3
+params({ metal: 'ae_fm_perc', machine: 'ae_grain' })
+fx({ lpf: 9000, crush: 0.12 })
+grid('grelha', [
+  '@>K o ka3 >a3b K >%kb KB v%%ka3',
+  'b kn A3j a3q v%%Ke >o ka3 >%a3b',
+  'K p d v%%f >%K g K >i',
+  '?K ol ka3 >%a3b >Km v%kb* KB* ka3',
+], { a: { som: P.machine, amp: 0.082, dur: 0.05, oitava: 1 }, b: { som: P.metal, amp: 0.248 }, d: { s: 'sid', n: 3, amp: 0.037 }, e: { s: 'sid', n: 0, amp: 0.037 }, f: { s: 'sid', n: 7, amp: 0.037 }, g: { s: 'sid', n: 1, amp: 0.043 }, i: { s: 'sid', n: 4, amp: 0.03 }, j: { s: 'sid', n: 11, amp: 0.037 }, k: { som: 'kick_synth', amp: 0.498 }, l: { s: 'sid', n: 10, amp: 0.043 }, m: { s: 'sid', n: 6, amp: 0.03 }, n: { s: 'sid', n: 8, amp: 0.037 }, o: { s: 'sid', n: 2, amp: 0.03 }, p: { s: 'sid', n: 5, amp: 0.037 }, q: { s: 'sid', n: 9, amp: 0.03 } }, { passo: 1/4, tom: 'a', semente: 62557 })

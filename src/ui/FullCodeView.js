@@ -20,7 +20,7 @@ export class FullCodeView {
   //   then one section per layer: the sounds it plays (inst lines, the drums rebuilt in code
   //   included, from info.sounds(layer)) and its code.
   static text(layers, info) {
-    const out = [`// BROKEN-RADIO · ${info.genre} · ${info.section} · ${info.bpm} bpm · ${info.key}`];
+    const out = [`// radioradioradio · ${info.genre} · ${info.section} · ${info.bpm} bpm · ${info.key}`];
     if (info.setup) out.push(info.setup);
     out.push('');
     for (const l of layers) {

@@ -1,0 +1,12 @@
+// role: perc
+// genres: idm 0.95
+// energy: 0.4-1
+// frases: p . a6' . . . . . . a1' . p . . b4' . p . a1' . . . a6' . d . . . P . . . . . . . p . P . . . b4' . . . . . . . a5' . . A5' . | 2x . . . a5' | . p . a1' . . . . . . a3 . p . . b6 . p . a3 . . . a1' . d . . . P . . . . . . . p . P . . . b6 . . . . . . . a7 . . A7 . | 2x . . . a7 | .
+params({ gl_crunch: 'gl_crunch', gl_buzz: 'gl_buzz', gl_hiss: 'gl_hiss', gl_ping: 'gl_ping' })
+fx({ crush: 0.31, lpf: 15000, rev: 0.08, delay: 0.06, amp: 0.85 })
+grid('grelha', [
+  '@>d > . . >%P v%%',
+  'v%%p . P . > >%',
+  '>%d v%% . . . >',
+  ">d >%a6' b4' . v%P* d",
+], { a: { som: P.gl_buzz, amp: 0.49, dur: 0.375, opts: { cutoff: 200 }, oitava: -2 }, b: { som: P.gl_hiss, amp: 0.43, dur: 1, opts: { cutoff: 9449 }, oitava: 0 }, d: { som: P.gl_ping, amp: 0.44, dur: 0.5 }, p: { som: P.gl_crunch, amp: 0.42, dur: 0.25, opts: { cutoff: 2325 } } }, { passo: 1/4, tom: 'a', semente: 49699 })

@@ -1,0 +1,12 @@
+// role: drums
+// genres: idm 1
+// energy: 0.3-1
+// frases: 3x K . . p+h b . . p+b H+b k . k+p k+H k k+b h k | K . . p+h b . . p+b H+b k . k+p k+H k k+b K K+B | 3x K . . p+h b . . p+b H+b h+b . k+p k+H k k+b h k | K . . p+h b . . b H+b
+params({ kick: '808bd', glitch: 'glitch2', hat: 'hh27', glitch2: 'blip' })
+fx({ lpf: 8000, crush: 0.15, delay: 0.1 })
+grid('grelha', [
+  '@>K . . >%ph >b . . v%%pb',
+  'v%%Hb k . >kp kH k kb >%h',
+  '>%K . . . v%% . . >',
+  '>K . . v%ph >%b . p pb*',
+], { b: { s: P.glitch, n: 3, amp: 0.231 }, h: { s: P.hat, n: 2, amp: 0.05 }, k: { s: P.kick, n: 9, amp: 0.576 }, p: { s: P.glitch2, n: 0, amp: 0.049 } }, { passo: 1/4, semente: 10497 })

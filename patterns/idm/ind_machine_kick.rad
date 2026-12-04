@@ -1,0 +1,12 @@
+// fora: edm
+// role: drums
+// genres: idm 1
+// energy: 0.3-1
+// frases: 3x k . h . k+s h h . k . h . k+s . . s | k . h . k+s h h . k . h . k+s s s S k . . . k+s h h . k . h . | 3x k+s . . s k . . . k+s h h . k . h h | k . k .
+fx({ lpf: 10000, crush: 0.08, rev: 0.12 })
+grid('grelha', [
+  '@>k . h . ks h >h v%%',
+  '>k . h . v%%ks . . >%s',
+  'k . . . >%ks . v%% >',
+  'v%k . h . >ks ?s >%s S*',
+], { h: { som: 'hat_synth', amp: 0.247 }, k: { som: 'kick_synth', amp: 0.785 }, s: { s: 'sequential', n: 0, amp: 0.351 } }, { passo: 1/4, semente: 85898 })

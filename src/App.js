@@ -59,11 +59,13 @@ import { Recorder } from './tools/Recorder.js';
 //
 // URL flags: ?fast=1 (genres last ~1 minute, pace divided by 8), ?seed=123 (repeatable choices)
 // Keys: N = change something now, T = skip genre forward, S = skip section, M = mute all,
-//       V = next view (cards / full code / sequencer), R = refresh,
+//       V = next view (cards / full code / sequencer), R = refresh, space = play / pause,
 //       1-8 = effect pads (hold; Shift+number latches)
 // On a code card: drag a number up/down to change it; click elsewhere to edit the code
 // (Ctrl/Cmd+Enter runs it, Esc closes); ≈ opens the layer's sound panel.
 export class App {
+  static NAME = 'RADIORADIORADIO'; // the radio's name, as the HUD and the start screen show it
+
   constructor() {
     const params = new URLSearchParams(location.search);
     this.fast = params.get('fast') === '1';
@@ -382,12 +384,27 @@ export class App {
 
   save() { this.store.save(this.snapshot()); }
 
-  exportState() { this.store.download('radio-ai.json', this.snapshot()); }
+  // Play / pause (▶ ❚❚ beside the name, or the space bar): the AudioContext stops, and with
+  // it the clock and the scheduler (they run on its time); play goes on from where it was.
+  async togglePause() {
+    if (this.state !== 'playing' || !this.ac) return;
+    if (this.paused) {
+      this.paused = false;
+      await this.ac.resume();
+      this.logger.add('▶ play', 'event');
+    } else {
+      this.paused = true;
+      await this.ac.suspend();
+      this.logger.add('❚❚ pausa', 'event');
+    }
+  }
+
+  exportState() { this.store.download('radioradioradio.json', this.snapshot()); }
 
   async importState(file) {
     try {
       const data = await this.store.readJson(file);
-      if (!data || ![2, 3].includes(data.version)) throw new Error('não é um ficheiro do Radio AI');
+      if (!data || ![2, 3].includes(data.version)) throw new Error('não é um ficheiro da radioradioradio');
       const current = this.snapshot();
       this.store.save({
         version: 3,
@@ -590,7 +607,7 @@ export class App {
   // layers and BLOQUEAR are left alone; a layer whose code isn't a grid is left as it is). The
   // music must breathe: a groove has to settle before it changes, so
   //   - each layer has its own pace (GRID_PACE: bars between its changes, by section; dub and
-  //     space twice as long, ae a bit shorter; more "variação", shorter), counted from when it
+  //     space twice as long, idm a bit shorter; more "variação", shorter), counted from when it
   //     came in (it plays as composed first);
   //   - only one layer changes in a bar, never in a bar where a layer comes in or goes out,
   //     and in calm sections only on even bars; the layer most overdue goes first;
@@ -612,7 +629,7 @@ export class App {
     dread: { shift: 3, shrink: 3, note: 4 }, release: { shrink: 6, note: 3 }, collapse: { shrink: 7, note: 2 },
     sparse: { note: 5, shrink: 3, grow: 1 }, suspense: { note: 4, grow: 2, shrink: 2 }, drift: { note: 5, grow: 2, shrink: 2, shift: 1 },
   };
-  static GENRE_PACE = { dub: 2, space: 1.6, acid: 1, ae: 0.75 };
+  static GENRE_PACE = { dub: 2, space: 1.6, acid: 1, idm: 0.75 };
   static CALM_GRID = ['sparse', 'drift', 'suspense', 'release', 'collapse'];
 
   // Bars until this layer's next change.
@@ -1085,6 +1102,7 @@ export class App {
       steered: this.arc.held,
       genres: this.drift.allowed,
       hover: (this.hud.hit(p.mouseX, p.mouseY) || {}).type,
+      paused: this.paused,
     });
     this.drawBottom(p, p.height - bottomH, bottomH);
     this.updateCursor(p);
@@ -1145,7 +1163,7 @@ export class App {
     p.textFont(T.font);
     p.textSize(T.size.title + 3);
     p.fill(T.bright);
-    App.tracked(p, 'BROKEN-RADIO', cx, cy - 52, 0.2);
+    App.tracked(p, App.NAME, cx, cy - 52, 0.2);
     p.textAlign(p.CENTER);
     p.textSize(T.size.small);
     p.fill(T.text);

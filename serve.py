@@ -135,7 +135,7 @@ if __name__ == '__main__':
         sys.exit(0)
     port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8765
     handler = functools.partial(NoCacheHandler, directory=ROOT)
-    print(f'Radio AI on http://localhost:{port}  (Ctrl+C to stop)')
+    print(f'radioradioradio on http://localhost:{port}  (Ctrl+C to stop)')
     # a long queue: the site fetches ~600 files at once on start, and the default (5)
     # sometimes refuses a few ("Failed to fetch")
     http.server.ThreadingHTTPServer.request_queue_size = 256

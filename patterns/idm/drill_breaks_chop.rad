@@ -1,0 +1,11 @@
+// role: drums
+// genres: idm 0.5
+// energy: 0.5-1
+// frases: 128x p
+fx({ lpf: 10000, crush: 0.08 })
+grid('grelha', [
+  '@>p p >%p p >p v%%p',
+  'v%%p p >p p p >%P',
+  '>%p . . . v%% >',
+  '>p p v%p ?p >%p p*',
+], { p: { s: 'breaks165', n: 0, amp: 0.6, rate: 0.463 } }, { passo: 1/4, semente: 7357 })

@@ -318,7 +318,7 @@ export class Composer {
     const I = (kind) => Composer.intent(kind, sec) * (W[kind] ? this.settings.get(W[kind]) : 1);
     const age = (l) => bar - (l.enteredBar == null ? bar : l.enteredBar);
     const dubby = w.dub || 0;
-    const collagey = (w.space || 0) + 0.3 * (w.ae || 0);
+    const collagey = (w.space || 0) + 0.3 * (w.idm || 0);
     const variation = this.deck.variation;
     const out = [];
     for (const l of free) {

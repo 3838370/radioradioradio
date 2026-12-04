@@ -1,0 +1,11 @@
+// role: lead
+// genres: idm 1
+// energy: 0.2-1
+// frases: 2x a3' . . . . . a7' . . . . . a3' . . . a1' . . . . . . . a3' . . . . . . . | 2x a5 . . . . . a2' . . . . . a5 . . . a3 . . . . . . . a5 . . . . . . .
+fx({ rev: 0.3, delay: 0.25, lpf: 5000 })
+grid('grelha', [
+  '@> . >% . a5 > v%%',
+  '. . > . v%% a5 >%',
+  ". . . . >%a2' v%% >",
+  '. . v% . >a5* >%a7 a7',
+], { a: { som: 'radio_tune', amp: 0.196, dur: 1.5, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 22876 })

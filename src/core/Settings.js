@@ -35,7 +35,7 @@ export class Settings extends Emitter {
     // the genres allowed to play (array of names); null = all. While the grid mode is built,
     // only these four (the others stay in the bank, switched off; their genre names can be
     // clicked back on)
-    { id: 'genres', def: ['acid', 'ae', 'dub', 'space'] },
+    { id: 'genres', def: ['acid', 'idm', 'dub', 'space'] },
     { id: 'genresV', def: 2 },             // which default genre choice the saved settings have
     { id: 'eq', def: null },               // master EQ { low, lomid, himid, high: { f, g } }; null = flat
     { id: 'genreTune', def: {} },          // the listener's values for genre parameters: { genre: { id: value } }
@@ -95,8 +95,14 @@ export class Settings extends Emitter {
       delete s.styles;
     }
     delete s.codedSamples;
-    // the four genres of the grid mode (ACID, AE, DUB, SPACE), once, over an older choice
-    if (saved && s.genresV !== 2) { s.genres = ['acid', 'ae', 'dub', 'space']; s.genresV = 2; }
+    // the four genres of the grid mode (ACID, IDM, DUB, SPACE), once, over an older choice
+    if (saved && s.genresV !== 2) { s.genres = ['acid', 'idm', 'dub', 'space']; s.genresV = 2; }
+    // AE is now IDM: in the genres allowed (off stays off) and in the PARAMS row's tuning
+    if (Array.isArray(s.genres)) s.genres = s.genres.map((g) => (g === 'ae' ? 'idm' : g));
+    if (s.genreTune && s.genreTune.ae) {
+      s.genreTune = Object.assign({}, s.genreTune, { idm: Object.assign({}, s.genreTune.ae, s.genreTune.idm) });
+      delete s.genreTune.ae;
+    }
     return s;
   }
 

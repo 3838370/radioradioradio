@@ -3,14 +3,14 @@ import { App } from '../App.js';
 import { Genres } from '../music/Genres.js';
 import { Theme } from './Theme.js';
 
-// Hud: two small terminal lines. Title, the genre drift (one meter per genre) and
-// [↻ REFRESH] on top; key, chord, tempo, bar, next change and energy below. Clicking a
+// Hud: two small terminal lines. Play/pause (▶ while playing, ❚❚ while paused), the name, the
+// genre drift (one meter per genre) and [↻ REFRESH] on top; key, chord, tempo, bar, next change and energy below. Clicking a
 // genre's name turns it on or off (struck-through genres never play).
 export class Hud {
   static HEIGHT = 50;
 
   constructor() {
-    this.hits = []; // { type: 'genre', g } | { type: 'refresh' }, with x, y, w, h
+    this.hits = []; // { type: 'genre', g } | { type: 'refresh' } | { type: 'play' }, with x, y, w, h
   }
 
   hit(mx, my) {
@@ -34,14 +34,20 @@ export class Hud {
     p.rect(0, 0, w, Hud.HEIGHT);
     p.fill(T.faint);
     p.rect(0, Hud.HEIGHT - 1, w, 1);
+    this.hits = [];
+    // play / pause, left of the name: the symbol is the state now (▶ playing, ❚❚ paused)
+    p.fill(s.hover === 'play' ? T.bright : T.text);
+    if (s.paused) { p.rect(14, 12, 3, 11); p.rect(20, 12, 3, 11); }
+    else p.triangle(14, 12, 14, 23, 23, 17.5);
+    this.hits.push({ type: 'play', x: 8, y: 6, w: 22, h: 22 });
+
     p.textFont(T.font);
     p.textSize(T.size.title);
     p.fill(T.bright);
-    const titleW = App.tracked(p, 'BROKEN-RADIO', 14, 21, 0.2, 'left');
+    const titleW = App.tracked(p, App.NAME, 32, 21, 0.2, 'left');
 
     p.textSize(T.size.small);
-    let x = 14 + titleW + 18;
-    this.hits = [];
+    let x = 32 + titleW + 18;
     for (const g of Genres.LIST) {
       const wgt = s.weights[g];
       const on = s.genres.includes(g);

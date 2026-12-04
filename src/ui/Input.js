@@ -18,6 +18,7 @@ export class Input {
     const top = this.app.hud.hit(mx, my);
     if (top) {
       if (top.type === 'refresh') this.app.composer.refreshAll();
+      else if (top.type === 'play') this.app.togglePause();
       else this.app.toggleGenre(top.g);
       return;
     }
@@ -214,6 +215,7 @@ export class Input {
       return false;
     }
     const k = p.key.toLowerCase();
+    if (k === ' ') { this.app.togglePause(); return false; } // (no page scroll)
     if (k === 'n') { this.app.composer.forceMove(); this.app.logger.add('(mudança pedida)'); }
     if (k === 't') this.app.composer.skipGenre();
     if (k === 's') this.app.composer.skipSection();

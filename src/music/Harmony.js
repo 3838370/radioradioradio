@@ -4,7 +4,7 @@ import { Genres } from './Genres.js';
 
 // Harmony: key, mode and chord progression. Chords are stacked in thirds from the mode,
 // so every chord is diatonic. Progressions are scale degrees (0 = tonic); each chord lasts
-// `barsPerChord` bars (the genre's chordBars: slow in acid and ae, quicker in saw and boc).
+// `barsPerChord` bars (the genre's chordBars: slow in acid and idm, quicker in saw and boc).
 // Changes are requested at any time and applied on the next 4-bar boundary; a key change
 // can be held back until a calm moment (applyPending(false)).
 export class Harmony {

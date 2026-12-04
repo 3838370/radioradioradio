@@ -1,5 +1,5 @@
 // role: drums
-// genres: acid 1, ae 0.5
+// genres: acid 1, idm 0.5
 // energy: 0.4-1
 // frases: P+B b b b B+d b p+b b . | 3x . p+b b B+d b b b P+B b b b B+d b p+b b B | . p+b b b+d b+d b+d B+d | 3x P+B b b b B+d b p+b b B . p+b b B+d b b b | P+B b b b B+d b p+b b B . p+b b b+d b+d b+d B+d
 fx({ lpf: 8000, crush: 0.08 })

@@ -1,0 +1,11 @@
+// role: texture
+// genres: idm 1
+// energy: 0.2-1
+// frases: . . . . p . . . . . . . p . b . d . e . f . . . g . d . . . . . . . d . p . f . d | 9x . | f . . . i . . . p . . . e . j . . . . . f . . . . . l . . . . . m . m . n | 2x . . . o | 9x . | o . q . . . . . . . r | 13x .
+fx({ delay: 0.3, rev: 0.25, crush: 0.3 })
+grid('grelha', [
+  '@> >m >%n o v%%p',
+  '. g >p v%%i >%b',
+  '. v%%j l >%p% >p',
+  '?p >%e v%bq >f dr',
+], { b: { s: 'speechless', n: 8, amp: 0.2 }, d: { s: 'speechless', n: 3, amp: 0.2, rate: 0.7 }, e: { s: 'speechless', n: 1, amp: 0.2, rate: 0.7 }, f: { s: 'speechless', n: 2, amp: 0.2, rate: 1.4 }, g: { s: 'speechless', n: 4, amp: 0.2, rate: 1.4 }, i: { s: 'speechless', n: 0, amp: 0.2, rate: 1.4 }, j: { s: 'speechless', n: 5, amp: 0.2 }, l: { s: 'speechless', n: 9, amp: 0.2, rate: 0.7 }, m: { s: 'numbers', n: 8, amp: 0.2, rate: 1.4 }, n: { s: 'numbers', n: 9, amp: 0.2 }, o: { s: 'numbers', n: 0, amp: 0.2 }, p: { s: 'speechless', n: 6, amp: 0.2, rate: 1.4 }, q: { s: 'numbers', n: 6, amp: 0.2, rate: 1.4 }, r: { s: 'numbers', n: 7, amp: 0.2 } }, { passo: 1/4, semente: 82358 })

@@ -1,4 +1,4 @@
-# BROKEN-RADIO
+# radioradioradio
 
 An endless IDM radio written as live code. It composes in the browser, forever:
 every sound you hear is a few lines of code on screen, and you can watch them change,
@@ -32,7 +32,7 @@ Click **▶ TUNE IN**. The radio drifts between four IDM genres:
 | **ACID** | Aphex Twin's acid and braindance: raw 303, 808/909 | ~132 |
 | **DUB** | dub techno and Gas | ~120 |
 | **SPACE** | drifting space ambient and collage | ~84 |
-| **AE** | Autechre live: generated, shifting rhythms, harsh FM, no tonic | ~118 |
+| **IDM** | Autechre live: generated, shifting rhythms, harsh FM, no tonic | ~118 |
 
 It moves along an arc of sections. Tension comes fast (**surge**: full and accelerating) or
 slow (**dread**: heavy and dark; **suspense**: empty, drones and risers), between calmer

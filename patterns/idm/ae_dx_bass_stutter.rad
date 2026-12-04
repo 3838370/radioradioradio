@@ -1,0 +1,12 @@
+// role: bass
+// genres: idm 1
+// energy: 0.4-1
+// frases: 4x a1 . | . . . . a1 . a1' . a1 . . | 2x . . . a1 | . a1 . a1' | 2x . . . a1 | 2x . a1 . . | 13x . | a1 . . . a1 a1 | 10x . | 2x a1 . . . | 4x a1 . | . . a1' . a1 a1 . . a1 | 2x . a1 . . | . . . . . . | 5x . a1 | . a1' .
+params({ sub: 'dx_bass' })
+fx({ lpf: 1600, crush: 0.12 })
+grid('grelha', [
+  '@> . . >% a1 . . v%%',
+  'a1 a1 . > v%% . . >%',
+  'v%% . . . >%a3 . . >',
+  '>%a1 ?a1 . v% >a1 . a1* .',
+], { a: { som: P.sub, amp: 0.304, dur: 0.25, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 81063 })

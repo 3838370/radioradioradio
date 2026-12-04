@@ -1,4 +1,4 @@
-# BROKEN-RADIO: running it, how it's built, and growing the pattern bank
+# radioradioradio: running it, how it's built, and growing the pattern bank
 
 The radio never plays AI audio. It plays **grids**. The `patterns/` files hold the bank of
 AI-written layers, each a grid made from its phrases, and the composer picks, recomposes,
@@ -7,9 +7,9 @@ drifts slowly (8–20 minutes each) through four IDM genres, each at its own tem
 - **acid** (~132 BPM): Aphex Twin's acid and braindance (*Analord*, *Richard D. James Album*). Raw 303, 808/909, odd-interval motifs.
 - **dub** (~120 BPM): dub techno and Gas. Chord stabs into long delays, a muffled kick.
 - **space** (~84 BPM): drifting space ambient (*Aethereon*) and FSOL collage.
-- **ae** (~118 BPM): Autechre (*AE_LIVE 2016–2018*). Generated, shifting rhythms, harsh FM, lines with no tonic.
+- **idm** (~118 BPM; called ae before, old saves and patterns map to it): Autechre (*AE_LIVE 2016–2018*). Generated, shifting rhythms, harsh FM, lines with no tonic.
 
-The order is drawn at random, leaning on each genre's `tends` (`src/music/Genres.js`) (acid into ae, ae into acid or space, space into dub...). The genres of earlier versions (fog, deep, atmos, rave, industrial) map to these, both in saved choices and in your saved patterns' flavours; SAW, DRILL, BOC, MINIMAL and DARK were taken out (their patterns that also served these four moved into their folders).
+The order is drawn at random, leaning on each genre's `tends` (`src/music/Genres.js`) (acid into idm, idm into acid or space, space into dub...). The genres of earlier versions (fog, deep, atmos, rave, industrial) map to these, both in saved choices and in your saved patterns' flavours; SAW, DRILL, BOC, MINIMAL and DARK were taken out (their patterns that also served these four moved into their folders).
 
 On top of the genre, an **arc** moves through sections, following a **set plan**: a set of 20-40 minutes (PARAMS **set**, 30 by default) whose energy starts low, rises in waves to a peak about two thirds in, holds a little and comes down; then the next set. The next section is drawn by how close its level is to the plan then (and whether the plan rises or falls), by the genre, and from gradual passages only (never from a peak or tension straight to sparse; a genre hand-over from a busy section goes through release). Sections last at least 16 bars. The composer's energy is half the plan, half the genre and section; the layer count and the grids' pace follow it. `radio.simulate()` draws it (.svg). Tension comes two ways, fast or slow:
 
@@ -29,10 +29,10 @@ On top of the genre, an **arc** moves through sections, following a **set plan**
 - With density on **auto**, the section gives the range of layers and the genre's energy picks within it.
 - Each genre prefers some sections and avoids others, and caps the layers:
   - acid → build, tension and surge;
-  - ae → surge, suspense, collapse and dread;
+  - idm → surge, suspense, collapse and dread;
   - dub → drift, build and dread;
   - space → sparse, suspense and drift (at most 4 layers);
-  - acid and ae → up to 6 layers.
+  - acid and idm → up to 6 layers.
 - Over hours, auto spends about a quarter of the time on 1–2 layers, 45% on 3–4 and 30% on 5–6, and over 40% in tense sections.
 
 **Steering by hand.** When density or tempo is on manual, the radio reads what you're doing and holds the arc in the matching section. The HUD shows it with **MANUAL** next to the section name.
@@ -50,7 +50,7 @@ On top of the genre, an **arc** moves through sections, following a **set plan**
 When you tick auto again, the arc carries on from that section and keeps your **register**:
 - The next sections are drawn close to it in level and tempo, staying in the same one included.
 - The tempo stays near yours.
-- The next genre leans towards genres of similar intensity and tempo (slow and sparse → space, dub; full and fast → acid, ae).
+- The next genre leans towards genres of similar intensity and tempo (slow and sparse → space, dub; full and fast → acid, idm).
 
 The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½ minutes, gone at 5. After that the radio wanders freely again.
 
@@ -135,7 +135,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
 
 ## Code map (ES modules: one class per file, each importing what it uses)
 - `src/main.js` starts the radio; `src/all.js` re-exports everything (the tests use it).
-- `src/core`: Emitter, Settings (every knob and PARAMS parameter, described once in `SCHEMA` and `GENRE_SCHEMA`), Store (localStorage `radio-ai-v3`), Rng, Logger, MathUtil
+- `src/core`: Emitter, Settings (every knob and PARAMS parameter, described once in `SCHEMA` and `GENRE_SCHEMA`), Store (localStorage `radioradioradio-v3`, read from `radio-ai-v3` once), Rng, Logger, MathUtil
 - `src/audio`:
   - Clock and Scheduler (lookahead timing)
   - SampleLibrary (Dirt-Samples)
@@ -158,7 +158,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
   - PatternLoader (reads `patterns/**/*.rad`), PatternBank
   - Composer: decides every move. Count changes come first, then a misfit for the genre, then one move drawn by score from: swap, new version, timbre, reset, dropout (dub drop for 1–4 bars), reharmonise, collage phrase, tempo push or drag. Scores depend on the variation knob, the section (`Composer.INTENT`), the genre, the PARAMS weights and the layer's age. Before a section changes there's a break or a fill. It shares the work out to:
     - Layers: the layers playing and their life (enter, fade out, replace, params, mute, lock, edits)
-    - Transitions: genre hand-overs (through a quiet section), key changes when calm, and how each layer comes in and goes out: a style over phrases of 4 bars, played on its Bus (transition lowpass/highpass and a throw send to the delay). In: filter opens, drums tops first with the kick on the "1", a plain fade, or at once (first layers, a beat right after a break = a composed drop). Out: filter closes, dub echo throw, the grid empties bar by bar (IDM/ae), a rare tape stop in collapse. Drums/bass swaps overlap with the new tops and swap the lows on the "1"; never two basslines
+    - Transitions: genre hand-overs (through a quiet section), key changes when calm, and how each layer comes in and goes out: a style over phrases of 4 bars, played on its Bus (transition lowpass/highpass and a throw send to the delay). In: filter opens, drums tops first with the kick on the "1", a plain fade, or at once (first layers, a beat right after a break = a composed drop). Out: filter closes, dub echo throw, the grid empties bar by bar (IDM), a rare tape stop in collapse. Drums/bass swaps overlap with the new tops and swap the lows on the "1"; never two basslines
     - Steering: what the listener does by hand (manual layers and tempo pick a section)
     - FxAuto: effect pads, delay jumps, breaks and fills
 - `src/ui`: ControlPanel and ParamsBar (HTML: the top bar and the PARAMS row), Input (mouse and keys), CardGrid, CodeCard, CodeHighlighter, Hud, LogView, Spectrum, Theme, and the side panels
@@ -172,7 +172,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
 You are writing layers for an endless IDM radio. Each layer is a **grid**: rows of cells that
 cursors walk, Befunge-style, playing the sounds they land on. Write **N new patterns** with
 role **ROLE** (`drums`, `perc`, `bass`, `keys`, `lead` or `texture`) for the genre **GENRE**
-(one of `acid`, `dub`, `space`, `ae`; see the list at the top of this file). Nothing EDM: no
+(one of `acid`, `dub`, `space`, `idm`; see the list at the top of this file). Nothing EDM: no
 supersaws, hoovers, risers with drops, festival stabs or "yeah" shouts. Melodies should not
 close like songs.
 

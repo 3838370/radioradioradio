@@ -1,0 +1,11 @@
+// role: bass
+// genres: idm 0.6
+// energy: 0.2-1
+// frases: 8x a1 . . .
+params({ fm_bass: 'ae_bass' })
+fx({ lpf: 600, crush: 0.05 })
+grid('grelha', [
+  '@>a1 >% . v%%',
+  'v%% > . >%a1',
+  '>%a6, v% . >',
+], { a: { som: P.fm_bass, amp: 0.288, dur: 4, oitava: 0 } }, { passo: 1, ciclo: 4, tom: 'a', semente: 87814 })

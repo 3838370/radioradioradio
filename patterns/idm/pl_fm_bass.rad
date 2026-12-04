@@ -1,0 +1,12 @@
+// role: bass
+// genres: idm 1
+// energy: 0.3-1
+// frases: . a1 . a1 . a1 a1' . a1 . a5 . a1 a1 . a1 . a5 . a5 . a5 a5 . a1' . a5 . a5 a1 . a1 . a1 . a1' . a1 a5 . a5 . a1' . a1' a1' . a1 . a1 . a1' . a5 a5 . a5 . a1 . a1 a1' . a1 . a1 . a5 . a1' a5 . a1' . a1' . a1 a1' | 2x . a5 . a1 | a1 . a1 . a5 . a1 a1 . a1' . a1' a1 . a1 . a1 . a1 a1 . a1' . a1 . a1 a5 . . a5 . a1 | 2x . a1 . a1 .
+params({ sub: 'fm_sub' })
+fx({ rev: 0.1, delay: 0.15 })
+grid('grelha', [
+  "@> a1 > a1 . a1 >%a1' v%%",
+  ". v%%a1' . a1 . a1 >a1' >%",
+  '. >%a1 v%% . . . . >',
+  "a1' > >%a5 ? a5 a1 v% a1*",
+], { a: { som: P.sub, amp: 0.5, oitava: -1 } }, { passo: 1/4, tom: 'a', semente: 68692 })

@@ -23,7 +23,7 @@ export class Genres {
     // 808/909, odd-interval motifs. Sits on one or two chords.
     acid: {
       label: 'acid', tempo: 132, intensity: 0.75, chordBars: [8, 16], wow: 0.8,
-      tends: { ae: 2.5, dub: 1.5, space: 0.5 },
+      tends: { idm: 2.5, dub: 1.5, space: 0.5 },
       sections: { prefer: ['build', 'tension', 'surge'], avoid: ['sparse'], cap: 6 },
       modes: ['phrygian', 'aeolian', 'dorian'],
       progressions: [[0], [0, 1], [0, 0, 0, 6], [0, 6], [0, 0, 1, 0], [0, 4], [0, 0, 5, 1], [0, 3]],
@@ -35,7 +35,7 @@ export class Genres {
     // dub techno and Gas: chord stabs into long delays, muffled kick, hiss. One chord for minutes.
     dub: {
       label: 'dub', tempo: 120, intensity: 0.5, chordBars: [8, 16], wow: 1.1,
-      tends: { space: 2, acid: 1.5, ae: 1 },
+      tends: { space: 2, acid: 1.5, idm: 1 },
       sections: { prefer: ['drift', 'build', 'dread'], avoid: ['peak'], cap: 5 },
       modes: ['dorian', 'aeolian'],
       progressions: [[0], [0, 0, 0, 3], [0, 0, 5, 0], [0, 3], [0, 0, 0, 6], [0, 5], [0, 0, 3, 5], [3, 0], [0, 6, 0, 0], [0, 4, 0, 0], [0, 0, 5, 5], [0, 0, 3, 3]],
@@ -47,7 +47,7 @@ export class Genres {
     // drifting space ambient (Aethereon) and FSOL collage.
     space: {
       label: 'space', tempo: 84, intensity: 0.3, chordBars: [4, 8], wow: 1.2,
-      tends: { dub: 2, ae: 1.5, acid: 0.8 },
+      tends: { dub: 2, idm: 1.5, acid: 0.8 },
       sections: { prefer: ['sparse', 'suspense', 'drift'], avoid: ['surge', 'peak'], cap: 4 },
       modes: ['lydian', 'dorian', 'aeolian'],
       progressions: [[0, 4], [0, 1, 0, 4], [0, 5, 3, 4], [0, 2, 3, 1], [0, 3], [0, 1], [3, 0], [0, 5, 4, 3], [0, 2], [0, 4, 5, 3], [1, 0, 3, 0], [0, 6]],
@@ -57,8 +57,8 @@ export class Genres {
       kits: { kick: ['808bd', 'bd'], hat: ['hh27'], rim: ['click', 'tok'], perc: ['tabla', 'perc', 'tok'], kit: ['dr', 'odx'], nature: ['birds', 'birds3', 'crow', 'insect', 'wind', 'outdoor'], space: ['space', 'cosmicg', 'bubble', 'future'], voice: ['speechless'] },
     },
     // Autechre (AE_LIVE 2016-2018): generated, shifting rhythms, harsh FM, no tonic.
-    ae: {
-      label: 'ae', tempo: 118, intensity: 0.65, chordBars: [8, 16], wow: 0.7,
+    idm: {
+      label: 'idm', tempo: 118, intensity: 0.65, chordBars: [8, 16], wow: 0.7,
       tends: { acid: 2, space: 1.5, dub: 1 },
       sections: { prefer: ['surge', 'suspense', 'collapse', 'dread'], avoid: ['drift'], cap: 6 },
       modes: ['phrygian', 'locrian', 'dorian'],
@@ -75,7 +75,7 @@ export class Genres {
 
   // The genres of earlier versions, and where they went (saved choices and your patterns).
   // SAW, DRILL, BOC, MINIMAL and DARK left with the grid mode: their names are dropped.
-  static OLD = { fog: ['dub'], deep: ['space'], atmos: ['space'], rave: ['acid'], industrial: ['ae'] };
+  static OLD = { fog: ['dub'], deep: ['space'], atmos: ['space'], rave: ['acid'], industrial: ['idm'], ae: ['idm'] }; // (ae is now idm)
 
   // The listener's values for some fields (Settings: GENRE_SCHEMA, set in the PARAMS row),
   // { genre: { id: value } }, laid over the table by of().

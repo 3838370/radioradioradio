@@ -1,5 +1,5 @@
 // role: lead
-// genres: acid 1, ae 0.7
+// genres: acid 1, idm 0.7
 // energy: 0.4-1
 // frases: A7' . . . a5' . a1' . A5 . . . . . . . A7' . . . . . . . a5 . . . . . . | 5x . a7' | . . . . . . . A5' . . . a5' . a1' . a1 . . . . . . . A1' . . . a7 . a3 . A1 . . . . . . . a1' . . . . . a3 . a1 . . . . . . | 4x . a2' | . a1' . . . . . . . A7 . . . . . a1 . A3 . . . . . . .
 params({ lead: 'sync_lead' })

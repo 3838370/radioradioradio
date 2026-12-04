@@ -1,7 +1,7 @@
 import { Genres } from './Genres.js';
 
 // PatternBank: the AI-written patterns, with lookup by role and fit to the current genres.
-// Pattern: { id, role, genres: { saw?, boc?, ae? ... (see Genres) }, energy: [min, max], code }
+// Pattern: { id, role, genres: { acid?, dub?, space?, idm? (see Genres) }, energy: [min, max], code }
 export class PatternBank {
   static ROLES = ['drums', 'perc', 'bass', 'keys', 'lead', 'texture'];
   // what each role is called on screen

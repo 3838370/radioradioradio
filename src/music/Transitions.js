@@ -33,22 +33,22 @@ export class Transitions {
   //   out  filtro    the lowpass closes (the bass down to its sub), drums lose the kick first
   //                  (highpass rising); the level falls over the bars
   //        eco       a dub throw: the last beats go into the delay and keep ringing (dub, space)
-  //        esvaziar  the grid loses its sounds bar by bar until almost nothing is left (IDM, ae)
+  //        esvaziar  the grid loses its sounds bar by bar until almost nothing is left (IDM)
   //        troca     drums or bass swapped: the new drums play their tops over the old ones and
   //                  the kick swaps on the "1" of the next phrase; the old bass dims and the new
   //                  one comes in on that "1": never two basslines
   //        fita      the tape stops (rare: collapse, the last layer)
   //        corte     at once ("fade out" at 0)
   // How long: PARAMS "fade in" / "fade out" are phrases of 4 bars (1 = 4 bars), half that in
-  // busy sections, half as long again in calm ones and in dub and space, less in ae; at most 16.
+  // busy sections, half as long again in calm ones and in dub and space, less in idm; at most 16.
   static BUSY = ['build', 'tension', 'surge', 'peak'];
   static OUT_STYLES = { // per genre: how its layers like to leave
     dub: { filtro: 2, eco: 3, esvaziar: 0.5 },
     space: { filtro: 2, eco: 2.5, esvaziar: 0.5 },
-    ae: { filtro: 1, eco: 0.7, esvaziar: 3 },
+    idm: { filtro: 1, eco: 0.7, esvaziar: 3 },
     acid: { filtro: 3, eco: 0.7, esvaziar: 1 },
   };
-  static GENRE_LENGTH = { dub: 1.5, space: 1.5, ae: 0.75, acid: 1 };
+  static GENRE_LENGTH = { dub: 1.5, space: 1.5, idm: 0.75, acid: 1 };
   static LABELS = { filtro: 'filtro', fade: 'fade', graves: 'graves no 1', troca: 'troca de graves', corte: 'corte', eco: 'eco', esvaziar: 'esvazia', fita: 'fita para' };
 
   plan(style, bars, extra = {}) {

@@ -1,0 +1,12 @@
+// role: lead
+// genres: idm 1
+// energy: 0.2-1
+// frases: A5'' A5' . . . . a2' A5'' . . a5 . a2'' a2' . a5' . . a5 . a2' a5'' a5' a5'' . . a2'' a2' a5'' a5' . . . a2'' a2' . a5' . A5 . a2'' A2' . . a5'' A5 A5 A2'' . . a5' . . A5 . a2' a5'' a5' . a5 a5 a2'' a2' . . . A7, . a4' a4 a7' A7 . A7, . a4' a4 A7' a7 . . . a4' a4 a7' A7 . a7, . a4' A4 | 2x . a7 . . . a4' a4 | . a7 A7' . . . a4 . A7 a7' a7, . a4' a4 . . . . . A4' a4 A7' .
+params({ machine: 'ae_grain' })
+fx({ rev: 0.3, delay: 0.3 })
+grid('grelha', [
+  "@> a7 . . . >a4' v%%a4",
+  ">A5'' v%%A5' . . . . >%a2'",
+  '. >%a7 . . . v%% >',
+  "v%a5'' >a5' . a5 a5 >%a2'' a2'*",
+], { a: { som: P.machine, amp: 0.121, dur: 0.5, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 57489 })
