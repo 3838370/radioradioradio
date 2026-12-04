@@ -40,25 +40,35 @@ export class AudioEngine {
     this.master.biquad.Q.value = 0.7;
     this.eq = new Equalizer(ac);
     this.master.disconnect();
-    // the mix's width (mid/side): L' = L·(1+w)/2 + R·(1-w)/2, and the mirror for R'
+    // the mix's width (mid/side): M = (L+R)/2, S = (L-R)/2 high-passed at 120 Hz (the lows
+    // stay in the middle, however wide the rest), L' = M + w·S, R' = M - w·S
     this.widthIn = ac.createChannelSplitter(2);
     this.widthOut = ac.createChannelMerger(2);
-    this.widthGains = [0, 1, 2, 3].map(() => ac.createGain());
-    const [ll, rl, rr, lr] = this.widthGains;
+    const gain = (v) => { const n = ac.createGain(); n.gain.value = v; return n; };
     this.master.connect(this.widthIn);
-    this.widthIn.connect(ll, 0); ll.connect(this.widthOut, 0, 0);
-    this.widthIn.connect(rl, 1); rl.connect(this.widthOut, 0, 0);
-    this.widthIn.connect(rr, 1); rr.connect(this.widthOut, 0, 1);
-    this.widthIn.connect(lr, 0); lr.connect(this.widthOut, 0, 1);
+    this.mid = gain(1);
+    const sideIn = gain(1);
+    const sl = gain(0.5), sr = gain(-0.5), ml = gain(0.5), mr = gain(0.5);
+    this.widthIn.connect(ml, 0); this.widthIn.connect(mr, 1); ml.connect(this.mid); mr.connect(this.mid);
+    this.widthIn.connect(sl, 0); this.widthIn.connect(sr, 1); sl.connect(sideIn); sr.connect(sideIn);
+    this.sideHp = ac.createBiquadFilter();
+    this.sideHp.type = 'highpass';
+    this.sideHp.frequency.value = 120;
+    this.sideHp.Q.value = 0.7;
+    sideIn.connect(this.sideHp);
+    this.sideGain = gain(1);
+    const flip = gain(-1);
+    this.sideHp.connect(this.sideGain);
+    this.mid.connect(this.widthOut, 0, 0); this.mid.connect(this.widthOut, 0, 1);
+    this.sideGain.connect(this.widthOut, 0, 0); this.sideGain.connect(flip); flip.connect(this.widthOut, 0, 1);
     this.widthOut.connect(this.eq.input);
     // the mix's mid and side as played (before the width), measured by autoWidth()
     this.midA = ac.createAnalyser();
     this.sideA = ac.createAnalyser();
     this.midA.fftSize = this.sideA.fftSize = 16384;
-    const tap = (ch, to, g) => { const n = ac.createGain(); n.gain.value = g; this.widthIn.connect(n, ch); n.connect(to); };
-    tap(0, this.midA, 0.5); tap(1, this.midA, 0.5); tap(0, this.sideA, 0.5); tap(1, this.sideA, -0.5);
-    const hush = ac.createGain();
-    hush.gain.value = 0;
+    this.mid.connect(this.midA);
+    this.sideHp.connect(this.sideA);
+    const hush = gain(0);
     this.midA.connect(hush); this.sideA.connect(hush); hush.connect(ac.destination);
     this.stereo = { autopan: 0, pingpong: 0, width: 1, target: 0 };
     this.setWidth(1);
@@ -127,12 +137,9 @@ export class AudioEngine {
 
   bus(id) { return this.buses.get(id) || null; }
 
-  // The mix's width: 1 as played, 0 mono, up to 1.8 wider.
+  // The mix's width: 1 as played (but its lows, always in the middle), 0 mono, up to 1.8 wider.
   setWidth(w, time = this.ac.currentTime) {
-    const v = MathUtil.clamp(w, 0, 1.8);
-    const [ll, rl, rr, lr] = this.widthGains;
-    for (const g of [ll, rr]) g.gain.setTargetAtTime((1 + v) / 2, time, 0.5);
-    for (const g of [rl, lr]) g.gain.setTargetAtTime((1 - v) / 2, time, 0.5);
+    this.sideGain.gain.setTargetAtTime(MathUtil.clamp(w, 0, 1.8), time, 0.5);
   }
 
   // The genre's and section's stereo (Composer, every bar): { autopan, pingpong, width }.
@@ -145,18 +152,22 @@ export class AudioEngine {
     for (const [id, bus] of this.buses) bus.autoPan(Mixer.autoPanFor(id).depth * this.stereo.autopan, null, time);
   }
 
-  // The width that brings the mix to its target (stereo.target: side / mid as heard), from
-  // the mix as it is now (a wide drone narrows, an almost mono mix opens up to 1.8); called
-  // every bar, eased. -> { heard (side / mid before), width } or null (silence, no target)
+  // The width that brings the mix to its target (stereo.target: side / mid energy as heard,
+  // 0 mono; the width scales the side, so its energy by width²), from the mix as it is now
+  // (a wide drone narrows, an almost mono mix opens up to 1.8); called every bar. The energies
+  // are summed over the last bars (about 8: a loud moment or a quiet mid doesn't swing it),
+  // as a recording of the mix measures them.
+  // -> { heard (side / mid energy before), width } or null (silence, no target)
   autoWidth() {
     const t = this.stereo.target;
     if (!t) return null;
     const buf = this.widthBuf || (this.widthBuf = new Float32Array(this.midA.fftSize));
-    const rms = (a) => { a.getFloatTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) s += buf[k] * buf[k]; return Math.sqrt(s / buf.length); };
-    const m = rms(this.midA), sd = rms(this.sideA);
-    if (m < 1e-3) return null;
-    const heard = sd / m;
-    const want = MathUtil.clamp(t / Math.max(heard, 1e-3), 0.4, 1.8);
+    const energy = (a) => { a.getFloatTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) s += buf[k] * buf[k]; return s / buf.length; };
+    this.accM = 0.88 * (this.accM || 0) + energy(this.midA);
+    this.accS = 0.88 * (this.accS || 0) + energy(this.sideA);
+    if (this.accM < 1e-5) return null;
+    const heard = this.accS / this.accM;
+    const want = MathUtil.clamp(Math.sqrt(t / Math.max(heard, 1e-4)), 0.4, 1.8);
     this.autoW = this.autoW == null ? want : this.autoW + 0.35 * (want - this.autoW);
     this.setWidth(this.autoW);
     return { heard, width: this.autoW };
