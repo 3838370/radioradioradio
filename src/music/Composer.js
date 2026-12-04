@@ -141,11 +141,11 @@ export class Composer {
   pace() { return this.fast ? Math.max(1, Math.round(this.basePace() / 8)) : this.basePace(); }
 
   // Pace on auto alternates periods of short and long paces: busy sections (build, tension,
-  // surge, peak) lean to short ones (4-16 bars, lots happening), calm ones (sparse, drift,
+  // surge, peak) lean to short ones (8-16 bars, lots happening), calm ones (sparse, drift,
   // suspense, release, collapse) to long ones (32-64, letting things breathe), dread in
   // between. A period lasts 32-96 bars, or until the section changes.
   static AUTO_PACE = {
-    busy: [[4, 1], [8, 2], [16, 2], [32, 0.5]],
+    busy: [[8, 2], [16, 2], [32, 1]],
     middle: [[8, 1], [16, 2], [32, 1.5]],
     calm: [[16, 1], [32, 2], [48, 1.5], [64, 1]],
   };
@@ -183,7 +183,7 @@ export class Composer {
     const offTarget = Math.abs(this.deck.size - target) >= 1;
     const w = this.drift.weights();
     const outOfGenre = [...this.deck.values()].some((l) => !l.locked && this.misfit(l, w));
-    if (offTarget) return Math.min(this.pace(), this.fast ? 1 : 2);
+    if (offTarget) return Math.min(this.pace(), this.fast ? 1 : 4); // a layer a phrase
     return building || outOfGenre ? Math.min(this.pace(), this.fast ? 1 : 4) : this.pace();
   }
 
@@ -239,19 +239,17 @@ export class Composer {
 
   // ───── moves ─────
 
-  // Adds or drops layers toward the target. Far from it, two enter or leave at once, so
-  // the count catches up quickly. Returns whether it did anything.
+  // Adds or drops a layer toward the target: one at a time, a phrase apart (interval()), so
+  // each is heard coming in or going out on its own. The very first two come in together, so
+  // it's never one sound alone for long. Returns whether it did anything.
   moveCount(bar) {
     const target = this.target();
     if (this.deck.size < target) {
-      for (let k = Math.min(2, target - this.deck.size); k > 0; k--) this.add(bar);
+      for (let k = this.deck.size === 0 ? Math.min(2, target) : 1; k > 0; k--) this.add(bar);
       return true;
     }
     if (this.deck.size > target && this.deck.free().length) {
-      for (let k = Math.min(2, this.deck.size - target); k > 0; k--) {
-        const left = this.deck.free();
-        if (left.length) this.drop(bar, left);
-      }
+      this.drop(bar, this.deck.free());
       return true;
     }
     return false;

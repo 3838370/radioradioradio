@@ -836,6 +836,43 @@
     for (let k = 0; k < 50; k++) assert(h.reharm('dub', rng, false).key == null, 'not with a fixed key');
   });
 
+  runner.test('Grid changes have a direction: grow plays more, shrink less, shift keeps the sounds', () => {
+    const G = RA.GridGen;
+    equal([G.weight('.'), G.weight('k'), G.weight('K'), G.weight('k*'), G.weight('kh'), G.weight('>a3'), G.weight('h%')], [0, 1, 1.25, 1.5, 2, 1, 0.5]);
+    const rows = ['@>K . h . v%%', '>%s . h k .', 'v% . . h >', '>k . s h* .'];
+    const letters = ['k', 's', 'h'];
+    const total = (rs) => rs.join(' ').split(/\s+/).reduce((s, c) => s + G.weight(c), 0);
+    const gen = new G(new RA.Rng(3));
+    for (let k = 0; k < 40; k++) {
+      const up = gen.safe(rows, letters, () => gen.directed(rows, letters, {}, 'grow'), null, 5);
+      if (up) assert(total(up.rows) > total(rows), 'grow: ' + up.from + ' → ' + up.to);
+      const down = gen.safe(rows, letters, () => gen.directed(rows, letters, {}, 'shrink'), null, 5);
+      if (down) assert(total(down.rows) < total(rows), 'shrink: ' + down.from + ' → ' + down.to);
+      const sh = gen.directed(rows, letters, {}, 'shift');
+      if (sh) equal(Math.round(total(sh.rows) * 100), Math.round(total(rows) * 100), 'shift keeps how much plays');
+    }
+    // a note change needs notes; without them it moves things instead
+    assert(gen.directed(rows, letters, {}, 'note').x2 != null, 'no notes: a shift');
+  });
+
+  runner.test('Simulator report: changes a layer, layers changing together, cuts, sections', () => {
+    const bars = [];
+    for (let b = 0; b < 32; b++) bars.push({ bar: b, section: b < 16 ? 'tension' : 'sparse', genre: 'dub', layers: 2, bpm: 120 });
+    const events = [
+      { bar: 0, at: 0, role: 'drums', kind: 'in', seconds: 0.03 },
+      { bar: 0, at: 0, role: 'keys', kind: 'in', seconds: 2 },
+      { bar: 4, role: 'keys', kind: 'grid' }, { bar: 4, role: 'drums', kind: 'grid' },
+      { bar: 8, role: 'keys', kind: 'grid' },
+      { bar: 12, at: 16, role: 'drums', kind: 'out', seconds: 0.05 },
+    ];
+    const r = RA.Simulator.report({ minutes: 1, bars, events, log: [{ bar: 3, msg: 'compasso 3: break' }] });
+    equal([r.grid.changes, r.grid.perLayerPer4Bars, r.grid.barsBetween], [3, 0.19, 4]);
+    equal([r.layers.in, r.layers.out, r.layers.cuts, r.layers.cutRoles], [2, 1, 1, ['drums']], 'the first layers are not cuts');
+    equal([r.together.barsWithChange, r.together.barsWithTwoOrMore, r.together.most], [4, 2, 2]);
+    equal([r.sections.count, r.sections.jumpsBusyToCalm.length, r.events.breaks], [2, 1, 1]);
+    assert(/1 min, 32 compassos/.test(RA.Simulator.text(r)), 'the text');
+  });
+
   runner.test('Pace on auto: short periods in busy sections, long ones in calm sections, never the same twice', () => {
     const fake = (section) => ({ arc: { section }, rng: new RA.Rng(7), autoPace: 32, paceUntil: 0, nextMove: 999, pace() { return this.autoPace; }, logger: { add() {} } });
     const avg = (section) => {
@@ -851,7 +888,9 @@
       return sum / 200;
     };
     const busy = avg('surge'), calm = avg('drift'), dread = avg('dread');
-    assert(busy < 16 && calm > 30 && dread > busy && dread < calm, `average pace: surge ${busy}, dread ${dread}, drift ${calm}`);
+    // (busy: 8-32 bars since v5's phase 1; 4 was too restless)
+    assert(busy >= 8 && busy < 20 && calm > 30 && dread > busy && dread < calm, `average pace: surge ${busy}, dread ${dread}, drift ${calm}`);
+    assert(!RA.Composer.AUTO_PACE.busy.some(([p]) => p < 8), 'no pace under 8 bars');
   });
 
   runner.test('Decision scheme: section intents shape the moves', () => {

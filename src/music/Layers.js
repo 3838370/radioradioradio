@@ -16,6 +16,7 @@ export class Layers {
     this.serial = 0;
     this.recent = [];              // last pattern ids heard, avoided when choosing
     this.solos = new Set();        // roles on solo [S]: when any is on, only they are heard
+    this.marks = new Set();        // bars where a layer comes in or goes out (no grid changes then)
     this.memory = new Memory(); // everything heard this session (fatigue, versions)
     this.variation = new Variation({
       rng: c.rng,
@@ -66,6 +67,12 @@ export class Layers {
     return true;
   }
 
+  // A bar where a layer comes in or goes out: that is the bar's change (App.gridTick).
+  mark(bar) {
+    this.marks.add(bar);
+    if (this.marks.size > 64) this.marks.delete(Math.min(...this.marks));
+  }
+
   remember(id) {
     this.recent.push(id);
     if (this.recent.length > 12) this.recent.shift();
@@ -103,6 +110,7 @@ export class Layers {
     const res = coder.load(layer, code, startBeat);
     if (!res.ok) { logger.add(`saltei ${pattern.id}: ${res.error}`, 'err'); return null; }
     layer.enteredBar = startBar;
+    this.mark(startBar);
     if (made) layer.gridSource = made.material; // (what a new piece of its grid is made of)
     layer.changes = base === r.code ? r.changes : [];
     this.memory.note(pattern.id, base === r.code ? r.sig : null, startBar);
@@ -120,6 +128,7 @@ export class Layers {
     const { audio, clock, scheduler, coder, emitter } = this.c;
     if (this.map.get(layer.role) === layer) this.map.delete(layer.role);
     const startBeat = startBar * 4;
+    this.mark(startBar);
     const bus = audio.bus(layer.id);
     if (bus) bus.fade(0, seconds, Math.max(audio.ac.currentTime, clock.timeOf(startBeat)));
     scheduler.at(startBeat + Math.ceil(seconds / clock.spb()) + 1, () => {

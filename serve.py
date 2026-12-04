@@ -10,6 +10,9 @@
 #   DELETE /instrumentos/<papel>/<grupo>/<nome>.inst  deletes it
 # and rewrites instrumentos/index.txt after each. Only .inst files under instrumentos/,
 # only from this computer (127.0.0.1).
+# And it keeps what the radio measures and records (radio.simulate(), radio.record()):
+#   PUT    /__render/<nome>.(wav|md|json)          writes it to renders/ (or to the folder
+#                                                  given with --renders <pasta>)
 import functools
 import json
 import http.server
@@ -19,6 +22,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SOUND = re.compile(r'^/instrumentos/([a-z0-9_]+)/([a-z0-9_]+)/([a-z0-9_]+)\.inst$')
+RENDER = re.compile(r'^/__render/([a-z0-9_.-]+\.(?:wav|md|json))$')
+RENDERS = os.path.join(ROOT, 'renders')
+if '--renders' in sys.argv:
+    RENDERS = os.path.abspath(sys.argv[sys.argv.index('--renders') + 1])
 
 
 def write_bundle(folder, ext):
@@ -88,6 +95,15 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
         return os.path.join(ROOT, 'instrumentos', m.group(1), m.group(2), m.group(3) + '.inst')
 
     def do_PUT(self):
+        m = RENDER.match(self.path.split('?')[0])
+        if m:
+            if self.client_address[0] != '127.0.0.1':
+                return self.reply(403, 'só a partir deste computador')
+            body = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            os.makedirs(RENDERS, exist_ok=True)
+            with open(os.path.join(RENDERS, m.group(1)), 'wb') as f:
+                f.write(body)
+            return self.reply(200, 'gravado')
         path = self.sound_path()
         if not path:
             return
@@ -117,7 +133,7 @@ if __name__ == '__main__':
     if '--bundle' in sys.argv:
         print(f'bundles: {n_pat} padrões, {n_inst} sons')
         sys.exit(0)
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 8765
     handler = functools.partial(NoCacheHandler, directory=ROOT)
     print(f'Radio AI on http://localhost:{port}  (Ctrl+C to stop)')
     # a long queue: the site fetches ~600 files at once on start, and the default (5)

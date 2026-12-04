@@ -61,7 +61,13 @@ export class Scheduler {
     const now = this.ac.currentTime;
     // After a sleeping timer (background tab), resume from now instead of flooding late notes.
     if (clock.time < now - 0.05) clock.time = now + 0.02;
-    const horizon = now + (document.hidden ? 1.5 : 0.12);
+    this.runTo(now + (document.hidden ? 1.5 : 0.12));
+  }
+
+  // Advances the clock step by step until its audio time reaches `horizon`, firing what is
+  // due (the timer does it in real time; tools/Simulator.js as fast as it can).
+  runTo(horizon) {
+    const clock = this.clock;
     while (clock.time < horizon) {
       const end = clock.beat + this.step;
       // Repeat while something new lands in this window (e.g. a loop that was just started).

@@ -51,6 +51,8 @@ import { GridMaker } from './music/GridMaker.js';
 import { Sketch } from '../lib/draw/sketch.js';
 import { SoundOut, loadBuffer } from '../lib/audio/effects.js';
 import { Loudness } from '../lib/audio/loudness.js';
+import { Simulator } from './tools/Simulator.js';
+import { Recorder } from './tools/Recorder.js';
 
 // App: builds every component, wires them together and runs the sketch (lib/draw/sketch.js:
 // the canvas, its draw loop, the mouse and the keys).
@@ -321,6 +323,38 @@ export class App {
     this.logger.add('dica: arrasta números no código · clica num cartão para editar · ≈ abre o som da camada', 'event');
   }
 
+  // ───── measuring and recording (the console, or ?sim / ?rec; see tools/) ─────
+
+  // Writes a file through the local server (serve.py: PUT /__render/<name>, into its
+  // renders folder). Returns whether it was written.
+  async saveRender(name, body) {
+    try { return (await fetch('/__render/' + encodeURIComponent(name), { method: 'PUT', body })).ok; } catch (e) { return false; }
+  }
+
+  // radio.simulate(60): 60 minutes without sound, as fast as possible; the report goes to the
+  // console and to <name>.md / .json. The radio can't be heard afterwards (reload the page).
+  async simulate(minutes = 60, name = 'simulacao') {
+    if (this.state !== 'playing') throw new Error('sintoniza primeiro (▶)');
+    this.logger.add(`simulação: ${minutes} min sem som…`, 'event');
+    let shown = 0;
+    const r = await new Simulator(this).run(minutes, (f) => { if (f - shown >= 0.1) { shown = f; console.log(`simulação ${Math.round(f * 100)}%`); } });
+    const text = Simulator.text(r);
+    console.log(text);
+    await this.saveRender(name + '.md', text);
+    await this.saveRender(name + '.json', JSON.stringify(r, null, 1));
+    return r;
+  }
+
+  // radio.record(180): the next 180 seconds of the mix as a WAV (the volume can stay at 0).
+  async record(seconds = 180, name = 'gravacao') {
+    if (this.state !== 'playing') throw new Error('sintoniza primeiro (▶)');
+    this.logger.add(`a gravar ${seconds} s…`, 'event');
+    const wav = await Recorder.record(this, seconds);
+    const ok = await this.saveRender(name + '.wav', wav);
+    this.logger.add(ok ? `gravado: ${name}.wav` : 'não consegui gravar (o servidor local serve.py?)', ok ? 'event' : 'err');
+    return ok;
+  }
+
   // The one AudioContext, made on first use (in the ▶ click, or when a sample is dropped).
   audioContext() {
     if (!this.ac) {
@@ -548,86 +582,141 @@ export class App {
   }
 
   // Once a bar (Composer.onBarHook, whatever view is open) the grids keep changing (locked
-  // layers and BLOQUEAR are left alone; a layer whose code isn't a grid — the listener's own
-  // code — is left as it is):
-  //   - a grid stuck in a silent loop (an arrow facing another, a row of dots) is unstuck now;
-  //   - in a build-up (subida, tensão, ímpeto) two cells swap what they play most bars (their
-  //     arrows stay): the same sounds, as often, in a new order, so it grows restless;
-  //   - otherwise one cell changes at the start of a phrase (more often with more "variação"):
-  //     a sound in or out, a roll, an accent, how often an arrow turns, or a note (another of
-  //     the sound's notes, or a step or two along the mode);
-  //   - now and then, every 16 bars, a new piece: the grid composed again from its phrases
-  //     (GridComposer: other phrases may lead, other variations, other junctions);
-  //     the cursors start again from the top left.
-  // Every change is tried first: it must keep every sound playing at about the same density,
-  // reach as many rows, and not trap the cursors where they are now. There's no way back:
-  // what plays is the grid.
-  static GRID_BUILD = ['build', 'tension', 'surge'];
+  // layers and BLOQUEAR are left alone; a layer whose code isn't a grid is left as it is). The
+  // music must breathe: a groove has to settle before it changes, so
+  //   - each layer has its own pace (GRID_PACE: bars between its changes, by section; dub and
+  //     space twice as long, ae a bit shorter; more "variação", shorter), counted from when it
+  //     came in (it plays as composed first);
+  //   - only one layer changes in a bar, never in a bar where a layer comes in or goes out,
+  //     and in calm sections only on even bars; the layer most overdue goes first;
+  //   - a change goes where the section goes (GRID_DIR): a build-up grows (a sound comes in, a
+  //     roll, an accent), a release shrinks, tension moves things around (two cells swap), a
+  //     peak holds (a note now and then); never past ×1.6 or under ×0.5 of the grid as it came in;
+  //   - now and then (32 bars on) a new piece: the grid composed again from its phrases
+  //     (GridComposer) comes in a row a bar, the cursors carrying on where they are;
+  //   - a grid stuck in a silent loop is unstuck at once (that is not a change, it's a repair).
+  // Every change is tried first (GridGen.safe): every sound keeps playing, as many rows are
+  // reached, and the cursors aren't trapped where they are now.
+  static GRID_PACE = {
+    sparse: [12, 24], drift: [8, 16], suspense: [8, 16], release: [8, 16], collapse: [8, 16],
+    build: [4, 8], tension: [4, 8], surge: [4, 8], dread: [6, 12], peak: [8, 16],
+  };
+  static GRID_DIR = {
+    build: { grow: 6, note: 2, shift: 1 }, surge: { grow: 6, shift: 2, note: 1 },
+    tension: { shift: 4, grow: 3, note: 3 }, peak: { note: 3, shift: 1 },
+    dread: { shift: 3, shrink: 3, note: 4 }, release: { shrink: 6, note: 3 }, collapse: { shrink: 7, note: 2 },
+    sparse: { note: 5, shrink: 3, grow: 1 }, suspense: { note: 4, grow: 2, shrink: 2 }, drift: { note: 5, grow: 2, shrink: 2, shift: 1 },
+  };
+  static GENRE_PACE = { dub: 2, space: 1.6, acid: 1, ae: 0.75 };
+  static CALM_GRID = ['sparse', 'drift', 'suspense', 'release', 'collapse'];
+
+  // Bars until this layer's next change.
+  gridPace() {
+    const [lo, hi] = App.GRID_PACE[this.arc.section] || [8, 16];
+    const genre = App.GENRE_PACE[this.composer.genre] || 1;
+    const v = this.settings.get('variation');
+    return Math.max(2, Math.round(this.rng.int(lo, hi) * genre * (1.3 - 0.6 * v)));
+  }
+
+  // A layer's grid as gridTick works on it, or null (locked, edited, not an instrument grid).
+  gridOf(layer) {
+    if (layer.locked || layer.editing) return null;
+    const name = Object.keys(layer.grids || {})[0];
+    const g = name && layer.grids[name];
+    if (!g || g.opts.tipo !== 'instrumento') return null;
+    const cells = CodeTools.gridCells(layer.code, name);
+    if (!cells) return null;
+    const rows = cells.map((r) => r.join(' '));
+    // its phrases (the pattern's "// frases:"; a grid without them: its own cells, as they
+    // came in) and each tonal sound's notes in them, as cell endings
+    const source = layer.gridSource || (layer.gridSource = { cells: GridMaker.cellsOf(rows), passo: g.opts.passo });
+    const live = layer.vars && layer.vars.get('grid:' + name);
+    return { name, g, rows, letters: Object.keys(g.sounds), source, notes: GridMaker.notesOf(source.cells), cursors: live && live.cursors, seed: g.opts.semente };
+  }
 
   gridTick(bar) {
     if (this.settings.get('freeze')) return;
-    const variation = this.settings.get('variation');
-    const build = App.GRID_BUILD.includes(this.arc.section);
+    const gen = new GridGen(this.rng);
+    const due = [];
     for (const layer of this.composer.layers.values()) {
-      if (layer.locked || layer.editing) continue;
-      const names = Object.keys(layer.grids || {});
-      if (!names.length) continue;
-      const name = names[0], g = layer.grids[name];
-      if (g.opts.tipo !== 'instrumento') continue;
-      const cells = CodeTools.gridCells(layer.code, name);
-      if (!cells) continue;
-      const rows = cells.map((r) => r.join(' '));
-      const letters = Object.keys(g.sounds);
-      // its phrases (the pattern's "// frases:"; a grid without them: its own cells, as they
-      // came in) and each tonal sound's notes in them, as cell endings
-      const source = layer.gridSource || (layer.gridSource = { cells: GridMaker.cellsOf(rows), passo: g.opts.passo });
-      const notes = GridMaker.notesOf(source.cells);
-      const live = layer.vars && layer.vars.get('grid:' + name);
-      const cursors = live && live.cursors;
-      const gen = new GridGen(this.rng);
-      const show = (raw) => this.gridView.label(raw, { own: true, g }, bar);
-      const seed = g.opts.semente;
-      if (bar % 16 === 0 && bar - (layer.gridBar != null ? layer.gridBar : layer.enteredBar || 0) >= 16 && gen.health(rows, letters, null, seed).ok && this.rng.chance(0.25 + 0.35 * variation)) {
-        // a new piece: composed again from its phrases (only with the grid's own sounds, all
-        // of them)
-        let fresh = null;
-        const made = new GridComposer(this.rng).compose(source, { role: layer.role, genre: this.drift.dominant(), fresh: true, semente: seed });
-        if (made && !made.fails.length && made.letters.every((l) => g.sounds[l]) && gen.health(made.rows, letters, null, seed).ok) fresh = made.rows;
-        if (fresh) {
-          const cellsNew = fresh.map((r) => r.trim().split(/\s+/));
-          const w = Math.max(...cellsNew.map((r) => r.length));
-          const sized = w !== g.w || cellsNew.length !== g.h ? CodeTools.resizeGrid(layer.code, name, w, cellsNew.length) : layer.code;
-          const code = CodeTools.setGridCells(sized, name, cellsNew);
-          if (this.setLayerCode(layer, code, 'grelha: música nova')) {
-            layer.gridBar = bar;
-            if (layer.vars) layer.vars.delete('grid:' + name); // (the cursors from the start)
-          }
-          continue;
-        }
+      const G = this.gridOf(layer);
+      if (!G) continue;
+      const now = gen.health(G.rows, G.letters, G.cursors, G.seed);
+      if (layer.gridBase == null) layer.gridBase = now.density || 0.1;
+      if (layer.gridNext == null) layer.gridNext = (layer.enteredBar || 0) + this.gridPace();
+      // a repair, at once
+      if (!now.ok) {
+        const mu = gen.safe(G.rows, G.letters, () => gen.mutate(G.rows, G.letters, G.notes), G.cursors, G.seed);
+        if (mu) this.applyGridChange(layer, G, mu, 'grelha encravada, solta', bar);
+        continue;
       }
-      let mu = null, desc = '';
-      if (!gen.health(rows, letters, cursors, seed).ok) {
-        mu = gen.safe(rows, letters, () => gen.mutate(rows, letters, notes), cursors, seed);
-        desc = 'grelha encravada, solta';
-      } else if (build && this.rng.chance(0.5 + 0.4 * variation)) {
-        mu = gen.safe(rows, letters, () => gen.swap(rows), cursors, seed);
-        desc = 'subida: troca';
-      } else if (bar % 4 === 0 && this.rng.chance(0.3 + 0.7 * variation)) {
-        const note = Object.keys(notes).length && this.rng.chance(0.4);
-        mu = gen.safe(rows, letters, () => (note ? gen.nota(rows, notes) : gen.mutate(rows, letters, notes)), cursors, seed);
-        desc = note ? 'grelha: nota' : 'grelha muda';
-      }
-      if (!mu) continue;
-      let code = CodeTools.setGridCell(layer.code, name, mu.x, mu.y, mu.to);
-      if (mu.x2 != null) code = CodeTools.setGridCell(code, name, mu.x2, mu.y2, mu.to2);
-      // what changed, as the view shows it (E3 → G3); an arrow that only turns more or less
-      // often: "v 1/4 → v 1/2"; else (an accent on a note) the cells as written: ">a1 → >A1"
-      const turn = (raw) => { const p = GridGen.split(raw).pre.replace('@', ''); const n = (p.match(/%/g) || []).length; return p ? `${p[0]} ${n ? '1/' + 2 ** n : 'sempre'}` : ''; };
-      const what = show(mu.from) !== show(mu.to) ? `${show(mu.from)} → ${show(mu.to)}`
-        : turn(mu.from) !== turn(mu.to) ? `${turn(mu.from)} → ${turn(mu.to)}` : `${mu.from} → ${mu.to}`;
-      const where = mu.x2 != null ? `(${mu.x + 1},${mu.y + 1}) ↔ (${mu.x2 + 1},${mu.y2 + 1})` : `(${mu.x + 1},${mu.y + 1}): ${what}`;
-      this.setLayerCode(layer, code, `${desc} ${where}`);
+      if (layer.morph || bar >= layer.gridNext) due.push({ layer, G, now });
     }
+    if (!due.length || this.composer.deck.marks.has(bar)) return;
+    if (App.CALM_GRID.includes(this.arc.section) && bar % 2) return;
+    // one layer this bar: a new piece coming in goes on; else the one waiting longest
+    const pick = due.find((d) => d.layer.morph) || due.sort((x, y) => x.layer.gridNext - y.layer.gridNext || this.rng.float(-1, 1))[0];
+    const { layer, G, now } = pick;
+    if (layer.morph) return this.morphRow(layer, G, gen, bar);
+    layer.gridNext = bar + this.gridPace();
+    // a new piece, now and then
+    const since = bar - (layer.gridBar != null ? layer.gridBar : layer.enteredBar || 0);
+    if (since >= 32 && this.rng.chance(0.15 + 0.2 * this.settings.get('variation'))) {
+      const made = new GridComposer(this.rng).compose(G.source, { role: layer.role, genre: this.drift.dominant(), fresh: true, semente: G.seed });
+      const rows = made && made.rows.map((r) => r.trim());
+      if (rows && !made.fails.length && made.letters.every((l) => G.g.sounds[l]) && rows.length === G.g.h
+        && rows.every((r) => r.split(/\s+/).length === G.g.w) && gen.health(rows, G.letters, null, G.seed).ok) {
+        layer.morph = { rows, order: this.rng.shuffle([...rows.keys()]), done: 0 };
+        layer.gridBar = bar;
+        return this.morphRow(layer, G, gen, bar);
+      }
+    }
+    // a change in the section's direction (within ×0.5…×1.6 of the grid as it came in)
+    const weights = Object.assign({}, App.GRID_DIR[this.arc.section] || { note: 1, shift: 1 });
+    if (now.density > layer.gridBase * 1.6) delete weights.grow;
+    if (now.density < layer.gridBase * 0.5) delete weights.shrink;
+    if (!Object.keys(G.notes).length) delete weights.note;
+    const options = Object.entries(weights);
+    if (!options.length) return;
+    const dir = this.rng.weighted(options);
+    const mu = gen.safe(G.rows, G.letters, () => gen.directed(G.rows, G.letters, G.notes, dir), G.cursors, G.seed);
+    if (mu) this.applyGridChange(layer, G, mu, { grow: 'grelha cresce', shrink: 'grelha encolhe', shift: 'grelha desloca', note: 'grelha: nota' }[dir], bar);
+  }
+
+  // The next row of a new piece; when one can't come in yet (the grid would get stuck) it
+  // waits for the others, and what is left comes in at once at the end.
+  morphRow(layer, G, gen, bar) {
+    const m = layer.morph;
+    const cells = G.rows.map((r) => r.split(/\s+/));
+    let y = null;
+    for (const k of m.order) {
+      const next = cells.map((r, i) => (i === k ? m.rows[k] : r.join(' ')));
+      if (gen.health(next, G.letters, G.cursors, G.seed).ok) { y = k; break; }
+    }
+    const rows = y == null ? m.rows : G.rows.map((r, i) => (i === y ? m.rows[i] : r));
+    m.order = y == null ? [] : m.order.filter((k) => k !== y);
+    m.done++;
+    const code = CodeTools.setGridCells(layer.code, G.name, rows.map((r) => r.split(/\s+/)));
+    const total = m.done + m.order.length;
+    this.setLayerCode(layer, code, `grelha: música nova, linha ${m.done} de ${total}`);
+    if (!m.order.length) {
+      layer.morph = null;
+      layer.gridBase = gen.health(rows, G.letters, null, G.seed).density || layer.gridBase;
+      layer.gridNext = bar + this.gridPace();
+    }
+  }
+
+  // Writes a cell change into the layer's code and logs it, as the GRELHA view shows it
+  // (E3 → G3; an arrow that only turns more or less often: "v 1/4 → v 1/2").
+  applyGridChange(layer, G, mu, desc, bar) {
+    let code = CodeTools.setGridCell(layer.code, G.name, mu.x, mu.y, mu.to);
+    if (mu.x2 != null) code = CodeTools.setGridCell(code, G.name, mu.x2, mu.y2, mu.to2);
+    const show = (raw) => this.gridView.label(raw, { own: true, g: G.g }, bar);
+    const turn = (raw) => { const p = GridGen.split(raw).pre.replace('@', ''); const n = (p.match(/%/g) || []).length; return p ? `${p[0]} ${n ? '1/' + 2 ** n : 'sempre'}` : ''; };
+    const what = show(mu.from) !== show(mu.to) ? `${show(mu.from)} → ${show(mu.to)}`
+      : turn(mu.from) !== turn(mu.to) ? `${turn(mu.from)} → ${turn(mu.to)}` : `${mu.from} → ${mu.to}`;
+    const where = mu.x2 != null ? `(${mu.x + 1},${mu.y + 1}) ↔ (${mu.x2 + 1},${mu.y2 + 1})` : `(${mu.x + 1},${mu.y + 1}): ${what}`;
+    this.setLayerCode(layer, code, `${desc} ${where}`);
   }
 
   // The instrument a grid cell plays: its first sound letter, or the grid's tonal sound for

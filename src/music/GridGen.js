@@ -70,8 +70,34 @@ export class GridGen {
     return better;
   }
 
+  // How much a cell plays: its sounds (a note is one), a roll half more, an accent a quarter;
+  // half that when it plays half the time (%).
+  static weight(cell) {
+    const c = GridGen.split(cell);
+    if (!c.body) return 0;
+    const n = c.body.replace(/[1-7]['’,]*/g, '').length || 1;
+    return (n + (c.mods.includes('*') ? 0.5 : 0) + (/[A-Z]/.test(c.body) ? 0.25 : 0)) * (c.mods.includes('%') ? 0.5 : 1);
+  }
+
+  // A change with a direction (what the section asks for, App.gridTick):
+  //   grow    it plays more: a sound comes into a silent cell, a roll, an accent, a second sound
+  //   shrink  it plays less: a sound falls silent, a roll or an accent goes
+  //   shift   what plays moves: two cells swap (the same sounds, as often, another order)
+  //   note    a note changes (another of the sound's notes, or a step or two of the mode)
+  // -> { x, y, from, to } (shift: and x2, y2, to2, rows), or null
+  directed(rows, letters, notes, dir) {
+    if (dir === 'shift') return this.swap(rows);
+    if (dir === 'note') return this.nota(rows, notes) || this.directed(rows, letters, notes, 'shift');
+    for (let t = 0; t < 16; t++) {
+      const mu = this.mutate(rows, letters, notes);
+      const d = GridGen.weight(mu.to) - GridGen.weight(mu.from);
+      if (dir === 'grow' ? d > 0 : d < 0) return mu;
+    }
+    return null;
+  }
+
   // Two cells swap what they play (their arrows stay where they are): the same sounds, as
-  // often, in another order; what a build-up does, a few times a bar.
+  // often, in another order.
   // -> { x, y, from, to, x2, y2, to2, rows }
   swap(rows) {
     const cells = rows.map((r) => r.trim().split(/\s+/));
