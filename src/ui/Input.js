@@ -188,6 +188,12 @@ export class Input {
     if (!d) return;
     if (d.type === 'xy') { this.app.xy.set(p.mouseX, p.mouseY); return; }
     if (d.type === 'eq') { this.app.eqCurve.move(p.mouseX, p.mouseY); return; }
+    if (d.type === 'codeswipe') { // (the phone: the full code, a row per line height)
+      const lh = this.app.grid.metrics(p, p.width - 24).lh;
+      const rows = Math.trunc((d.y - p.mouseY) / lh);
+      if (rows) { this.app.fullCode.scroll = Math.max(0, this.app.fullCode.scroll + rows); d.y -= rows * lh; }
+      return;
+    }
     if (d.type === 'swipe') { this.app.grid.wheel(d.y - p.mouseY); d.y = p.mouseY; return; }
     const dy = d.y0 - p.mouseY;
     if (Math.abs(dy) > 2) d.moved = true;

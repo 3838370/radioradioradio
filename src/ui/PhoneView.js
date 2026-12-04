@@ -1,14 +1,13 @@
 import { App } from '../App.js';
 import { Arc } from '../music/Arc.js';
 import { Genres } from '../music/Genres.js';
-import { PatternBank } from '../music/PatternBank.js';
 import { Theme } from './Theme.js';
 
 // PhoneView: the stage on a phone (App.phone, see PhoneView.QUERY). The radio plays the same;
 // the stage shows only what a finger can use: play / pause, the genres (a tap turns one on or
-// off), where the set is, the layers playing, the XY pad (filter ←→, space ↕), the EQ and the
-// spectrum, and a note that
-// the code, the grids and the panels are on the computer. The strip above keeps variação,
+// off), where the set is, the full code (live, to read and copy), a row with the EQ, the
+// spectrum and the XY pad (filter ←→, space ↕), and a note that editing the code, the grids and
+// the panels are on the computer. The strip above keeps variação,
 // densidade and volume; the effect pads stay below (styles.css, body.phone).
 export class PhoneView {
   // a touch screen this small (portrait or landscape); styles.css has the same media query
@@ -38,6 +37,10 @@ export class PhoneView {
     } else if (app.eqCurve && app.eqCurve.contains(mx, my)) {
       app.drag = { type: 'eq' };
       app.eqCurve.press(mx, my);
+    } else if (app.fullCode.contains(mx, my)) {
+      const b = app.fullCode.hit(mx, my);
+      if (b && b.type === 'copy') app.copyFullCode();
+      else app.drag = { type: 'codeswipe', y: my }; // a finger scrolls the code (Input.dragMove)
     }
   }
 
@@ -106,37 +109,28 @@ export class PhoneView {
     p.text(`COMPASSO ${app.composer.bar}`, w - 14, y);
     p.textAlign(p.LEFT);
 
-    // the layers playing; each lights up as its code plays
-    y += 24;
-    const layers = [...app.composer.layers.values()];
-    const cols = 3, lw = (w - 24) / cols;
-    layers.forEach((l, i) => {
-      const x = 12 + (i % cols) * lw, ly = y + Math.floor(i / cols) * 18;
-      const card = app.grid.cards.get(l.id);
-      const lit = card && card.flashAt && now - card.flashAt < 160;
-      p.fill(l.muted ? T.faint : lit ? T.bright : T.dim);
-      p.rect(x + 2, ly - 7, 5, 5);
-      p.text(PatternBank.roleLabel(l.role).toUpperCase(), x + 12, ly);
-    });
-    y += Math.max(1, Math.ceil(layers.length / cols)) * 18 + 4;
-
-    // the note at the foot; above it the EQ (dragged) and the spectrum, as on the computer;
-    // the XY pad in the space left
+    // the note at the foot; above it one row: the EQ (dragged), the spectrum, the level and
+    // the XY pad (filter ←→, space ↕), as on the computer
     const noteY = h - 30;
-    const eqH = 86, eqY = noteY - 24 - eqH;
-    const size = Math.max(60, Math.min(w - 28, eqY - 26 - y - 8));
-    const px = (w - size) / 2 + 6;
-    app.xy.draw(p, px, y, size, size);
-    app.meter.draw(p, px - 14, y, 5, size, app.audio && app.audio.mixer ? app.audio.mixer.level() : null);
-    p.noStroke();
-    p.fill(T.dim);
-    p.text('FILTRO ←→ · ESPAÇO ↕', px, y + size + 14);
+    const rowH = 86, rowY = noteY - 24 - rowH;
+    const xyX = w - 12 - rowH;
+    app.xy.draw(p, xyX, rowY, rowH, rowH);
+    app.meter.draw(p, xyX - 14, rowY, 5, rowH, app.audio && app.audio.mixer ? app.audio.mixer.level() : null);
     if (app.eqCurve && app.spectrum) {
-      const eqW = Math.round((w - 24) * 0.42);
-      app.eqCurve.draw(p, 12, eqY, eqW, eqH);
-      app.spectrum.draw(p, 12 + eqW + 12, eqY + 13, w - 24 - eqW - 12, eqH - 14);
-      p.noStroke();
+      const room = xyX - 22 - 12;
+      const eqW = Math.round(room * 0.5);
+      app.eqCurve.draw(p, 12, rowY, eqW, rowH);
+      app.spectrum.draw(p, 12 + eqW + 10, rowY + 13, room - eqW - 10, rowH - 14);
     }
+    p.noStroke();
+
+    // the full code, live, in the space between (a finger scrolls it; [COPIAR] copies it)
+    y += 14;
+    const layers = [...app.composer.layers.values()];
+    const m = app.grid.metrics(p, w - 24);
+    const flashes = layers.map((l) => (app.grid.cards.get(l.id) || {}).flashAt || 0);
+    app.fullCode.draw(p, 12, y, w - 24, Math.max(40, rowY - 12 - y), m, app.fullCodeText(), flashes, now, ['copy']);
+    p.noStroke();
 
     p.fill(T.faint);
     p.rect(12, noteY - 16, w - 24, 1);
@@ -144,7 +138,7 @@ export class PhoneView {
     p.fill(T.text);
     p.text(PhoneView.NOTE.join(' '), w / 2, noteY);
     p.fill(T.dim);
-    p.text('CÓDIGO · GRELHAS · PAINÉIS', w / 2, noteY + 16);
+    p.text('EDITAR O CÓDIGO · GRELHAS · PAINÉIS', w / 2, noteY + 16);
     p.textAlign(p.LEFT);
   }
 };

@@ -58,8 +58,9 @@ export class FullCodeView {
 
   wheel(dy) { this.scroll = Math.max(0, this.scroll + Math.sign(dy) * 3); }
 
-  // flashes: one flash time per layer, in the same order as the sections
-  draw(p, x, y, w, h, m, text, flashes, now) {
+  // flashes: one flash time per layer, in the same order as the sections; buttons: which of
+  // [EDITAR] [COPIAR] [COLAR] to show (all; a phone shows only COPIAR)
+  draw(p, x, y, w, h, m, text, flashes, now, buttons = ['paste', 'copy', 'edit']) {
     const T = Theme;
     this.rect = { x, y, w, h };
     this.hits = [];
@@ -80,6 +81,7 @@ export class FullCodeView {
     let bx = x + w - m.pad;
     // [COLAR] loads a whole program (copied from here) back into the radio; [COPIAR] copies it
     for (const [type, label, lit] of [['paste', pasted ? '[COLADO]' : '[COLAR]', pasted], ['copy', copied ? '[COPIADO]' : '[COPIAR]', copied], ['edit', '[EDITAR]', false]]) {
+      if (!buttons.includes(type)) continue;
       const bw = p.textWidth(label);
       bx -= bw;
       p.fill(lit ? T.bright : T.dim);
