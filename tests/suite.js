@@ -96,6 +96,27 @@
     const long = [["a1"], ["a2"], ["a3"], ["a4"], ["a5"], ["a6"], [], []];
     equal(M.group(long, new RA.Rng(1)).slice(0, 6).map((c) => c[0]), ['a1', 'a2', 'a3', 'a1', 'a2', 'a3'], 'grouped in three');
     for (const name of Object.keys(M.LIKES.idm)) assert(M.NAMES[name], 'a name for ' + name);
+    // M4: layers that talk
+    const lead = [["a1"], [], ["A3"], [], ["a5"], [], ["a2'"], []];
+    const keys = [["b3"], [], [], [], ["b5"], [], [], []];
+    equal(M.mainLetter(keys), 'b');
+    equal(M.recast(lead, 'b', 0)[2], ['B3'], 'in the other sound, the accent kept');
+    let kinds = {}, bassOk = true, phaseOk = true;
+    for (let s = 1; s < 300; s++) {
+      const rng = new RA.Rng(s);
+      const t = M.converse('keys', keys, lead, { genre: 'space', section: 'drift', calm: true, otherRole: 'lead', otherW: 8 }, rng);
+      if (t) {
+        kinds[t.kind] = (kinds[t.kind] || 0) + 1;
+        assert(M.notes(t.cells).every((n) => n.p.head.toLowerCase() === 'b'), 'the keys play in their own sound');
+        if (t.kind === 'phase' && (t.cells.length !== 9 || t.W !== 9)) phaseOk = false;
+      }
+      const b = M.converse('bass', [["c1,"], [], ["c5,"]], lead, { genre: 'acid', calm: false, otherRole: 'lead' }, new RA.Rng(s));
+      if (b && (b.kind !== 'bass' || Math.round(M.register(b.cells)) !== -1)) bassOk = false;
+    }
+    assert(kinds.answer && kinds.counter && kinds.phase, 'answers, counter-lines and phasing: ' + JSON.stringify(kinds));
+    assert(phaseOk, 'phasing: one step longer');
+    assert(bassOk, 'the bass: the motif, in its own register');
+    equal(M.converse('drums', keys, lead, { genre: 'idm', otherRole: 'lead' }, new RA.Rng(1)), null, 'drums do not talk');
   });
 
   runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {

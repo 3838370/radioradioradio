@@ -251,6 +251,69 @@ export class Melody {
     return Melody.hash(key) < (Melody.KEY_READ[genre] != null ? Melody.KEY_READ[genre] : 0.4);
   }
 
+  // ───── layers that talk (M4) ─────
+  // A melodic layer coming in while another plays may make its grid from the other's
+  // phrases, in its own sound and register:
+  //   answer   the other's phrase transformed (the genre's way), half a cycle later (in its
+  //            gaps) and coming home: question and answer between two layers
+  //   counter  the other's phrase upside down, two degrees under it (Aphex's counter-lines)
+  //   bass     the bass plays the other's motif twice as slow, in its own register
+  //   phase    the same phrase one step longer (12 against 13: Reich), the two on opposite
+  //            sides; space and idm, in the calm parts
+  static TALK = { acid: 0.35, dub: 0.25, space: 0.4, idm: 0.45 };
+  static TALKERS = ['lead', 'keys', 'texture'];
+  static TALK_NAMES = { answer: 'responde', counter: 'contramelodia', bass: 'o motivo aumentado no baixo', phase: 'phasing' };
+
+  // The sound letter heard most in the notes of some cells (lower case), or null.
+  static mainLetter(cells) {
+    const n = {};
+    for (const c of cells) for (const t of c) if (Melody.tonal(t)) n[t[0].toLowerCase()] = (n[t[0].toLowerCase()] || 0) + 1;
+    const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : null;
+  }
+
+  // The mean octave of the notes of some cells.
+  static register(cells) {
+    const ns = Melody.notes(cells);
+    return ns.length ? ns.reduce((s, x) => s + Math.floor(x.p.deg / 7), 0) / ns.length : 0;
+  }
+
+  // The cells' notes in another sound (its letter; the accents kept), moved by `shift`
+  // degrees; other tokens (drums, marks) stay.
+  static recast(cells, head, shift = 0) {
+    const out = Melody.copy(cells);
+    for (const n of Melody.notes(cells)) {
+      const h = n.p.head === n.p.head.toUpperCase() ? head.toUpperCase() : head.toLowerCase();
+      Melody.put(out, n, Object.assign({}, n.p, { head: h, deg: n.p.deg + shift }));
+    }
+    return out;
+  }
+
+  // Whether and how a layer talks to one already playing. own, other: their phrases (cells);
+  // o: { genre, section, calm, otherRole, otherW (the other's grid row) }.
+  // -> { kind, cells, W (a given grid width), H } or null
+  static converse(role, own, other, o, rng) {
+    if (!Melody.ON) return null;
+    const head = Melody.mainLetter(own);
+    if (!head || !Melody.notes(other).length) return null;
+    const bass = role === 'bass' && ['lead', 'keys'].includes(o.otherRole);
+    if (!bass && !(Melody.TALKERS.includes(role) && Melody.TALKERS.includes(o.otherRole))) return null;
+    const chance = (Melody.TALK[o.genre] != null ? Melody.TALK[o.genre] : 0.3) * (o.calm ? 0.8 : 1.2);
+    if (!rng.chance(chance)) return null;
+    const shift = 7 * Math.round(Melody.register(own) - Melody.register(other));
+    if (bass) return { kind: 'bass', cells: Melody.recast(Melody.augment(other), head, shift) };
+    const phaseOk = o.calm && ['space', 'idm'].includes(o.genre) && o.otherW >= 3 && o.otherW <= 12 && other.length >= o.otherW;
+    const kind = rng.weighted([['answer', 3], ['counter', ['acid', 'idm'].includes(o.genre) ? 2.5 : 1], ['phase', phaseOk ? 4 : 0]].filter((x) => x[1] > 0));
+    if (kind === 'phase') {
+      const cells = Melody.recast(other.slice(0, o.otherW), head, shift).concat([[]]);
+      return { kind, cells, W: o.otherW + 1, H: 2 };
+    }
+    if (kind === 'counter') return { kind, cells: Melody.recast(Melody.invert(other), head, shift - 2) };
+    const t = Melody.transform(other, o.genre, rng).row;
+    const cells = Melody.cadence(Melody.displace(t, Math.floor(t.length / 2)), false);
+    return { kind, cells: Melody.recast(cells, head, shift) };
+  }
+
   static hash(key) {
     let h = 2166136261;
     const s = String(key);

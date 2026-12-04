@@ -4,6 +4,7 @@ import { Layer } from '../lang/Layer.js';
 import { Memory } from './Memory.js';
 import { Variation } from './Variation.js';
 import { GridMaker } from './GridMaker.js';
+import { Melody } from './Melody.js';
 import { GridGen } from './GridGen.js';
 import { Bus } from '../audio/Bus.js';
 
@@ -99,8 +100,17 @@ export class Layers {
     let made = null;
     // a pattern is a grid: with its phrases (// frases:) it comes in as another arrangement of
     // them; without them (one of yours, a pasted program), as written
+    let talk = null;
     if (pattern.material && !asIs) {
-      made = GridMaker.recompose(base, pattern.material, probe.grids, { role, genre: this.c.drift.dominant(), energy: this.c.energy, section: this.c.arc && this.c.arc.section, seed: this.c.rng.int(1, 999999) });
+      const mo = { role, genre: this.c.drift.dominant(), energy: this.c.energy, section: this.c.arc && this.c.arc.section, seed: this.c.rng.int(1, 999999) };
+      // (M4) now and then from the phrases of a layer already playing: an answer, a
+      // counter-line, the bass with the lead's motif, two voices phasing
+      talk = this.converse(role, pattern.material, probe.grids, mo);
+      if (talk) {
+        made = GridMaker.recompose(base, talk.cells, probe.grids, Object.assign({}, mo, { W: talk.W, H: talk.H }));
+        if (!made || !made.shape) talk = null;
+      }
+      if (!talk) made = GridMaker.recompose(base, pattern.material, probe.grids, mo);
       if (made && made.code !== base) {
         code = this.fullCode(made.code);
         probe = coder.probe(code);
@@ -115,6 +125,14 @@ export class Layers {
     this.mark(startBar);
     if (made) { layer.gridSource = made.material; layer.gridShape = made.shape || null; } // (what a new piece of its grid is made of, and its shape)
     layer.changes = base === r.code ? r.changes : [];
+    if (talk) {
+      layer.talk = { kind: talk.kind, with: talk.other.id };
+      const what = talk.kind === 'phase' ? `phasing ${talk.W - 1} contra ${talk.W}` : Melody.TALK_NAMES[talk.kind];
+      logger.add(`compasso ${startBar}: ${PatternBank.roleLabel(role)} conversa com ${PatternBank.roleLabel(talk.other.role)}: ${what}`);
+      // two voices phasing: one each side
+      const mine = audio.bus(layer.id), theirs = audio.bus(talk.other.id);
+      if (talk.kind === 'phase' && mine && theirs) mine.pan.pan.value = theirs.pan.pan.value >= 0 ? -0.45 : 0.45;
+    }
     this.memory.note(pattern.id, base === r.code ? r.sig : null, startBar);
     const at = Math.max(audio.ac.currentTime, clock.timeOf(startBeat));
     layer.transIn = this.c.transitions.entry(role, startBar, { swap });
@@ -124,6 +142,19 @@ export class Layers {
     this.remember(pattern.id);
     emitter.emit('layer:add', { layer });
     return layer;
+  }
+
+  // Whether a melodic layer coming in talks to one already playing (Melody.converse): the
+  // other must be a grid of phrases, in the same step. -> { kind, cells, W, H, other } or null
+  converse(role, own, grids, mo) {
+    const g = Object.values(grids || {})[0];
+    if (!g || !Melody.ON) return null;
+    const others = [...this.map.values()].filter((l) => l.role !== role && l.gridSource && l.gridSource.passo === g.opts.passo && Melody.notes(l.gridSource.cells).length);
+    if (!others.length) return null;
+    const other = this.c.rng.pick(others);
+    const calm = ['sparse', 'drift', 'suspense', 'release', 'collapse'].includes(mo.section) || (mo.energy != null && mo.energy < 0.3);
+    const t = Melody.converse(role, own, other.gridSource.cells, { genre: mo.genre, section: mo.section, calm, otherRole: other.role, otherW: other.gridShape && other.gridShape.W }, this.c.rng);
+    return t ? Object.assign(t, { other }) : null;
   }
 
   // Takes a layer out from `startBar` in the style Transitions chooses (or `plan`) and

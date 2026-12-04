@@ -17,7 +17,7 @@ export class GridMaker {
     const [name, g] = Object.entries(grids || {})[0] || [];
     if (!g) return null;
     const material = { cells, passo: g.opts.passo };
-    const made = new GridComposer(new Rng(o.seed || 1)).compose(material, { role: o.role, genre: o.genre, energy: o.energy, section: o.section, semente: g.opts.semente });
+    const made = new GridComposer(new Rng(o.seed || 1)).compose(material, { role: o.role, genre: o.genre, energy: o.energy, section: o.section, semente: g.opts.semente, W: o.W, H: o.H });
     // (a grid a little denser or sparser than its phrases, or with a longer rest, still will
     // do: it moves freely, where the old one written in the file may not)
     const hard = made ? made.fails.filter((f) => !GridMaker.SOFT.includes(f)) : [];
