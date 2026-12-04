@@ -27,6 +27,27 @@
 
 
 
+  <script>
+    // If the radio doesn't start (a phone has no console), say so on the page, with the error:
+    // usually an old copy of a file in the browser's cache, fixed by reloading.
+    (function () {
+      var errors = [];
+      window.addEventListener('error', function (e) {
+        errors.push((e.message || 'erro ao carregar') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+      }, true);
+      setTimeout(function () {
+        if (window.radio && window.radio.startButton) return; // it started
+        var box = document.createElement('div');
+        box.style.cssText = 'position:fixed;left:12px;right:12px;top:35%;z-index:20;padding:12px;border:1px solid #fff;background:#000;color:#e4e4e4;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-word';
+        box.textContent = 'A RÁDIO NÃO ARRANCOU\nRecarrega a página (pode ser uma cópia antiga em cache).' + (errors.length ? '\n\n' + errors.slice(0, 3).join('\n') : '');
+        document.body.appendChild(box);
+        // (a slow connection: it goes away once the radio does start)
+        var t = setInterval(function () {
+          if (window.radio && window.radio.startButton) { box.remove(); clearInterval(t); }
+        }, 1000);
+      }, 10000);
+    })();
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>
