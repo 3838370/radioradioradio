@@ -51,7 +51,16 @@ export class AudioEngine {
     this.widthIn.connect(rr, 1); rr.connect(this.widthOut, 0, 1);
     this.widthIn.connect(lr, 0); lr.connect(this.widthOut, 0, 1);
     this.widthOut.connect(this.eq.input);
-    this.stereo = { autopan: 0, pingpong: 0, width: 1 };
+    // the mix's mid and side as played (before the width), measured by autoWidth()
+    this.midA = ac.createAnalyser();
+    this.sideA = ac.createAnalyser();
+    this.midA.fftSize = this.sideA.fftSize = 16384;
+    const tap = (ch, to, g) => { const n = ac.createGain(); n.gain.value = g; this.widthIn.connect(n, ch); n.connect(to); };
+    tap(0, this.midA, 0.5); tap(1, this.midA, 0.5); tap(0, this.sideA, 0.5); tap(1, this.sideA, -0.5);
+    const hush = ac.createGain();
+    hush.gain.value = 0;
+    this.midA.connect(hush); this.sideA.connect(hush); hush.connect(ac.destination);
+    this.stereo = { autopan: 0, pingpong: 0, width: 1, target: 0 };
     this.setWidth(1);
     this.eq.output.connect(this.comp.input);
 
@@ -128,12 +137,29 @@ export class AudioEngine {
 
   // The genre's and section's stereo (Composer, every bar): { autopan, pingpong, width }.
   setStereo(s, time = this.ac.currentTime) {
-    const changed = ['autopan', 'pingpong', 'width'].some((k) => Math.abs((s[k] || 0) - (this.stereo[k] || 0)) > 0.01);
+    const changed = ['autopan', 'pingpong', 'width', 'target'].some((k) => Math.abs((s[k] || 0) - (this.stereo[k] || 0)) > 0.01);
     if (!changed) return;
     Object.assign(this.stereo, s);
-    this.setWidth(this.stereo.width, time);
+    if (!this.stereo.target) this.setWidth(this.stereo.width, time); // with a target, autoWidth() sets it
     if (this.delay.pingpong) this.delay.pingpong(this.stereo.pingpong);
     for (const [id, bus] of this.buses) bus.autoPan(Mixer.autoPanFor(id).depth * this.stereo.autopan, null, time);
+  }
+
+  // The width that brings the mix to its target (stereo.target: side / mid as heard), from
+  // the mix as it is now (a wide drone narrows, an almost mono mix opens up to 1.5); called
+  // every bar, eased. -> { heard (side / mid before), width } or null (silence, no target)
+  autoWidth() {
+    const t = this.stereo.target;
+    if (!t) return null;
+    const buf = this.widthBuf || (this.widthBuf = new Float32Array(this.midA.fftSize));
+    const rms = (a) => { a.getFloatTimeDomainData(buf); let s = 0; for (let k = 0; k < buf.length; k++) s += buf[k] * buf[k]; return Math.sqrt(s / buf.length); };
+    const m = rms(this.midA), sd = rms(this.sideA);
+    if (m < 1e-3) return null;
+    const heard = sd / m;
+    const want = MathUtil.clamp(t / Math.max(heard, 1e-3), 0.4, 1.5);
+    this.autoW = this.autoW == null ? want : this.autoW + 0.35 * (want - this.autoW);
+    this.setWidth(this.autoW);
+    return { heard, width: this.autoW };
   }
 
   dropBus(id) {

@@ -678,6 +678,7 @@ export class App {
     const gen = new GridGen(this.rng);
     const due = [];
     for (const layer of this.composer.layers.values()) {
+      if (layer.additive) { this.additiveStep(layer, bar); continue; }
       const G = this.gridOf(layer);
       if (!G) continue;
       const now = gen.health(G.rows, G.letters, G.cursors, G.seed);
@@ -719,6 +720,25 @@ export class App {
     const dir = this.rng.weighted(options);
     const mu = gen.safe(G.rows, G.letters, () => gen.directed(G.rows, G.letters, G.notes, dir), G.cursors, G.seed);
     if (mu) this.applyGridChange(layer, G, mu, { grow: 'grelha cresce', shrink: 'grelha encolhe', shift: 'grelha desloca', note: 'grelha: nota' }[dir], bar);
+  }
+
+  // A line coming in note by note (Melody.additiveCells, Layers.enter): every 2 bars more of
+  // each row's notes, until the whole phrase plays; then it changes as any grid does. A layer
+  // the listener locked or is editing stops growing where it is.
+  additiveStep(layer, bar) {
+    const a = layer.additive;
+    if (layer.locked || layer.editing) { layer.additive = null; return; }
+    if (bar < a.next) return;
+    a.step++;
+    a.next = bar + 2;
+    const done = a.step >= Melody.ADD_STEPS;
+    const cells = done ? a.full : Melody.additiveCells(a.full, a.step);
+    const ok = this.setLayerCode(layer, CodeTools.setGridCells(layer.code, a.name, cells), done ? 'a frase está inteira' : `a frase cresce, ${a.step} de ${Melody.ADD_STEPS}`);
+    if (done || !ok) {
+      layer.additive = null;
+      layer.gridBase = null;
+      layer.gridNext = bar + this.gridPace();
+    }
   }
 
   // A new piece: the grid composed again from its phrases, its shape as the set is now

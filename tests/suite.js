@@ -132,6 +132,11 @@
     assert(dbl > 70 && dbl < 130 && !M.doubles('acid', 'lead', 'sparse', 'g:1'), 'the lead doubles at the peak only');
     const arps = new Set(); for (let k = 0; k < 200; k++) arps.add(M.arp('idm', 'g:' + k).length);
     assert(arps.has(5) && arps.has(7), 'idm: arpeggios in 5s and 7s');
+    // the additive process: the first note of each row, then more, the arrows kept
+    const gridCells = [['@>a1', 'a3', '.', '?a5'], ['v%', 'a2', 'a4', '<a6*']];
+    equal(M.additiveCells(gridCells, 1), [['@>a1', '.', '.', '?'], ['v%', 'a2', '.', '<']], 'step 1: a note a row');
+    equal(M.additiveCells(gridCells, 2), [['@>a1', 'a3', '.', '?'], ['v%', 'a2', 'a4', '<']], 'step 2: more');
+    equal(M.additiveCells(gridCells, 4), gridCells, 'the whole phrase');
   });
 
   runner.test('Stereo and clean sends: synth width, each layer its place, no lows in the reverb', async () => {
@@ -168,7 +173,7 @@
     const hats = [0, 1, 2, 3, 4, 5].map((x) => RA.Groove.pan(idm, 'h', `g:${x},0`));
     assert(new Set(hats.map((p) => p.toFixed(3))).size > 3 && hats.every((p) => Math.abs(p) <= 1), 'hats spread out');
     equal(RA.Groove.pan(idm, 'h', 'g:2,0'), hats[2], 'the same cell, the same place');
-    for (const g of RA.Genres.LIST) assert(RA.Genres.get(g, 'stereo'), `${g}: stereo`);
+    for (const g of RA.Genres.LIST) { const st = RA.Genres.get(g, 'stereo'); assert(st && st.target >= 0.1 && st.target <= 0.5, `${g}: stereo and its width target`); }
     // ping-pong: an impulse into the left comes back on the right
     const ac = new OfflineAudioContext(2, sr, sr);
     const { StereoDelay } = await import('../lib/audio/effects.js');

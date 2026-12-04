@@ -370,6 +370,32 @@ export class Melody {
     return Melody.ARPS[names[0]];
   }
 
+  // ───── the additive process (M4, Reich) ─────
+  // A line coming in now and then builds up note by note: each row of its grid starts with its
+  // first note only and gains notes every 2 bars, the whole phrase in 4 steps (8 bars). The
+  // arrows (the cursor's way) stay as they are.
+  static ADDITIVE = { space: 0.35, idm: 0.3, dub: 0.2, acid: 0.15 };
+  static ADD_STEPS = 4;
+
+  static cellPrefix(cell) { return /^@?(?:[><^v?]%*)?/.exec(cell)[0]; }
+  static cellSounds(cell) { const b = cell.slice(Melody.cellPrefix(cell).length).replace(/[%*]+$/, ''); return b && b !== '.'; }
+
+  // Whether a line comes in this way.
+  static additive(genre, role, rng) {
+    return Melody.ON && Melody.LINES.includes(role) && rng.chance(Melody.ADDITIVE[genre] != null ? Melody.ADDITIVE[genre] : 0.2);
+  }
+
+  // The grid's cells (rows of cell texts) at step `k` of `n`: in each row, its first
+  // ceil(notes * k / n) cells with sounds kept (at least one), the rest silent (their arrows
+  // kept).
+  static additiveCells(cells, k, n = Melody.ADD_STEPS) {
+    return cells.map((row) => {
+      const on = row.map((c, x) => x).filter((x) => Melody.cellSounds(row[x]));
+      const keep = new Set(on.slice(0, Math.max(1, Math.ceil((on.length * k) / n))));
+      return row.map((c, x) => (keep.has(x) || !on.includes(x) ? c : Melody.cellPrefix(c) || '.'));
+    });
+  }
+
   static hash(key) {
     let h = 2166136261;
     const s = String(key);

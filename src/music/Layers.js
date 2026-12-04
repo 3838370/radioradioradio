@@ -117,6 +117,17 @@ export class Layers {
         if (!probe.ok) { logger.add(`saltei ${pattern.id}: a grelha não corre (${probe.error})`, 'err'); return null; }
       }
     }
+    // (M4, Reich) now and then a line comes in note by note (App.additiveStep carries it on)
+    let additive = null;
+    if (made && made.shape && Melody.additive(this.c.drift.dominant(), role, this.c.rng)) {
+      const name = Object.keys(probe.grids || {})[0];
+      const full = name && CodeTools.gridCells(made.code, name);
+      if (full) {
+        const first = this.fullCode(CodeTools.setGridCells(made.code, name, Melody.additiveCells(full, 1)));
+        const p2 = coder.probe(first);
+        if (p2.ok) { code = first; probe = p2; additive = { name, full, step: 1, next: startBar + 2 }; }
+      }
+    }
     samples.preload(probe.samples);
     const layer = new Layer({ id: `${role}-${++this.serial}`, role, pattern });
     const res = coder.load(layer, code, startBeat);
@@ -125,6 +136,10 @@ export class Layers {
     this.mark(startBar);
     if (made) { layer.gridSource = made.material; layer.gridShape = made.shape || null; } // (what a new piece of its grid is made of, and its shape)
     layer.changes = base === r.code ? r.changes : [];
+    if (additive) {
+      layer.additive = additive;
+      logger.add(`compasso ${startBar}: ${PatternBank.roleLabel(role)} entra nota a nota (processo aditivo)`);
+    }
     if (talk) {
       layer.talk = { kind: talk.kind, with: talk.other.id };
       const what = talk.kind === 'phase' ? `phasing ${talk.W - 1} contra ${talk.W}` : Melody.TALK_NAMES[talk.kind];

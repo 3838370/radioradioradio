@@ -103,7 +103,11 @@ export class Composer {
     if (this.audio && this.audio.setStereo) {
       const w = this.drift.weights(), st = (k, d) => Genres.blend(w, (g) => (g.stereo ? g.stereo[k] : d));
       const space = this.arc.value.space || 1;
-      this.audio.setStereo({ autopan: st('autopan', 0) * Math.min(1.4, space), pingpong: st('pingpong', 0), width: MathUtil.clamp(st('width', 1) * (0.7 + 0.3 * space), 0.8, 1.4) });
+      // target: how wide the mix should sound (side / mid), the genre's, a little wider in
+      // calm sections; the engine measures the mix and moves its width towards it
+      const target = MathUtil.clamp(st('target', 0.3) * MathUtil.clamp(0.75 + 0.25 * space, 0.7, 1.15), 0.1, 0.5);
+      this.audio.setStereo({ autopan: st('autopan', 0) * Math.min(1.4, space), pingpong: st('pingpong', 0), width: MathUtil.clamp(st('width', 1) * (0.7 + 0.3 * space), 0.8, 1.4), target });
+      if (this.audio.autoWidth) this.audio.autoWidth();
     }
     if (this.push && bar >= this.push.until) this.push = null;
     // a key change held back for a calm moment lands right after a break
