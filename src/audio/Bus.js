@@ -75,7 +75,11 @@ export class Bus {
     this.wobbleDelay.connect(this.lpf);
     this.lpf.connect(this.xlo);
     this.xlo.connect(this.xhi);
-    this.xhi.connect(this.pan);
+    this.widen = Bus.WIDE_ROLES.has(String(id).split('-')[0]) ? this.makeWidener(Bus.WIDE) : null;
+    if (this.widen) {
+      this.xhi.connect(this.widen.sum);
+      this.widen.sum.connect(this.pan);
+    } else this.xhi.connect(this.pan);
     this.pan.connect(this.mute);
     this.mute.connect(this.out);
     this.mute.connect(this.thr);
@@ -90,6 +94,46 @@ export class Bus {
   // The value of each parameter is the code's value (top-level fx line or fx() inside a
   // loop) combined with a modulation from the Automation (auto mode and effect pads):
   //   lpf * lpfMul, amp * ampMul, res + resAdd, rev + revAdd, delay + delayAdd, ...
+  // The widener (melodic layers only): a side-only signal from two short, slowly moving
+  // delays of the same line, wet = a * (x(t - 7 ms) - x(t - 11 ms)), added to the left and
+  // taken from the right. L + R stays 2x, so in mono it cancels out entirely (no comb).
+  static WIDE_ROLES = new Set(['lead', 'keys', 'texture']);
+  static WIDE = 0.35;
+
+  makeWidener(amount) {
+    const ac = this.ac;
+    const w = { sum: ac.createGain(), wet: ac.createGain(), inv: ac.createGain(), neg: ac.createGain(),
+      merger: ac.createChannelMerger(2), delays: [], lfos: [], depths: [] };
+    w.sum.gain.value = Math.SQRT1_2; // a mono line upmixes to L = R = x; the panner gave 0.707 x
+    w.wet.gain.value = amount;
+    w.inv.gain.value = -1;
+    w.neg.gain.value = -1;
+    [[0.007, 0.2], [0.011, 0.27]].forEach(([time, rate], i) => {
+      const d = ac.createDelay(0.05);
+      d.delayTime.value = time;
+      const lfo = ac.createOscillator();
+      lfo.frequency.value = rate * (0.9 + Math.random() * 0.2);
+      const depth = ac.createGain();
+      depth.gain.value = 0.0003;
+      lfo.connect(depth);
+      depth.connect(d.delayTime);
+      lfo.start();
+      this.xhi.connect(d);
+      d.connect(i === 0 ? w.wet : w.inv);
+      w.delays.push(d); w.lfos.push(lfo); w.depths.push(depth);
+    });
+    w.inv.connect(w.wet);
+    w.wet.connect(w.merger, 0, 0);
+    w.wet.connect(w.neg);
+    w.neg.connect(w.merger, 0, 1);
+    w.merger.connect(w.sum);
+    return w;
+  }
+
+  setWiden(amount, time = this.ac.currentTime) {
+    if (this.widen) this.widen.wet.gain.setTargetAtTime(MathUtil.clamp(amount, 0, 1), time, 0.5);
+  }
+
   static NEUTRAL = { lpfMul: 1, ampMul: 1, resAdd: 0, revAdd: 0, delayAdd: 0, wobbleAdd: 0, crushAdd: 0 };
 
   // fx: { lpf, res, rev, delay, amp, wobble (0..1 pitch drift), crush (0..1 bit reduction) }
@@ -198,6 +242,11 @@ export class Bus {
   dispose() {
     this.wobbleLfo.stop();
     this.panLfo.stop();
+    if (this.widen) {
+      const w = this.widen;
+      for (const l of w.lfos) l.stop();
+      for (const n of [w.sum, w.wet, w.inv, w.neg, w.merger, ...w.delays, ...w.lfos, ...w.depths]) n.disconnect();
+    }
     for (const n of [this.input, this.crushIn, this.crusher, this.crushOut, this.wobbleDelay, this.wobbleLfo, this.wobbleDepth, this.lpf, this.xlo, this.xhi, this.pan, this.panLfo, this.panDepth, this.thr, this.mute, this.out, this.rev, this.del]) n.disconnect();
   }
 };

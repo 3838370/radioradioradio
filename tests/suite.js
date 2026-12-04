@@ -183,6 +183,33 @@
     const out = await ac.startRendering();
     const energy = (ch, a, z) => { let s = 0; const x = out.getChannelData(ch); for (let n = Math.floor(a * sr); n < z * sr; n++) s += x[n] * x[n]; return s; };
     assert(energy(1, 0.15, 0.25) > energy(0, 0.15, 0.25) * 4, 'the second echo on the other side');
+    // the widener: lead/keys/texture get a side of their own that cancels in mono; drums don't
+    const { Bus } = await import('../src/audio/Bus.js');
+    const wide = async (id, off) => {
+      const c = new OfflineAudioContext(2, sr * 0.5, sr);
+      const bus = new Bus(c, id, { dry: c.destination, reverb: c.createGain(), delay: c.createGain() });
+      bus.out.gain.value = 1;
+      if (off) bus.widen.wet.gain.value = 0;
+      const n = c.createBufferSource(); const nb = c.createBuffer(1, sr * 0.5, sr);
+      const x = nb.getChannelData(0); let seed = 7;
+      for (let i = 0; i < x.length; i++) { seed = (seed * 16807) % 2147483647; x[i] = seed / 2147483647 - 0.5; }
+      n.buffer = nb; n.connect(bus.input); n.start(0);
+      const r = await c.startRendering();
+      const L = r.getChannelData(0), R = r.getChannelData(1);
+      let side = 0, mid = 0;
+      for (let i = 2000; i < L.length; i++) {
+        side += ((L[i] - R[i]) / 2) ** 2; mid += ((L[i] + R[i]) / 2) ** 2;
+      }
+      return { ratio: side / mid, M: L.map((v, i) => (v + R[i]) / 2) };
+    };
+    const lead = await wide('lead-1'), dryLead = await wide('lead-1', true), drums = await wide('drums-1');
+    let monoErr = 0, monoRef = 0;
+    for (let i = 2000; i < lead.M.length; i++) { monoErr += (lead.M[i] - dryLead.M[i]) ** 2; monoRef += dryLead.M[i] ** 2; }
+    monoErr /= monoRef;
+    assert(lead.ratio > 0.1 && lead.ratio < 0.5, 'the lead gets a width of its own: ' + lead.ratio.toFixed(3));
+    assert(monoErr < 1e-6, 'in mono the widener cancels out: ' + monoErr.toExponential(1));
+    assert(Math.abs(drums.M.reduce((a, v) => a + v * v, 0) / dryLead.M.reduce((a, v) => a + v * v, 0) - 1) < 0.05, 'same level with or without it');
+    assert(drums.ratio < 1e-4, 'drums stay as they were');
   });
 
   runner.test('Genres: one table, every genre complete and consistent', () => {
