@@ -1266,8 +1266,7 @@ export class App {
     }
     if (this.phone) { // the simple version: say where the full one is
       p.fill(T.text);
-      p.text(PhoneView.NOTE[0], cx, p.height - 46);
-      p.text(PhoneView.NOTE[1], cx, p.height - 30);
+      p.text(PhoneView.NOTE.join(' '), cx, p.height - 30);
     }
     p.textAlign(p.LEFT);
   }
