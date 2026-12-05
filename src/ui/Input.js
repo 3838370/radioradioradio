@@ -262,7 +262,7 @@ export class Input {
     }
   }
 
-  // Number keys 1-8 play the effect pads (Shift+number latches). Uses the physical key, so
+  // Number keys 1-9 play the effect pads (Shift+number latches). Uses the physical key, so
   // Shift doesn't turn "1" into "!".
   padForKey(p, event) {
     const m = /^(?:Digit|Numpad)(\d)$/.exec((event && event.code) || '');

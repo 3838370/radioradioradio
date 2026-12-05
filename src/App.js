@@ -63,7 +63,7 @@ import { Recorder } from './tools/Recorder.js';
 // URL flags: ?fast=1 (genres last ~1 minute, pace divided by 8), ?seed=123 (repeatable choices)
 // Keys: N = change something now, T = skip genre forward, S = skip section, M = mute all,
 //       V = next view (cards / full code / sequencer), R = refresh, space = play / pause,
-//       1-8 = effect pads (hold; Shift+number latches)
+//       1-9 = effect pads (hold; Shift+number latches)
 // On a code card: drag a number up/down to change it; click elsewhere to edit the code
 // (Ctrl/Cmd+Enter runs it, Esc closes); ≈ opens the layer's sound panel.
 export class App {

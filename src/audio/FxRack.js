@@ -1,7 +1,7 @@
 import { Emitter } from '../core/Emitter.js';
 import { MathUtil } from '../core/MathUtil.js';
 
-// FxRack: effects played like instruments. Eight pads that any of three sources can hold
+// FxRack: effects played like instruments. Nine pads that any of three sources can hold
 // on at the same time: 'hold' (mouse/key held), 'latch' (right-click toggle) and 'auto'
 // (the composer or pattern code), switched with engage()/release() (on() is the inherited
 // event subscription). Every change recomputes all the master FX targets from what is
@@ -20,6 +20,7 @@ export class FxRack extends Emitter {
     { id: 'stutter', label: 'STUTTER', key: '6', hint: 'repete 1/16 em loop' },
     { id: 'wobble', label: 'VIBRATO', key: '7', hint: 'sobe o wobble das camadas + vibrato da fita' },
     { id: 'tapestop', label: 'TAPE STOP', key: '8', hint: 'a fita abranda e para' },
+    { id: 'reverse', label: 'REVERSE', key: '9', hint: 'a fita toca ao contrário, meio compasso de cada vez' },
   ];
 
   static DELAY_SPREAD = 0.013; // s: the right echo after the left
@@ -138,7 +139,10 @@ export class FxRack extends Emitter {
     const duck = on('tapestop') ? 0 : stutter ? 0.08 : 1;
     target(a.duck.gain, duck, on('tapestop') ? 0.35 : 0.03);
     a.tape.setWow(this.arc.wow, t, on('wobble'));
-    a.tape.setStop(on('tapestop'), t);
+    // TAPE STOP and REVERSE move the same tape: the stop wins. The one switching off goes
+    // first, so it can't cancel what the other has just scheduled.
+    if (on('reverse') && !on('tapestop')) { a.tape.setStop(false, t); a.tape.setReverse(true, t, 2 * spb); }
+    else { a.tape.setReverse(false, t); a.tape.setStop(on('tapestop'), t); }
 
     if (on('warp') && !this.warpTimer) this.warpTimer = setInterval(() => this.warpStep(), 220);
     if (!on('warp') && this.warpTimer) { clearInterval(this.warpTimer); this.warpTimer = null; }

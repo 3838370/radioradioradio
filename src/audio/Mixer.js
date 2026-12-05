@@ -134,22 +134,24 @@ export class Mixer {
 };
 
 // TapeMotion: what is left of the old tape colour: the movement only (wow and flutter, the
-// VIBRATO pad's wobble and the TAPE STOP pad). No hiss, no saturation, no "age" filter.
+// VIBRATO pad's wobble, the TAPE STOP and REVERSE pads). No hiss, no saturation, no "age" filter.
 export class TapeMotion {
   static BASE_DELAY = 0.012;
   static WOW = 0.0014;
   static FLUTTER = 0.00011;
   static VIBRATO = 0.0011;   // delay swing at 4.2 Hz: about ±0.5 semitone
   static STOP_TIME = 1.1;    // seconds for the tape to come to a halt
+  static MAX_DELAY = 4;      // s: REVERSE plays up to (4 - base) / 2 s backwards at a time
 
   constructor(ac) {
     this.ac = ac;
     this.input = ac.createGain();
     this.output = ac.createGain();
-    this.delay = ac.createDelay(1.5); // long enough for the tape-stop slowdown
+    this.delay = ac.createDelay(TapeMotion.MAX_DELAY); // the tape stop's slowdown, REVERSE's chunks
     this.delay.delayTime.value = TapeMotion.BASE_DELAY;
     this.base = TapeMotion.BASE_DELAY;
     this.stopped = false;
+    this.reversing = false;
     this.wow = this.lfo(0.31, TapeMotion.WOW);
     this.flutter = this.lfo(6.3, TapeMotion.FLUTTER);
     this.wow.gain.connect(this.delay.delayTime);
@@ -168,7 +170,7 @@ export class TapeMotion {
     this.wow.gain.gain.setTargetAtTime(wow, time, vibrato ? 0.1 : 0.3);
     this.flutter.gain.gain.setTargetAtTime(flutter, time, 0.3);
     this.base = Math.max(TapeMotion.BASE_DELAY, 0.004 + 1.25 * (wow + flutter));
-    if (!this.stopped) this.delay.delayTime.setTargetAtTime(this.base, time, 0.3);
+    if (!this.stopped && !this.reversing) this.delay.delayTime.setTargetAtTime(this.base, time, 0.3);
   }
 
   // Tape stop: the delay grows as d(t) = t²/2T, so playback speed falls smoothly from 1 to
@@ -185,6 +187,41 @@ export class TapeMotion {
     } else {
       p.setTargetAtTime(this.base, time, 0.03);
     }
+  }
+
+  // Reverse (the REVERSE pad): in chunks of `chunk` s, the delay grows at 2 s per second, so
+  // the tape plays backwards at normal speed: each chunk is the one before it, reversed. At
+  // each chunk's end the delay snaps back to base under a 6 ms dip (no click). While held,
+  // a timer keeps two chunks scheduled ahead.
+  setReverse(on, time = this.ac.currentTime, chunk = 1) {
+    if (on === this.reversing) return;
+    this.reversing = on;
+    const p = this.delay.delayTime, g = this.output.gain;
+    clearInterval(this.reverseTimer);
+    p.cancelScheduledValues(time);
+    g.cancelScheduledValues(time);
+    const dip = (t) => {
+      g.setValueAtTime(1, Math.max(time, t - 0.006));
+      g.linearRampToValueAtTime(0, t);
+      g.linearRampToValueAtTime(1, t + 0.006);
+    };
+    if (!on) {
+      dip(time + 0.006);
+      p.setValueAtTime(this.base, time + 0.006);
+      return;
+    }
+    const len = Math.min(chunk, (TapeMotion.MAX_DELAY - this.base) / 2 - 0.05);
+    let at = time;
+    const plan = () => {
+      while (at < this.ac.currentTime + 2 * len + 0.5) {
+        if (at > time) dip(at);
+        p.setValueAtTime(this.base, at);
+        p.linearRampToValueAtTime(this.base + 2 * len, at + len - 0.0001);
+        at += len;
+      }
+    };
+    plan();
+    this.reverseTimer = setInterval(plan, 250);
   }
 
   lfo(freq, depth) {
