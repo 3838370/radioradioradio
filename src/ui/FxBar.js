@@ -3,7 +3,7 @@ import { FxRack } from '../audio/FxRack.js';
 // FxBar: the strip at the bottom of the page. Eight effect pads and the delay controls.
 //   left button  hold: the effect is on while the button is held
 //   right button latch: toggles the effect on/off
-//   keys 1-9     hold (Shift+number latches)
+//   keys 1-8     hold (Shift+number latches)
 // Pads light up for any source, including the composer's automatic gestures.
 export class FxBar {
   constructor(p, parent, settings) {

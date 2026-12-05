@@ -19,9 +19,9 @@ export class FxAuto {
     const id = rng.weighted(calm
       ? [['dub', 3], ['warp', 2], ['wash', 3], ['wobble', 2], ['throw', 2], ['reverse', 1]]
       : sec === 'dread'
-        ? [['sweep', 3], ['wobble', 2], ['warp', 2], ['dub', 1], ['reverse', 1.5], ['tapestop', 0.25]]
-        : [['throw', 3], ['sweep', 2], ['stutter', sec === 'surge' ? 3 : 2], ['dub', 1], ['reverse', 1.5], ['tapestop', sec === 'tension' ? 0.3 : sec === 'peak' || sec === 'surge' ? 0.6 : 0]]);
-    const bars = id === 'stutter' || id === 'tapestop' ? 1 : id === 'reverse' ? rng.int(1, 2) : rng.int(1, 4);
+        ? [['sweep', 3], ['wobble', 2], ['warp', 2], ['dub', 1], ['reverse', 2]]
+        : [['throw', 3], ['sweep', 2], ['stutter', sec === 'surge' ? 3 : 2], ['dub', 1], ['reverse', 2]]);
+    const bars = id === 'stutter' ? 1 : id === 'reverse' ? rng.int(1, 2) : rng.int(1, 4);
     fx.pulse(id, bars * 4 * clock.spb());
     const pad = FxRack.PADS.find((x) => x.id === id);
     logger.add(`compasso ${bar}: fx ${pad.label.toLowerCase()} (${bars} compasso${bars > 1 ? 's' : ''})`);

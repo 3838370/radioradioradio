@@ -123,7 +123,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
   - a full `fx({...})` line, which the automation rewrites as it moves and the Camada sliders also write to
   - a highlighted comment for the effect pads active right now, e.g. `// + REVERB WASH (rev +0.45)`
   - The composer only mutates the code below these lines.
-- **Effect pads** (bottom bar): DELAY THROW, DUB ECHO, WARP, REVERB WASH, FILTER, STUTTER, VIBRATO and TAPE STOP.
+- **Effect pads** (bottom bar): DELAY THROW, DUB ECHO, WARP, REVERB WASH, FILTER, STUTTER, VIBRATO and REVERSE.
   - **Left click** holds a pad (on while pressed); **right click** latches it (on/off).
   - Keys **1–8** hold; **Shift+1–8** latch.
   - Dashed pads were fired by the radio itself.
@@ -158,7 +158,7 @@ The pull fades out evenly over **5 minutes**, whatever the tempo: half after 2½
   - PatternLoader (reads `patterns/**/*.rad`), PatternBank
   - Composer: decides every move. Count changes come first, then a misfit for the genre, then one move drawn by score from: swap, new version, timbre, reset, dropout (dub drop for 1–4 bars), reharmonise, collage phrase, tempo push or drag. Scores depend on the variation knob, the section (`Composer.INTENT`), the genre, the PARAMS weights and the layer's age. Before a section changes there's a break or a fill. It shares the work out to:
     - Layers: the layers playing and their life (enter, fade out, replace, params, mute, lock, edits)
-    - Transitions: genre hand-overs (through a quiet section), key changes when calm, and how each layer comes in and goes out: a style over phrases of 4 bars, played on its Bus (transition lowpass/highpass and a throw send to the delay). In: filter opens, drums tops first with the kick on the "1", a plain fade, or at once (first layers, a beat right after a break = a composed drop). Out: filter closes, dub echo throw, the grid empties bar by bar (IDM), a rare tape stop in collapse. Drums/bass swaps overlap with the new tops and swap the lows on the "1"; never two basslines
+    - Transitions: genre hand-overs (through a quiet section), key changes when calm, and how each layer comes in and goes out: a style over phrases of 4 bars, played on its Bus (transition lowpass/highpass and a throw send to the delay). In: filter opens, drums tops first with the kick on the "1", a plain fade, or at once (first layers, a beat right after a break = a composed drop). Out: filter closes, dub echo throw, the grid empties bar by bar (IDM), a rare reversed tape in collapse. Drums/bass swaps overlap with the new tops and swap the lows on the "1"; never two basslines
     - Steering: what the listener does by hand (manual layers and tempo pick a section)
     - FxAuto: effect pads, delay jumps, breaks and fills
 - `src/ui`: ControlPanel and ParamsBar (HTML: the top bar and the PARAMS row), Input (mouse and keys), CardGrid, CodeCard, CodeHighlighter, Hud, LogView, Spectrum, Theme, and the side panels

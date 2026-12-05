@@ -37,7 +37,7 @@ export class Transitions {
   //        troca     drums or bass swapped: the new drums play their tops over the old ones and
   //                  the kick swaps on the "1" of the next phrase; the old bass dims and the new
   //                  one comes in on that "1": never two basslines
-  //        fita      the tape stops (rare: collapse, the last layer)
+  //        fita      the tape plays backwards as it fades (rare: collapse, the last layer)
   //        corte     at once ("fade out" at 0)
   // How long: PARAMS "fade in" / "fade out" are phrases of 4 bars (1 = 4 bars), half that in
   // busy sections, half as long again in calm ones and in dub and space, less in idm; at most 16.
@@ -49,7 +49,7 @@ export class Transitions {
     acid: { filtro: 3, eco: 0.7, esvaziar: 1 },
   };
   static GENRE_LENGTH = { dub: 1.5, space: 1.5, idm: 0.75, acid: 1 };
-  static LABELS = { filtro: 'filtro', fade: 'fade', graves: 'graves no 1', troca: 'troca de graves', corte: 'corte', eco: 'eco', esvaziar: 'esvazia', fita: 'fita para' };
+  static LABELS = { filtro: 'filtro', fade: 'fade', graves: 'graves no 1', troca: 'troca de graves', corte: 'corte', eco: 'eco', esvaziar: 'esvazia', fita: 'fita ao contrário' };
 
   plan(style, bars, extra = {}) {
     const beats = bars * 4;

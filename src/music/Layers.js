@@ -257,7 +257,7 @@ export class Layers {
         bus.fade(0, 0.25 * spb, at + T);
         break;
       case 'fita':
-        scheduler.at(startBar * 4, () => { if (fx) fx.pulse('tapestop', 4 * spb); }, null);
+        scheduler.at(startBar * 4, () => { if (fx) fx.pulse('reverse', 4 * spb); }, null);
         bus.fade(0, T, at);
         break;
       default: bus.fade(0, 0.03, at);

@@ -273,7 +273,7 @@ export class LanguageApi {
 
   // An effects grid's turn: one column per step (a sixteenth by default), all rows at once.
   // A curve row (filtro, reverb, crush, volume, delay, wobble) moves the layer's own setting
-  // to 0-9 of its range ('.' leaves it); a pads row fires pad 1-9 on the whole mix, held one
+  // to 0-9 of its range ('.' leaves it); a pads row fires pad 1-8 on the whole mix, held one
   // step more for each ~ after it.
   playEffects(g, state, it, len) {
     const o = g.opts;
@@ -287,7 +287,7 @@ export class LanguageApi {
         o.linhas.forEach((name, y) => {
           const raw = g.rows[y][col].raw;
           if (name === 'pads') {
-            if (!/^[1-9]$/.test(raw)) return;
+            if (!/^[1-8]$/.test(raw)) return;
             let held = 1;
             for (let j = 1; j < g.w && g.rows[y][(col + j) % g.w].raw === '~'; j++) held++;
             const pad = (this.fx && this.fx.constructor.PADS || [])[+raw - 1];
