@@ -209,10 +209,13 @@ export class Grid {
   // cursor was at each step (for the GRELHA view):
   //   hits: [{ k (step within these), step, ci, x, y, cell, hold (steps held after) }]
   //   path: [[[x, y] per cursor] per step]
+  //   snap: [[{ x, y, dir } per cursor] per step]: the cursors before each step (a code change
+  //         mid-turn takes the walk back to one of these, LiveCoder.retake)
   static walk(g, state, count) {
-    const hits = [], path = [];
+    const hits = [], path = [], snap = [];
     for (let k = 0; k < count; k++) {
       const step = state.step;
+      snap.push(state.cursors.map((c) => ({ x: c.x, y: c.y, dir: c.dir })));
       const seen = new Set();
       const at = [];
       state.cursors = state.cursors.map((cur, ci) => {
@@ -228,6 +231,6 @@ export class Grid {
       path.push(at);
       state.step++;
     }
-    return { hits, path };
+    return { hits, path, snap };
   }
 };

@@ -1055,6 +1055,13 @@ export class App {
     p.textAlign(p.LEFT);
   }
 
+  // The beat coming out of the speakers now (the audio clock minus the output's latency):
+  // the GRELHA and the sequencer light the step that is heard, not the one being computed.
+  heardBeat() {
+    const ac = this.audio.ac;
+    return this.clock.beatAt(ac.currentTime - (ac.outputLatency || ac.baseLatency || 0));
+  }
+
   // The cycle lengths playing (in steps), for the HUD; worked out twice a second.
   stepsShown(now) {
     if (!this.stepsCache || now - this.stepsCache.at > 500) {
@@ -1191,7 +1198,7 @@ export class App {
       roles.add(role);
       const layer = deck.get(role);
       if (layer) {
-        const r = deck.liveEdit(layer.id, s.code, { desc: 'colado', final: true, restart: true });
+        const r = deck.liveEdit(layer.id, s.code, { desc: 'colado', final: true });
         if (!r.ok) this.logger.add(`${s.label}: ${r.error}`, 'err');
       } else {
         const id = 'user_' + s.id.replace(/^user_/, '');
@@ -1277,10 +1284,10 @@ export class App {
         const flashes = layers.map((l) => (this.grid.cards.get(l.id) || {}).flashAt || 0);
         this.fullCode.draw(p, 12, top, p.width - 24, stageH - 34, m, this.fullCodeText(), flashes, now);
       } else if (this.view === 'grid') {
-        this.gridView.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now,
+        this.gridView.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.heardBeat(), now,
           { bpm: this.clock.bpm, bar: this.composer.bar, freeze: this.settings.get('freeze'), flashAt: (id) => (this.grid.cards.get(id) || {}).flashAt });
       } else {
-        this.seq.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now, (role) => this.composer.deck.volume(role));
+        this.seq.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.heardBeat(), now, (role) => this.composer.deck.volume(role));
       }
     }
     // a strip at the foot of the stage for the view button (cards taller than the stage end under it)

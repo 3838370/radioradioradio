@@ -394,27 +394,25 @@ export class Layers {
     this.c.emitter.emit('layer:state', { layer });
   }
 
-  // Code typed in the editor: heard from the next bar.
+  // Code typed in the editor: heard from the grid's next step.
   applyCode(id, code) {
-    return this.liveEdit(id, code, { desc: 'editado por ti', final: true, restart: true });
+    return this.liveEdit(id, code, { desc: 'editado por ti', final: true });
   }
 
   // Code changed by the listener (editor, dragged numbers, sound panel). The layer is
   // locked, its code becomes a "user_" pattern the composer can reuse later, and that
   // code is its pattern from then on.
-  //   final:   the gesture ended (log it, save the pattern, make long loops pick it up soon)
-  //   restart: restart the loops at the next bar even if they're short
-  liveEdit(id, code, { desc = 'editado por ti', final = false, restart = false } = {}) {
-    const { coder, samples, clock, emitter, logger } = this.c;
+  //   final:   the gesture ended (log it, save the pattern)
+  liveEdit(id, code, { desc = 'editado por ti', final = false } = {}) {
+    const { coder, samples, emitter, logger } = this.c;
     const layer = this.find(id);
     if (!layer) return { ok: false, error: 'esta camada já saiu' };
     const probe = coder.probe(code, final ? 8 : 2);
     if (!probe.ok) return probe;
     samples.preload(probe.samples);
+    // heard from the grid's next step (LiveCoder.retake), whatever the loop's length
     const res = coder.load(layer, code);
     if (!res.ok) return res;
-    const longLoop = [...layer.loops.values()].some((l) => l.nextBeat > clock.beat + 4);
-    if (restart || (final && longLoop)) coder.restartAt(layer, Math.floor(clock.beat / 4 + 1) * 4);
 
     const baseId = layer.pattern.id.replace(/^user_/, '');
     layer.pattern = Object.assign({}, layer.pattern, { id: 'user_' + baseId, code, edited: true, user: true });

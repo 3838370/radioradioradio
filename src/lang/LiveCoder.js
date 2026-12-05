@@ -44,6 +44,7 @@ export class LiveCoder {
     if (!Object.keys(defined).length) return { ok: false, error: LiveCoder.NO_GRID };
 
     const start = startBeat != null ? startBeat : Math.ceil(this.scheduler.clock.beat / 4) * 4;
+    const playing = [...layer.loops.keys()].filter((name) => name in defined);
     layer.define(defined, start);
     layer.params = params || {};
     layer.grids = grids || {}; // its grid()s, read: name -> Grid.parse(...)
@@ -53,7 +54,36 @@ export class LiveCoder {
     this.layers.set(layer.id, layer);
     const bus = this.audio.bus(layer.id) || this.audio.createBus(layer.id);
     if (fx) bus.setFx(fx);
+    // the grids that were already playing hear the new code from their next step (what the
+    // GRELHA shows is what plays), not from their next turn (up to 4 bars later)
+    this.retake(layer, playing);
     return { ok: true };
+  }
+
+  // The new code takes over at each grid's next step: the notes queued from there are
+  // dropped, the cursors go back to where they are at that step (the turn's snapshot), and
+  // the loop walks again from there with the new grid.
+  retake(layer, names) {
+    const now = this.scheduler.clock.beat;
+    for (const name of names) {
+      const loop = layer.loops.get(name);
+      const st = layer.vars && layer.vars.get('grid:' + name);
+      const t = st && st.trace && st.trace[st.trace.length - 1];
+      if (!loop || loop.stopped || !t || loop.nextBeat <= now) continue;
+      const k = Math.max(0, Math.ceil((now - t.start) / t.passo - 1e-6));
+      if (k >= t.path.length) continue;
+      const at = t.start + k * t.passo;
+      if (t.snap) st.cursors = t.snap[k].map((c) => ({ x: c.x, y: c.y, dir: c.dir }));
+      st.step = t.step0 + k;
+      st.curves = null; // an effects grid sends its values again
+      if (k === 0) st.trace.pop(); else { t.path.length = k; t.snap && (t.snap.length = k); }
+      this.scheduler.cancel(layer.id, at, name);
+      layer.played = layer.played.filter((e) => e.loop !== name || e.beat < at);
+      const its = layer.iterations.get(name);
+      const last = its && its[its.length - 1];
+      if (last && last.start < at) last.len = at - last.start; else if (last) its.pop();
+      loop.nextBeat = at;
+    }
   }
 
   // Makes the layer's current code take over at `beat` instead of when each loop's
@@ -98,7 +128,7 @@ export class LiveCoder {
     loop.nextBeat = it.start + len;
     if (layer.noteIteration) layer.noteIteration(loop.name, it.start, len);
     for (const ev of it.events) {
-      this.scheduler.at(it.start + ev.offset, ev.fn, layer.id);
+      this.scheduler.at(it.start + ev.offset, ev.fn, layer.id, loop.name);
       if (ev.meta && layer.record) layer.record(Object.assign({ beat: it.start + ev.offset, loop: loop.name }, ev.meta));
     }
   }

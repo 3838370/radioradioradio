@@ -29,19 +29,20 @@ export class Scheduler {
 
   addHook(fn) { this.hooks.push(fn); }
 
-  // `tag` lets a group of events be cancelled later (e.g. a layer's queued notes).
-  at(beat, fn, tag = null) {
+  // `tag` lets a group of events be cancelled later (e.g. a layer's queued notes), `sub`
+  // a part of that group (one of the layer's grids).
+  at(beat, fn, tag = null, sub = null) {
     const a = this.events;
     let lo = 0, hi = a.length;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       if (a[mid].beat <= beat) lo = mid + 1; else hi = mid;
     }
-    a.splice(lo, 0, { beat, fn, tag });
+    a.splice(lo, 0, { beat, fn, tag, sub });
   }
 
-  cancel(tag, fromBeat) {
-    this.events = this.events.filter((e) => e.tag !== tag || e.beat < fromBeat);
+  cancel(tag, fromBeat, sub = null) {
+    this.events = this.events.filter((e) => e.tag !== tag || e.beat < fromBeat || (sub != null && e.sub !== sub));
   }
 
   fireDue(end) {
