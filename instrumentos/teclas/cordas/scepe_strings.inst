@@ -1,0 +1,31 @@
+// nome: scepe_strings
+// família: strings_lofi
+// origem: Second Scepe: cordas finas e frias por cima de bateria rápida
+{
+  "osc": [
+    {
+      "type": "sawtooth",
+      "unison": {
+        "voices": 3,
+        "spread": 9
+      }
+    }
+  ],
+  "attack": 0.8,
+  "release": 2,
+  "cutoff": 3200,
+  "res": 0.3,
+  "hpf": 350,
+  "vibrato": {
+    "rate": 4.2,
+    "depth": 5,
+    "delay": 0.4
+  },
+  "lofi": {
+    "bits": 11,
+    "tone": 6000
+  },
+  "gain": 0.12,
+  "drift": 4,
+  "width": 0.7
+}

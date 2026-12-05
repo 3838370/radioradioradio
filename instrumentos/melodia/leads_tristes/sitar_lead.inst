@@ -1,0 +1,39 @@
+// nome: sitar_lead
+// família: lead_sad
+// origem: Lunatic Harness (faixa-título): lead tipo cítara, afinação própria
+{
+  "osc": [
+    {
+      "type": "sawtooth"
+    },
+    {
+      "type": "square",
+      "ratio": 2.01,
+      "level": 0.3,
+      "decay": 0.4
+    },
+    {
+      "type": "noise",
+      "level": 0.08,
+      "decay": 0.02
+    }
+  ],
+  "attack": 0.003,
+  "dur": 0.1,
+  "decay": 0.9,
+  "sustain": 0.25,
+  "release": 0.7,
+  "cutoff": 1800,
+  "res": 4,
+  "fenv": 3,
+  "fdecay": 0.3,
+  "keytrack": 0.5,
+  "micro": 35,
+  "vibrato": {
+    "rate": 5.5,
+    "depth": 14,
+    "delay": 0.3
+  },
+  "gain": 0.33,
+  "drift": 4
+}

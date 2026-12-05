@@ -1,0 +1,11 @@
+// role: drums
+// genres: idm 0.7, acid 0.3
+// energy: 0.3-0.9
+// frases: A . c . E . g h A . c . E f g . A b c . E . g+* h A . c d E . g h A . A . E . . h A b c . E f+* g+* h E . g h A . c . E f g . A b . d
+fx({ lpf: 7000, crush: 0.25, delay: 0.1 })
+grid('grelha', [
+  '@>A . c . E . g vh',
+  'v g f E . c . <A',
+  '>A b c . E . g* vh',
+  'vh g . E d c . <A',
+], { a: { s: 'mouth', n: 0, amp: 0.5, rate: 1.07, cut: 0.25 }, b: { s: 'mouth', n: 1, amp: 0.5, rate: 1.01, cut: 0.25 }, c: { s: 'mouth', n: 2, amp: 0.5, rate: 0.95, cut: 0.25 }, d: { s: 'mouth', n: 3, amp: 0.5, rate: 1.39, cut: 0.25 }, e: { s: 'mouth', n: 4, amp: 0.5, rate: 1.31, cut: 0.25 }, f: { s: 'mouth', n: 5, amp: 0.5, rate: 1.27, cut: 0.25 }, g: { s: 'mouth', n: 6, amp: 0.5, rate: 1.16, cut: 0.25 }, h: { s: 'mouth', n: 7, amp: 0.5, rate: 1.34, cut: 0.25 } }, { passo: 1/4, semente: 64062 })

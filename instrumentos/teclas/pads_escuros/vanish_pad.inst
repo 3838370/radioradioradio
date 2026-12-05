@@ -1,0 +1,30 @@
+// nome: vanish_pad
+// família: pad_dark
+// origem: The Vanishing: ataque muito lento, desaparece
+{
+  "osc": [
+    {
+      "type": "sine",
+      "unison": {
+        "voices": 4,
+        "spread": 10
+      }
+    },
+    {
+      "type": "triangle",
+      "octave": 1,
+      "level": 0.2
+    }
+  ],
+  "attack": 6,
+  "release": 8,
+  "cutoff": 1800,
+  "res": 0.4,
+  "flfo": {
+    "rate": 0.03,
+    "depth": 500
+  },
+  "gain": 0.16,
+  "drift": 8,
+  "width": 1
+}

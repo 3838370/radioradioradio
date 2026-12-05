@@ -11,6 +11,7 @@ export class Bus {
     this.ac = ac;
     this.id = id;
     this.crushAmount = 0;
+    this.level = 1; // the listener's volume (setLevel)
     this.code = { lpf: 20000, res: 0.7, rev: 0, delay: 0, amp: 1, wobble: 0, crush: 0 };
     this.mod = Object.assign({}, Bus.NEUTRAL);
     this.pinned = new Set();
@@ -236,7 +237,13 @@ export class Bus {
 
   setMuted(muted, time = this.ac.currentTime) {
     this.muted = !!muted; // (a muted kick doesn't duck the mix)
-    this.mute.gain.setTargetAtTime(muted ? 0 : 1, time, 0.15);
+    this.mute.gain.setTargetAtTime(muted ? 0 : this.level, time, 0.15);
+  }
+
+  // The listener's volume for this layer (the sequencer's slider): 1 as composed, 0..1.5.
+  setLevel(v, time = this.ac.currentTime) {
+    this.level = MathUtil.clamp(v, 0, 1.5);
+    if (!this.muted) this.mute.gain.setTargetAtTime(this.level, time, 0.05);
   }
 
   dispose() {

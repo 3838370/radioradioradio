@@ -1,0 +1,29 @@
+// nome: foghorn
+// família: lead_harsh
+// origem: Second Peng: sirene de nevoeiro grave e distorcida
+{
+  "osc": [
+    {
+      "type": "sawtooth",
+      "octave": -1
+    },
+    {
+      "type": "square",
+      "octave": -1,
+      "detune": -12,
+      "level": 0.7
+    }
+  ],
+  "attack": 0.25,
+  "dur": 1,
+  "release": 1.2,
+  "cutoff": 900,
+  "res": 3,
+  "drive": 0.6,
+  "flfo": {
+    "rate": 0.2,
+    "depth": 600
+  },
+  "gain": 0.16,
+  "drift": 12
+}

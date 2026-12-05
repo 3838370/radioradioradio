@@ -1,0 +1,35 @@
+// nome: bitter_pad
+// família: pad_dark
+// origem: Melatonin: agridoce, nona por cima do acorde
+{
+  "osc": [
+    {
+      "type": "sawtooth",
+      "unison": {
+        "voices": 3,
+        "spread": 12
+      }
+    },
+    {
+      "type": "sine",
+      "ratio": 2.25,
+      "level": 0.18
+    },
+    {
+      "type": "sawtooth",
+      "octave": -1,
+      "level": 0.3
+    }
+  ],
+  "attack": 2.5,
+  "release": 5,
+  "cutoff": 1100,
+  "res": 0.7,
+  "flfo": {
+    "rate": 0.07,
+    "depth": 600
+  },
+  "gain": 0.1,
+  "drift": 10,
+  "width": 0.8
+}

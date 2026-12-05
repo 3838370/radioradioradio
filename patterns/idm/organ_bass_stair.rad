@@ -1,0 +1,12 @@
+// role: bass
+// genres: idm 0.6, acid 0.5, space 0.3
+// energy: 0.2-0.8
+// frases: a1 . . a1 . . a3 . a1 . . a5 . . a4 . a1 . . a1 . . a3 . a2 . . a1 . . a7, . a1 . a1 . . a5 . . a4 . a3 . . a2 . . a1 . . . a1 . . . a6, . . . a7, . . .
+params({ dread: 'organ_bass' })
+fx({ lpf: 1500, rev: 0.15 })
+grid('grelha', [
+  '@>a1 . . a1 . . a3 v',
+  'v a4 . . a5 . . <a1',
+  '>a1 . . a1 . . a3 v',
+  'v a7, . . a1 . . <a2',
+], { a: { som: P.dread, amp: 0.45, dur: 0.3, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 89451 })

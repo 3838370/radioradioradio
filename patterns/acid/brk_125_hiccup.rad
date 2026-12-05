@@ -1,0 +1,11 @@
+// role: drums
+// genres: acid 0.8, idm 0.6
+// energy: 0.4-1
+// frases: A b c d E f g h I j k l M n o p A A A d E f g g I j j j M n o p A b c d E . . . I j k l M M M M A b c+* d E f g h I . I . M n o p E f g h E f g h A b c d A b c d
+fx({ lpf: 7000, crush: 0.2, res: 2 })
+grid('grelha', [
+  '@>A b c d E f g vh',
+  'vp o n M l k j <I',
+  '>A A A d E f g vg',
+  'vp o n M j j j <I',
+], { a: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.0, cut: 0.25 }, b: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.0625, cut: 0.25 }, c: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.125, cut: 0.25 }, d: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.1875, cut: 0.25 }, e: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.25, cut: 0.25 }, f: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.3125, cut: 0.25 }, g: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.375, cut: 0.25 }, h: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.4375, cut: 0.25 }, i: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.5, cut: 0.25 }, j: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.5625, cut: 0.25 }, k: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.625, cut: 0.25 }, l: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.6875, cut: 0.25 }, m: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.75, cut: 0.25 }, n: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.8125, cut: 0.25 }, o: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.875, cut: 0.25 }, p: { s: 'breaks125', n: 1, amp: 0.6, rate: 1.1, begin: 0.9375, cut: 0.25 } }, { passo: 1/4, semente: 68073 })

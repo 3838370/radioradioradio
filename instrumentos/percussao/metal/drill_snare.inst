@@ -1,0 +1,35 @@
+// nome: drill_snare
+// família: metal
+// origem: Second Bad Vilbel: a tarola trocada por uma broca de dentista
+{
+  "osc": [
+    {
+      "type": "square",
+      "ratio": 1,
+      "fm": {
+        "ratio": 7.3,
+        "index": 6,
+        "decay": 0.08
+      }
+    },
+    {
+      "type": "noise",
+      "level": 0.5,
+      "decay": 0.06
+    }
+  ],
+  "attack": 0.001,
+  "dur": 0.05,
+  "decay": 0.12,
+  "sustain": 0,
+  "release": 0.06,
+  "cutoff": 6000,
+  "res": 6,
+  "ftype": "bandpass",
+  "drive": 0.5,
+  "lofi": {
+    "bits": 7,
+    "tone": 12000
+  },
+  "gain": 0.9
+}

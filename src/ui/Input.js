@@ -1,5 +1,6 @@
 import { FxRack } from '../audio/FxRack.js';
 import { CodeTools } from '../lang/CodeTools.js';
+import { MathUtil } from '../core/MathUtil.js';
 
 // Input: the mouse and the keys on the stage. Clicks on the HUD, the cards (edit, sound
 // panel, mute, lock, swap), numbers dragged in the code, the XY pad and the EQ, the
@@ -85,6 +86,7 @@ export class Input {
 
   wheel(p, event) {
     if (this.app.state !== 'playing' || !event) return;
+    if (event.target === p.canvas && this.app.plusWheel(p.mouseX, p.mouseY, event.delta)) return false; // the + menu's sounds
     if (this.app.view === 'cards' || this.app.view === 'grid') { // cards and grids scroll when they don't all fit
       // (only over the canvas: the code editor and the panels scroll themselves)
       const v = this.app.view === 'cards' ? this.app.grid : this.app.gridView;
@@ -161,6 +163,10 @@ export class Input {
     if (b.type === 'layer-solo') return this.app.composer.deck.toggleSolo(layer.id);
     if (b.type === 'layer-mute') return this.app.composer.deck.toggleMute(layer.id);
     if (b.type === 'layer-lock') return this.app.composer.deck.toggleLock(layer.id);
+    if (b.type === 'layer-volume') { // pressed and dragged along (dragMove)
+      this.app.drag = { type: 'seqvol', layerId: layer.id, sx: b.sx, sw: b.sw };
+      return this.seqVolume(this.app.drag, this.app.p.mouseX);
+    }
     if (b.type === 'audition') return this.audition(b.row);
     if (b.type !== 'mute-row') return;
     // (the cells are edited in the GRELHA view: one place for them, the grid's text)
@@ -184,10 +190,18 @@ export class Input {
     }
   }
 
+  // The sequencer's volume slider: 0..150 %, snapping to 100 % (as composed) near it.
+  seqVolume(d, mx) {
+    let v = MathUtil.clamp((mx - d.sx) / d.sw, 0, 1) * 1.5;
+    if (Math.abs(v - 1) < 0.04) v = 1;
+    this.app.composer.deck.setVolume(d.layerId, v);
+  }
+
   dragMove(p) {
     const d = this.app.drag;
     if (!d) return;
     if (d.type === 'xy') { this.app.xy.set(p.mouseX, p.mouseY); return; }
+    if (d.type === 'seqvol') { this.seqVolume(d, p.mouseX); return; }
     if (d.type === 'eq') { this.app.eqCurve.move(p.mouseX, p.mouseY); return; }
     if (d.type === 'codeswipe') { // (the phone: the full code, a row per line height)
       const lh = this.app.grid.metrics(p, p.width - 24).lh;

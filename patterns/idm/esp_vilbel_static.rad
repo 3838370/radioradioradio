@@ -1,0 +1,12 @@
+// role: perc
+// genres: idm 1
+// energy: 0.4-1
+// frases: h h H h h h H h h h H h h h H h h h H d h h H h h d H h h h H d h+* h H h d h H h h h H+* h d h H h H h h d H h h h H h d h H h h+* h+*
+params({ gl_hiss: 'static_hat', metal: 'drill_snare' })
+fx({ lpf: 9000, crush: 0.1 })
+grid('grelha', [
+  '@>h h H h h h H vh',
+  'vh H h h h H h <h',
+  '>h h H d h h H vh',
+  'vd H h h h H d <h',
+], { h: { som: P.gl_hiss, amp: 0.3 }, d: { som: P.metal, amp: 0.25 } }, { passo: 1/4, semente: 75002 })

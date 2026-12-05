@@ -1,0 +1,12 @@
+// role: lead
+// genres: space 0.7, idm 0.6
+// energy: 0.1-0.8
+// frases: a5’ . . . . . . . a5’ . . . . . . . a5’ . . . . . . . . . . . a3’ . . . a5’ . a5’ . . . . . . . . . . . . . . . . . a5’ . . . . . . . a1’’ . . .
+params({ lead_sad: 'monitor_beep' })
+fx({ rev: 0.45, delay: 0.45 })
+grid('grelha', [
+  '@>a5’ . . . . . . v',
+  'v . . . . . . <a5’',
+  '>a5’ . . . . . . v',
+  'v . . a3’ . . . <',
+], { a: { som: P.lead_sad, amp: 0.22, dur: 0.12, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 65071 })

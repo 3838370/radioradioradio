@@ -19,6 +19,15 @@ import { MathUtil } from '../core/MathUtil.js';
 //                                           lasers), - rises into it (hoover)
 //   drive: 0..1                         saturation before the filter: fat, loud synths
 //                                       (oversampled from 0.25 up: no digital fizz on high notes)
+//   lofi: { bits, tone }               an old sampler inside the sound (EPS, FZ-1): the level
+//                                       stepped to 2^bits (4..16) and a gentle low-pass at
+//                                       tone Hz, as a 12-bit sampler sounds (Autechre, u-Ziq)
+//   glide: { cents, pan, time }        the note travels: its pitch falls by cents and it
+//                                       crosses the stereo field by pan over time s (a
+//                                       passing train whistle, Doppler)
+//   micro: cents                       a tuning of its own: each pitch class sits up to this
+//                                       many cents off equal temperament, always the same way
+//                                       (a non-western scale, like a sitar patch)
 //   width: 0..1                         stereo: unison voices fan out from left to right, and
 //                                       with 2+ oscillators the odd ones lean left and the
 //                                       even ones right (0 or missing: mono, as before)
@@ -36,6 +45,10 @@ import { MathUtil } from '../core/MathUtil.js';
 export class SynthVoice {
   static noiseBuffers = new WeakMap();
   static driveCurves = new Map();
+  static bitCurves = new Map();
+  // light mode (phones, App.setup): fewer unison voices, drive without oversampling
+  static maxUnison = 9;
+  static oversample = true;
   // Scales every note's random drift and its own detune (Settings: detune; 0 = in tune).
   static detuneScale = 1;
 
@@ -63,6 +76,25 @@ export class SynthVoice {
     return c;
   }
 
+  // A staircase: the level rounded to 2^bits steps (a sampler's resolution).
+  static bitCurve(bits) {
+    const key = Math.round(MathUtil.clamp(bits, 2, 16));
+    let c = SynthVoice.bitCurves.get(key);
+    if (!c) {
+      const steps = Math.pow(2, key - 1), n = 8192;
+      c = new Float32Array(n);
+      for (let i = 0; i < n; i++) c[i] = Math.round(((i / (n - 1)) * 2 - 1) * steps) / steps;
+      SynthVoice.bitCurves.set(key, c);
+    }
+    return c;
+  }
+
+  // micro: the cents this pitch class sits off equal temperament (a fixed, odd tuning)
+  static microOffset(midi, cents) {
+    const pc = ((Math.round(midi) % 12) + 12) % 12;
+    return ([0, 0.6, -0.4, 0.9, -0.7, 0.3, -1, 0.5, -0.2, 0.8, -0.6, 0.2][pc]) * cents;
+  }
+
   constructor(ac, preset, midi, opts = {}) {
     this.ac = ac;
     this.P = preset;
@@ -74,7 +106,8 @@ export class SynthVoice {
   start(time, destination, onEnd) {
     const { ac, P, o } = this;
     const clamp = MathUtil.clamp;
-    const drift = (Math.random() * 2 - 1) * (P.drift || 0) * SynthVoice.detuneScale;
+    const drift = (Math.random() * 2 - 1) * (P.drift || 0) * SynthVoice.detuneScale
+      + (P.micro ? SynthVoice.microOffset(this.midi, P.micro) : 0);
     const freq = 440 * Math.pow(2, (this.midi - 69) / 12);
     const vel = o.vel == null ? 1 : clamp(+o.vel, 0, 1.5);
     const amp = clamp(o.amp == null ? 0.5 : +o.amp, 0, 2) * P.gain * vel;
@@ -121,6 +154,18 @@ export class SynthVoice {
       filt.connect(hp);
       post = hp;
     }
+    if (P.lofi) {
+      // the level in steps, then the sampler's own dull top
+      const crush = this.node(ac.createWaveShaper());
+      crush.curve = SynthVoice.bitCurve(P.lofi.bits == null ? 12 : P.lofi.bits);
+      const tone = this.node(ac.createBiquadFilter());
+      tone.type = 'lowpass';
+      tone.frequency.value = clamp(P.lofi.tone == null ? 9000 : +P.lofi.tone, 500, 18000);
+      tone.Q.value = 0.5;
+      post.connect(crush);
+      crush.connect(tone);
+      post = tone;
+    }
     if (P.trem) {
       const trem = this.node(ac.createGain());
       trem.gain.value = 1 - P.trem.depth / 2;
@@ -130,6 +175,13 @@ export class SynthVoice {
     }
     const pan = this.node(ac.createStereoPanner());
     pan.pan.value = clamp(+o.pan || 0, -1, 1);
+    if (P.glide) {
+      // crosses the room one way or the other, as it passes
+      const side = Math.random() < 0.5 ? -1 : 1, across = clamp(+P.glide.pan || 0, 0, 1) * side;
+      const len = Math.max(0.05, +P.glide.time || (end - time));
+      pan.pan.setValueAtTime(clamp((+o.pan || 0) - across, -1, 1), time);
+      pan.pan.linearRampToValueAtTime(clamp((+o.pan || 0) + across, -1, 1), time + len);
+    }
     post.connect(env);
     env.connect(pan);
     pan.connect(destination);
@@ -138,12 +190,13 @@ export class SynthVoice {
     if (P.drive) {
       const shaper = this.node(ac.createWaveShaper());
       shaper.curve = SynthVoice.driveCurve(P.drive);
-      if (P.drive >= 0.25) shaper.oversample = '2x';
+      if (P.drive >= 0.25 && SynthVoice.oversample) shaper.oversample = '2x';
       shaper.connect(filt);
       input = shaper;
     }
 
     const vib = [P.vibrato ? this.vibrato(P.vibrato, time, end) : null,
+      P.glide && +P.glide.cents ? this.fall(P.glide.cents, P.glide.time, time, end) : null,
       o.bend && +o.bend.cents ? this.bend(o.bend, time, releaseAt, end) : null,
       o.swell && +o.swell.depth ? this.swell(o.swell, time, releaseAt, end) : null].filter(Boolean);
     // Partials that fade (spec.decay) stop once inaudible; cleanup waits for the last one.
@@ -192,7 +245,7 @@ export class SynthVoice {
       src.stop(end);
       return [{ node: src, connect: (n) => g.connect(n) }];
     }
-    const voices = spec.unison ? spec.unison.voices : 1;
+    const voices = Math.min(spec.unison ? spec.unison.voices : 1, SynthVoice.maxUnison);
     const spread = spec.unison ? spec.unison.spread : 0;
     for (let v = 0; v < voices; v++) {
       const osc = this.node(ac.createOscillator());
@@ -262,6 +315,16 @@ export class SynthVoice {
       c.offset.setValueAtTime(0, time + len * 0.5);
       c.offset.linearRampToValueAtTime(-cents, releaseAt + (end - releaseAt) * 0.4);
     }
+    c.start(time);
+    c.stop(end);
+    return c;
+  }
+
+  // glide: the pitch falls by cents over len s (a Doppler pass), into osc.detune.
+  fall(cents, len, time, end) {
+    const c = this.node(this.ac.createConstantSource());
+    c.offset.setValueAtTime(0, time);
+    c.offset.linearRampToValueAtTime(-cents, time + Math.max(0.05, +len || (end - time)));
     c.start(time);
     c.stop(end);
     return c;

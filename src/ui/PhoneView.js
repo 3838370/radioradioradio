@@ -6,16 +6,21 @@ import { Theme } from './Theme.js';
 // PhoneView: the stage on a phone (App.phone, see PhoneView.QUERY). The radio plays the same;
 // the stage shows only what a finger can use: play / pause, the genres (a tap turns one on or
 // off), where the set is, the full code (live, to read and copy), a row with the EQ, the
-// spectrum and the XY pad (filter ←→, space ↕), and a note that the full version is on a
-// computer. Under the name, between it and the genres, the strip's
-// variação, densidade and tempo (styles.css lays #top over the stage at --phone-top); the
-// effect pads stay below.
+// spectrum and the XY pad (filter ←→, space ↕), and, in grey beside the name, a note that
+// the full version is on a computer. Under the code, the strip's mudanças, densidade and
+// tempo; then the effect pads and, at the very bottom, the EQ row (styles.css lays #top and #fxbar over the
+// stage at --phone-top and --phone-pads-top).
 export class PhoneView {
   // a narrow window (a phone upright, or a computer window made narrow), or a touch screen
   // lying down; styles.css has the same media query. The audio's lite mode is apart
   // (App.lite: touch or few cores), so a narrow window on a computer plays in full.
   static QUERY = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
-  static TOP = 42; // where the sliders start: under the name's row
+  // An HTML strip laid over the stage (styles.css): its top, written only when it moves.
+  static place(name, px) {
+    const v = Math.round(px) + 'px';
+    if (document.documentElement.style.getPropertyValue(name) !== v) document.documentElement.style.setProperty(name, v);
+  }
+
   static NOTE = ['PARA A VERSÃO COMPLETA', 'USA UM COMPUTADOR'];
 
   constructor() {
@@ -69,23 +74,41 @@ export class PhoneView {
     this.hits.push({ type: 'play', x: 4, y: 4, w: 40, h: 38 });
     p.textSize(T.size.title);
     p.fill(T.bright);
-    App.tracked(p, App.NAME, 40, 28, 0.15, 'left');
+    const nameEnd = 40 + App.tracked(p, App.NAME, 40, 28, 0.15, 'left');
     p.textSize(T.size.small);
     p.fill(T.dim);
     p.textAlign(p.RIGHT);
     p.text('[↻]', w - 14, 28);
+    // the note, in grey, between the name and ↻: one line if it fits, else two, the type made
+    // smaller until it fits
+    const noteRight = w - 14 - p.textWidth('[↻]') - 10, room = noteRight - nameEnd - 12;
+    const one = PhoneView.NOTE.join(' ');
+    const lines = p.textWidth(one) <= room ? [one] : PhoneView.NOTE;
+    const widest = Math.max(...lines.map((l) => p.textWidth(l)));
+    p.textSize(Math.max(6, T.size.small * Math.min(1, room / widest)));
+    p.fill(T.dim);
+    if (lines.length === 1) p.text(lines[0], noteRight, 27);
+    else { p.text(lines[0], noteRight, 22); p.text(lines[1], noteRight, 33); }
+    p.textSize(T.size.small);
     p.textAlign(p.LEFT);
     this.hits.push({ type: 'refresh', x: w - 48, y: 4, w: 44, h: 38 });
 
-    // the sliders (HTML, over the stage) right under the name; the genres under them
+    // From the foot up: the EQ row at the very bottom, the effect pads (HTML, over the stage at
+    // --phone-pads-top) above it, the sliders (HTML, at --phone-top) above the pads; the code
+    // fills what's left between the set's lines and the sliders.
+    const rowH = 65, rowY = h - 12 - rowH;
+    const pads = document.getElementById('fxbar');
+    const padsTop = rowY - 10 - (pads ? pads.offsetHeight : 0);
+    PhoneView.place('--phone-pads-top', padsTop);
     const top = document.getElementById('top');
-    if (top && document.documentElement.style.getPropertyValue('--phone-top') !== PhoneView.TOP + 'px') document.documentElement.style.setProperty('--phone-top', PhoneView.TOP + 'px');
-    const strip = top ? top.offsetHeight : 0;
+    const slidersTop = padsTop - 8 - (top ? top.offsetHeight : 0);
+    PhoneView.place('--phone-top', slidersTop);
 
-    // the genres: four buttons in a row, each with its meter (struck through: off)
+    // the genres: four buttons in a row, each its name and meter side by side on one line
+    // (struck through: off)
     const weights = app.drift.weights();
     const allowed = app.drift.allowed;
-    const gy = PhoneView.TOP + strip + 8, gh = 46, gw = (w - 24) / Genres.LIST.length;
+    const gy = 50, gh = 30, gw = (w - 24) / Genres.LIST.length, cw = 5, meterW = 5 * cw - 2;
     Genres.LIST.forEach((g, i) => {
       const x = 12 + i * gw;
       const on = allowed.includes(g);
@@ -93,12 +116,11 @@ export class PhoneView {
       p.fill(T.faint);
       p.rect(x + 2, gy, gw - 4, 1);
       p.rect(x + 2, gy + gh - 1, gw - 4, 1);
-      p.textAlign(p.CENTER);
+      const tw = p.textWidth(label), lx = x + gw / 2 - (tw + 6 + meterW) / 2;
       p.fill(!on ? T.faint : weights[g] > 0.5 ? T.bright : T.dim);
-      p.text(label, x + gw / 2, gy + 19);
-      if (!on) p.rect(x + gw / 2 - p.textWidth(label) / 2 - 1, gy + 15, p.textWidth(label) + 2, 1);
-      p.textAlign(p.LEFT);
-      this.meter(p, x + gw / 2 - 15, gy + 28, on ? weights[g] : 0, 5);
+      p.text(label, lx, gy + 19);
+      if (!on) p.rect(lx - 1, gy + 15, tw + 2, 1);
+      this.meter(p, lx + tw + 6, gy + 11, on ? weights[g] : 0, 5, cw);
       this.hits.push({ type: 'genre', g, x: x + 2, y: gy, w: gw - 4, h: gh });
     });
 
@@ -118,11 +140,9 @@ export class PhoneView {
     p.text(`COMPASSO ${app.composer.bar}`, w - 14, y);
     p.textAlign(p.LEFT);
 
-    // the note at the foot; above it one row: the EQ (dragged), the spectrum, the level and
-    // the XY pad (filter ←→, space ↕), as on the computer
-    const noteY = h - 14;
-    // (a low row: 3/4 of the computer's; the XY pad keeps its width)
-    const rowH = 65, rowY = noteY - 24 - rowH, xyW = 86;
+    // the bottom row: the EQ (dragged), the spectrum, the level and the XY pad (filter ←→,
+    // space ↕), as on the computer (a low row: 3/4 of the computer's; the XY pad keeps its width)
+    const xyW = 86;
     const xyX = w - 12 - xyW;
     app.xy.draw(p, xyX, rowY, xyW, rowH);
     app.meter.draw(p, xyX - 14, rowY, 5, rowH, app.audio && app.audio.mixer ? app.audio.mixer.level() : null);
@@ -139,14 +159,7 @@ export class PhoneView {
     const layers = [...app.composer.layers.values()];
     const m = app.grid.metrics(p, w - 24);
     const flashes = layers.map((l) => (app.grid.cards.get(l.id) || {}).flashAt || 0);
-    app.fullCode.draw(p, 12, y, w - 24, Math.max(40, rowY - 12 - y), m, app.fullCodeText(), flashes, now, ['copy']);
+    app.fullCode.draw(p, 12, y, w - 24, Math.max(40, slidersTop - 8 - y), m, app.fullCodeText(), flashes, now, ['copy']);
     p.noStroke();
-
-    p.fill(T.faint);
-    p.rect(12, noteY - 16, w - 24, 1);
-    p.textAlign(p.CENTER);
-    p.fill(T.text);
-    p.text(PhoneView.NOTE.join(' '), w / 2, noteY);
-    p.textAlign(p.LEFT);
   }
 };

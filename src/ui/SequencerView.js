@@ -12,9 +12,11 @@ import { Theme } from './Theme.js';
 // always agree:
 //   [●]/[○]  the sound on/off           → the layer's mute(...) line
 //   a name   hear the sound
+//   VOL ──●──    the layer's volume (follows the role; 100 % as composed, up to 150 %)
 //   [S] [M] [L]  solo / mute / lock the layer
 export class SequencerView {
   static MAX_STEPS = 32;
+  static VOL_W = 110; // the volume slider's width
 
   constructor() {
     this.scroll = 0; // in pixels
@@ -86,10 +88,12 @@ export class SequencerView {
 
   wheel(dy) { this.scroll = Math.max(0, this.scroll + dy); }
 
-  draw(p, x, y, w, h, m, layers, beat, now) {
+  // volumeOf(role): the listener's volume for that role (Layers.volume), 1 as composed
+  draw(p, x, y, w, h, m, layers, beat, now, volumeOf = () => 1) {
     const T = Theme;
     this.rect = { x, y, w, h };
     this.hits = [];
+    this.volumeOf = volumeOf;
 
     p.textSize(m.small);
     const g = {
@@ -149,6 +153,24 @@ export class SequencerView {
       add({ type, layerId: layer.id, x: bx - 2, y: hy - m.small - 3, w: bw + 4, h: m.small + 8 });
       bx -= 8;
     }
+    // the volume: a slider left of [S], 0..150 %, a tick at 100 % (as composed); dragged
+    const vol = this.volumeOf(layer.role);
+    const sw = SequencerView.VOL_W, sx = bx - 10 - sw, sy = hy - m.small / 2 + 1;
+    const pct = `${Math.round(vol * 100)}%`;
+    fill(T.dim);
+    p.textAlign(p.RIGHT);
+    p.text(pct, sx - 8, hy);
+    p.text('VOL', sx - 8 - p.textWidth('150% '), hy);
+    p.textAlign(p.LEFT);
+    fill(T.faint);
+    p.rect(sx, sy, sw, 1);
+    fill(T.dim);
+    p.rect(sx + sw / 1.5, sy - 3, 1, 7);
+    fill(T.text);
+    p.rect(sx, sy, sw * vol / 1.5, 1);
+    fill(T.bright);
+    p.rect(sx + sw * vol / 1.5 - 2, sy - 5, 4, 11);
+    add({ type: 'layer-volume', layerId: layer.id, x: sx - 4, y: hy - m.small - 3, w: sw + 8, h: m.small + 8, sx, sw });
     cy += lh * 1.5;
 
     if (!rows.length) { fill(T.faint); p.text('(ainda sem sons)', x + m.pad, cy + lh * 0.7); return; }

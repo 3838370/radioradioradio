@@ -1,0 +1,44 @@
+// nome: harness_strings
+// família: strings_lofi
+// origem: Brace Yourself Jason: cordas cheias para os fins de secção
+{
+  "osc": [
+    {
+      "type": "sawtooth",
+      "unison": {
+        "voices": 6,
+        "spread": 18
+      }
+    },
+    {
+      "type": "sawtooth",
+      "octave": -1,
+      "level": 0.4,
+      "unison": {
+        "voices": 2,
+        "spread": 10
+      }
+    },
+    {
+      "type": "triangle",
+      "octave": 1,
+      "level": 0.2
+    }
+  ],
+  "attack": 1.8,
+  "release": 3.5,
+  "cutoff": 2200,
+  "res": 0.5,
+  "vibrato": {
+    "rate": 5.5,
+    "depth": 8,
+    "delay": 0.8
+  },
+  "lofi": {
+    "bits": 12,
+    "tone": 8000
+  },
+  "gain": 0.1,
+  "drift": 7,
+  "width": 1
+}

@@ -1,0 +1,30 @@
+// nome: organ_bass
+// família: dread
+// origem: Secret Stair: baixo grave tipo órgão
+{
+  "osc": [
+    {
+      "type": "sine"
+    },
+    {
+      "type": "sine",
+      "octave": 1,
+      "level": 0.35
+    },
+    {
+      "type": "sine",
+      "ratio": 3,
+      "level": 0.15
+    }
+  ],
+  "attack": 0.04,
+  "dur": 0.5,
+  "release": 0.6,
+  "cutoff": 1200,
+  "res": 0.4,
+  "trem": {
+    "rate": 5.8,
+    "depth": 0.12
+  },
+  "gain": 0.3
+}

@@ -1,0 +1,11 @@
+// role: drums
+// genres: idm 0.8, dub 0.3
+// energy: 0.5-1
+// frases: A b c d E f g h I j k l M n o p A b c d E f g h I j k l M n+* o+* p+*+* A . . d E . . h I j . l M . o p M n o p I j k l E f g h A b c d A b q d E f q h I j q l M n q p
+fx({ lpf: 8000, crush: 0.1, delay: 0.1 })
+grid('grelha', [
+  '@>A b c d E f g vh',
+  'vp o n M l k j <I',
+  '>A b c d E f g vh',
+  'vp** o* n* M l k j <I',
+], { a: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.0, cut: 0.25 }, b: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.0625, cut: 0.25 }, c: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.125, cut: 0.25 }, d: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.1875, cut: 0.25 }, e: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.25, cut: 0.25 }, f: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.3125, cut: 0.25 }, g: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.375, cut: 0.25 }, h: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.4375, cut: 0.25 }, i: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.5, cut: 0.25 }, j: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.5625, cut: 0.25 }, k: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.625, cut: 0.25 }, l: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.6875, cut: 0.25 }, m: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.75, cut: 0.25 }, n: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.8125, cut: 0.25 }, o: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.875, cut: 0.25 }, p: { s: 'jungle', n: 1, amp: 0.55, rate: 1.1, begin: 0.9375, cut: 0.25 }, q: { s: 'jungle', n: 4, amp: 0.45, rate: 1.3, begin: 0.5, cut: 0.25, reverse: true } }, { passo: 1/4, semente: 89160 })

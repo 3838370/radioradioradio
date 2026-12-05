@@ -1,0 +1,26 @@
+// nome: monitor_beep
+// família: lead_sad
+// origem: Catkin and Teasel: bip puro de monitor, com a afinação a tremer
+{
+  "osc": [
+    {
+      "type": "sine"
+    }
+  ],
+  "attack": 0.004,
+  "dur": 0.12,
+  "release": 0.08,
+  "cutoff": 9000,
+  "res": 0.5,
+  "vibrato": {
+    "rate": 7,
+    "depth": 25,
+    "delay": 0
+  },
+  "lofi": {
+    "bits": 8,
+    "tone": 9000
+  },
+  "gain": 0.18,
+  "drift": 30
+}

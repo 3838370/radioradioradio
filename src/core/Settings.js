@@ -17,7 +17,8 @@ export class Settings extends Emitter {
     { id: 'pace', def: 32 },               // bars between composer moves
     { id: 'paceAuto', def: true },         // the composer alternates short and long paces by itself
     { id: 'freeze', def: false },          // LOCK: no code changes at all
-    { id: 'variation', def: 0.3 },         // 0 = tiny nudges only, 1 = big swings and swaps
+    { id: 'variation', def: 0.3 },
+    { id: 'variationAuto', def: true },    // the composer sizes its changes by the arc section         // 0 = tiny nudges only, 1 = big swings and swaps
     { id: 'density', def: 5 },             // layers playing when density isn't on auto
     { id: 'densityAuto', def: true },      // the arc shapes the layer count (sparse ... surge)
     { id: 'delayBeats', def: 0.75 },       // master delay time in beats (0.75 = dotted 1/8)

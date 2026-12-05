@@ -1,0 +1,32 @@
+// nome: doppler_lead
+// família: lead_sad
+// origem: Brace Yourself Jason: apito de comboio que atravessa o estéreo
+{
+  "osc": [
+    {
+      "type": "sine"
+    },
+    {
+      "type": "triangle",
+      "octave": 1,
+      "level": 0.3
+    }
+  ],
+  "attack": 0.15,
+  "dur": 1.2,
+  "release": 1.5,
+  "cutoff": 3500,
+  "res": 0.8,
+  "glide": {
+    "cents": 120,
+    "pan": 0.85,
+    "time": 2.4
+  },
+  "vibrato": {
+    "rate": 6,
+    "depth": 8,
+    "delay": 0.1
+  },
+  "gain": 0.2,
+  "drift": 6
+}

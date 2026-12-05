@@ -163,23 +163,29 @@ input[type=checkbox]:checked { background: var(--bright); }
   .start { padding: 14px 26px; white-space: nowrap; }
 }
 
-/* ───── a phone: the simple version (src/ui/PhoneView.js, same media query). Only variação,
-   densidade and tempo (.keep), laid over the stage under the name (PhoneView sets
-   --phone-top and moves the genres down), the effect pads below; no side panel ───── */
+/* ───── a phone: the simple version (src/ui/PhoneView.js, same media query). Only mudanças,
+   densidade and tempo (.keep) and the effect pads, laid over the stage where PhoneView puts
+   them (--phone-top, --phone-pads-top: under the code, above the EQ row); no side panel ───── */
 @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
   #app { position: relative; }
   body.entry #top, body.entry #fxbar { display: none; } /* the entry screen: only the name and ▶ */
   #top { position: absolute; left: 0; right: 0; top: var(--phone-top, 0px); z-index: 2; border-bottom: none; background: transparent; }
+  /* the pads too, above the EQ row at the bottom (PhoneView sets --phone-pads-top) */
+  #fxbar { position: absolute; left: 0; right: 0; top: var(--phone-pads-top, 0px); z-index: 2; border-top: none; background: transparent; }
   /* the three in one row: each its name and AUTO dot above, its slider under them */
   .controls { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px; padding: 4px 14px; }
   .controls > .control:not(.keep), .controls .tail { display: none; }
-  .controls > .control.keep { display: grid; grid-template-columns: 1fr auto; grid-template-rows: 18px auto; align-items: center; row-gap: 0; min-width: 0; padding: 0; border-left: none; }
-  .control.keep .name { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 10px; letter-spacing: 0.06em; }
-  .control.keep .check { grid-column: 2; grid-row: 1; margin: 0; }
+  /* each in one line: name, slider, AUTO dot */
+  .controls > .control.keep { display: grid; grid-template-columns: auto minmax(20px, 1fr) auto; column-gap: 5px; align-items: center; min-width: 0; padding: 0; border-left: none; }
+  .control.keep .name { grid-column: 1; grid-row: 1; white-space: nowrap; font-size: 9px; letter-spacing: 0.04em; }
+  .control.keep input[type=range] { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; }
+  .control.keep .check { grid-column: 3; grid-row: 1; margin: 0; }
   .control.keep .check label { padding: 0; gap: 0; }
   .control.keep .check span { display: none; } /* the dot alone: filled = auto */
-  .control.keep input[type=range] { grid-column: 1 / -1; grid-row: 2; width: 100%; min-width: 0; }
-  .control.keep .value { display: none; }
+  .control.keep .value { display: none; grid-column: 1; grid-row: 1; white-space: nowrap; font-size: 9px; text-align: left; }
+  /* a value that just changed takes the name's place for a moment (ControlPanel.flash) */
+  .control.keep.show .name { display: none; }
+  .control.keep.show .value { display: block; }
   #drawer, #drawer.open, .fxctl { display: none; }
   .fxbar { padding: 6px 8px; }
   .pads { grid-template-columns: repeat(4, 1fr); flex: 1 1 100%; }

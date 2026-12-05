@@ -8,7 +8,8 @@
         "ratio": 1,
         "index": 4,
         "decay": 0.12
-      }
+      },
+      "octave": -2
     }
   ],
   "attack": 0.002,

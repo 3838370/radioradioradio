@@ -14,6 +14,8 @@ export class Scheduler {
     this.hooks = [];  // fn(fromBeat, toBeat) run before each step's events fire
     this.timer = null;
     this.late = 0;
+    this.slow = 0;      // ticks that came in late or ran long (see tick)
+    this.lastTick = 0;
   }
 
   start() {
@@ -57,11 +59,17 @@ export class Scheduler {
   }
 
   tick() {
+    // a struggling computer (battery saver, busy CPU): the 25 ms timer comes in late, or the
+    // tick itself takes long. App counts these to go light (App.watchLoad).
+    const t0 = performance.now();
+    if (!document.hidden && this.lastTick && t0 - this.lastTick > 90) this.slow++;
+    this.lastTick = t0;
     const clock = this.clock;
     const now = this.ac.currentTime;
     // After a sleeping timer (background tab), resume from now instead of flooding late notes.
     if (clock.time < now - 0.05) clock.time = now + 0.02;
     this.runTo(now + (document.hidden ? 1.5 : 0.12));
+    if (performance.now() - t0 > 40) this.slow++;
   }
 
   // Advances the clock step by step until its audio time reaches `horizon`, firing what is

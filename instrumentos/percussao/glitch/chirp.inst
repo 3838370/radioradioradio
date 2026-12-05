@@ -1,0 +1,25 @@
+// nome: chirp
+// família: gl_ping
+// origem: Layer One: chilreio de modular
+{
+  "osc": [
+    {
+      "type": "sine",
+      "fm": {
+        "ratio": 2.5,
+        "index": 3,
+        "decay": 0.04
+      }
+    }
+  ],
+  "attack": 0.001,
+  "dur": 0.02,
+  "release": 0.05,
+  "cutoff": 8000,
+  "res": 1,
+  "pitch": {
+    "from": -24,
+    "time": 0.05
+  },
+  "gain": 0.17
+}

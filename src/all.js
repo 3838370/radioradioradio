@@ -14,6 +14,7 @@ export * from './audio/Scheduler.js';
 export * from './audio/InstrumentLoader.js';
 export * from './audio/SoundFields.js';
 export * from './audio/SynthVoice.js';
+export * from './audio/LockScreen.js';
 export * from './core/Emitter.js';
 export * from './core/Logger.js';
 export * from './core/MathUtil.js';

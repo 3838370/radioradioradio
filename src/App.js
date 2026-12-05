@@ -52,6 +52,7 @@ import { GridComposer } from './music/GridComposer.js';
 import { GridMaker } from './music/GridMaker.js';
 import { Sketch } from '../lib/draw/sketch.js';
 import { SoundOut, loadBuffer } from '../lib/audio/effects.js';
+import { LockScreen } from './audio/LockScreen.js';
 import { Loudness } from '../lib/audio/loudness.js';
 import { Simulator } from './tools/Simulator.js';
 import { Recorder } from './tools/Recorder.js';
@@ -170,6 +171,9 @@ export class App {
     // light mode (phones, small computers): half the frames and fewer voices, same look
     this.lite = matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4;
     if (this.lite) p.frameRate(30);
+    // and thinner synths: at most 3 unison voices a note (a 6-voice string chord of 4 notes is
+    // 24 oscillators on a computer, 12 on a phone), no oversampled drive
+    if (this.lite) { SynthVoice.maxUnison = 3; SynthVoice.oversample = false; }
     // a touch screen at 3× draws 9 pixels per point: 2× is as sharp to the eye, under half
     // the work per frame (a computer with a mouse keeps its own)
     if (matchMedia('(pointer: coarse)').matches) p.pixelDensity(Math.min(2, p.pixelDensity()));
@@ -288,9 +292,13 @@ export class App {
     this.state = 'loading';
     this.startButton.hide();
     const ac = this.audioContext();
+    // phones: the lock screen's player (its <audio> element starts here, inside the click)
+    this.lock = new LockScreen(this);
+    this.lock.begin(ac);
     if (ac.state !== 'running') await ac.resume();
     this.out = new SoundOut(ac);
     this.out.output.gain.value = 0;
+    await this.lock.attach(this.out);
 
     await this.indexReady;
     await this.patternsReady;
@@ -329,6 +337,9 @@ export class App {
     if (this.settings.get('eq')) this.audio.eq.set(this.settings.get('eq'));
     this.eqCurve = new EqCurve(this.audio.eq, (values) => this.settings.set('eq', values));
 
+    // light mode (phones): no samples ahead of time, each layer loads its own as it comes in
+    // (a few hundred KB instead of a hundred files on mobile data)
+    this.composer.lite = this.lite;
     this.composer.preloadFor(this.drift.weights());
     const t0 = performance.now();
     // (at most 4 s: a sample that comes later plays from its first hit after it arrives)
@@ -339,6 +350,10 @@ export class App {
     this.composer.start();
     this.out.volume(this.settings.get('volume'));
     this.state = 'playing';
+    // the lock screen's genre · key · BPM (a timer: it goes on with the screen off)
+    this.lock.update();
+    setInterval(() => this.lock.update(), 4000);
+    this.watchLoad();
     this.logger.add('dica: arrasta números no código · clica num cartão para editar · ≈ abre o som da camada', 'event');
   }
 
@@ -375,11 +390,59 @@ export class App {
     return ok;
   }
 
+  // Every device: iPhones play Web Audio through the ringer, so the silent switch mutes it;
+  // marking the page as playback (audioSession, Safari 16.4+) moves it to the media channel
+  // (and on phones the mix leaves through an <audio> element anyway: LockScreen). A context
+  // the system stopped (a call, the tab hidden) starts again at the next touch or when the
+  // page is back, unless the listener paused it (isPaused).
+  static unlockAudio(ac, isPaused) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not there */ }
+    const wake = () => { if (ac.state !== 'running' && ac.state !== 'closed' && !isPaused()) ac.resume().catch(() => {}); };
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, wake, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    ac.addEventListener ? ac.addEventListener('statechange', () => { if (ac.state === 'interrupted') setTimeout(wake, 500); }) : null;
+  }
+
+  // A computer that slows down while playing (battery saver, other programs) crackles: then
+  // the radio goes light by itself, as on a phone. Signs: the scheduler's timer arriving late
+  // again and again, or the battery low and not charging (Windows turns its saver on at 20%).
+  watchLoad() {
+    if (this.lite) return;
+    let strikes = 0;
+    const check = setInterval(() => {
+      const slow = this.scheduler.slow;
+      this.scheduler.slow = 0;
+      strikes = slow >= 4 ? strikes + 1 : 0;
+      if (strikes >= 2) { clearInterval(check); this.goLite('o computador está a abrandar'); }
+    }, 3000);
+    if (navigator.getBattery) navigator.getBattery().then((b) => {
+      const low = () => { if (!b.charging && b.level <= 0.2) this.goLite('bateria fraca'); };
+      low();
+      b.addEventListener('levelchange', low);
+      b.addEventListener('chargingchange', low);
+    }).catch(() => {});
+  }
+
+  // light mode from now on: half the frames, thinner synths, fewer voices at once
+  goLite(why) {
+    if (this.lite) return;
+    this.lite = true;
+    this.p.frameRate(30);
+    SynthVoice.maxUnison = 3;
+    SynthVoice.oversample = false;
+    this.audio.maxVoices = 40;
+    this.composer.lite = true;
+    this.logger.add(`modo leve (${why}): menos vozes, para não estalar`, 'event');
+  }
+
   // The one AudioContext, made on first use (in the ▶ click, or when a sample is dropped).
   audioContext() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      this.ac = new AC();
+      // a larger output buffer than the smallest, so a busy moment doesn't crackle (the
+      // scheduler already works 120 ms ahead, so nothing is late); phones the largest
+      try { this.ac = new AC({ latencyHint: this.lite ? 'playback' : 'balanced' }); } catch (e) { this.ac = new AC(); }
+      App.unlockAudio(this.ac, () => this.paused);
     }
     return this.ac;
   }
@@ -410,6 +473,7 @@ export class App {
       await this.ac.suspend();
       this.logger.add('❚❚ pausa', 'event');
     }
+    if (this.lock) this.lock.paused(this.paused);
   }
 
   exportState() { this.store.download('radioradioradio.json', this.snapshot()); }
@@ -545,10 +609,13 @@ export class App {
     return true;
   }
 
-  // ───── the + square (cards and GRELHA views): a new block of sounds ─────
+  // ───── the + square (cards, GRELHA and sequencer views): a new block of sounds ─────
 
-  // A white square with a +; open, the roles not playing yet above it, to pick one.
-  drawPlus(p, x, y) {
+  // A white square with a +; open, the six roles above it (+ not playing yet, ↻ playing: it
+  // would be swapped). A role picked opens its sounds beside the list: the role's patterns,
+  // the ones that suit the genre now first (scrolled with the wheel), each with [▶] to hear
+  // it over what's playing (Layers.preview) and its name to add it. `top`: how high it reaches.
+  drawPlus(p, x, y, top = 0) {
     const T = Theme, s = 22;
     this.plusRect = { x, y, w: s, h: s };
     p.noFill();
@@ -558,42 +625,106 @@ export class App {
     p.line(x + 6, y + s / 2 + 0.5, x + s - 5, y + s / 2 + 0.5);
     p.noStroke();
     this.plusHits = [];
+    this.plusMenu = null;
     if (!this.plusOpen) return;
-    const missing = PatternBank.ROLES.filter((r) => !this.composer.deck.has(r));
+    const deck = this.composer.deck, rowH = 22;
     p.textSize(Theme.size.small);
-    const items = missing.length ? missing : [null];
-    items.forEach((role, i) => {
-      const label = role ? '+ ' + PatternBank.roleLabel(role).toUpperCase() : 'todos os papéis já tocam';
-      const by = y - 6 - (items.length - i) * 22;
-      const w = p.textWidth(label) + 16;
+    const box = (bx, by, w, label, color, border = T.bright) => {
       p.fill(T.bg);
-      p.stroke(T.bright);
-      p.rect(x + 0.5, by + 0.5, w, 20);
+      p.stroke(border);
+      p.rect(bx + 0.5, by + 0.5, w, rowH - 2);
       p.noStroke();
-      p.fill(role ? T.bright : T.dim);
-      p.text(label, x + 8, by + 14);
-      if (role) this.plusHits.push({ role, x, y: by, w, h: 20 });
+      p.fill(color);
+      p.text(label, bx + 8, by + 14);
+    };
+    // the roles
+    const roles = PatternBank.ROLES;
+    const labels = roles.map((r) => `${deck.has(r) ? '↻' : '+'} ${PatternBank.roleLabel(r).toUpperCase()}`);
+    const colW = Math.max(...labels.map((l) => p.textWidth(l))) + 16;
+    roles.forEach((role, i) => {
+      const by = y - 6 - (roles.length - i) * rowH;
+      const on = role === this.plusRole;
+      box(x, by, colW, labels[i], on ? T.bg : deck.has(role) ? T.dim : T.bright);
+      if (on) { p.fill(T.bright); p.rect(x + 1, by + 1, colW - 1, rowH - 3); p.fill(T.bg); p.text(labels[i], x + 8, by + 14); }
+      this.plusHits.push({ kind: 'role', role, x, y: by, w: colW, h: rowH });
+    });
+    if (!this.plusRole) return;
+    // the chosen role's sounds, beside the list, from its foot up as high as there's room
+    const w8 = this.drift.weights();
+    const pats = this.composer.bank.byRole(this.plusRole).slice().sort((a, b) => this.composer.bank.fit(b, w8) - this.composer.bank.fit(a, w8));
+    const sx = x + colW + 6, foot = y + s;
+    const fits = Math.max(3, Math.floor((foot - top - 8) / rowH) - 1);
+    const n = Math.min(fits, pats.length);
+    this.plusScroll = MathUtil.clamp(this.plusScroll || 0, 0, Math.max(0, pats.length - n));
+    const shown = pats.slice(this.plusScroll, this.plusScroll + n);
+    const playing = deck.find && [...deck.map.values()].find((l) => l.role === this.plusRole);
+    const listenW = p.textWidth('[▶]') + 10;
+    const nameW = Math.max(...shown.map((q) => p.textWidth(q.id)), p.textWidth('↑ mais 00')) + 16;
+    const headY = foot - (n + 1) * rowH;
+    const more = pats.length > n ? ` · ${this.plusScroll + 1}–${this.plusScroll + n} ↕` : '';
+    const head = `${PatternBank.roleLabel(this.plusRole).toUpperCase()} · ${pats.length} sons${more}${playing ? ' · troca o que toca' : ''}`;
+    box(sx, headY, Math.max(listenW + nameW, p.textWidth(head) + 16), head, T.dim, T.faint);
+    this.plusMenu = { x: sx, y: headY, w: Math.max(listenW + nameW, p.textWidth(head) + 16), h: (n + 1) * rowH, total: pats.length, n };
+    const hearing = deck.previewing && deck.previewing.patternId;
+    shown.forEach((q, i) => {
+      const by = headY + (i + 1) * rowH;
+      const fit = this.composer.bank.fit(q, w8);
+      const now = q.id === hearing;
+      box(sx, by, listenW - 2, now ? '[■]' : '[▶]', now ? T.bright : T.dim, now ? T.bright : T.faint);
+      this.plusHits.push({ kind: 'listen', pattern: q, x: sx, y: by, w: listenW, h: rowH });
+      const cur = playing && playing.patternId === q.id;
+      box(sx + listenW, by, nameW, q.id + (cur ? ' ·' : ''), fit > 0.3 ? T.bright : T.dim, T.faint);
+      this.plusHits.push({ kind: 'add', pattern: q, x: sx + listenW, y: by, w: nameW, h: rowH });
     });
   }
 
-  // A press on the + square or its list (true when it took the press).
+  // The wheel over the open list of sounds scrolls it (true when it took the wheel).
+  plusWheel(mx, my, delta) {
+    const m = this.plusMenu;
+    if (!this.plusOpen || !m || mx < m.x || mx > m.x + m.w || my < m.y - 20 || my > m.y + m.h) return false;
+    this.plusScroll = (this.plusScroll || 0) + (delta > 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(delta) / 40));
+    return true;
+  }
+
+  // A press on the + square or its menus (true when it took the press). A role opens its
+  // sounds; [▶] plays one (again: stops it); a name adds it. A press elsewhere closes it all.
   plusPress(mx, my) {
     const r = this.plusRect;
-    if (r && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) { this.plusOpen = !this.plusOpen; return true; }
+    const deck = this.composer.deck;
+    if (r && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+      this.plusOpen = !this.plusOpen;
+      if (!this.plusOpen) { this.plusRole = null; deck.stopPreview(); }
+      return true;
+    }
     if (!this.plusOpen) return false;
     const h = (this.plusHits || []).find((b) => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+    if (h && h.kind === 'role') {
+      this.plusRole = this.plusRole === h.role ? null : h.role;
+      this.plusScroll = 0;
+      return true;
+    }
+    if (h && h.kind === 'listen') {
+      if (deck.previewing && deck.previewing.patternId === h.pattern.id) deck.stopPreview();
+      else if (deck.preview(h.pattern)) this.logger.add(`a ouvir ${PatternBank.roleLabel(h.pattern.role)}: ${h.pattern.id}`);
+      return true;
+    }
     this.plusOpen = false;
-    if (h) { this.addLayer(h.role); return true; }
+    this.plusRole = null;
+    deck.stopPreview();
+    if (h && h.kind === 'add') { this.addLayer(h.pattern.role, h.pattern); return true; }
     return false;
   }
 
-  // A new layer for a role not playing: the composer picks one of the genre's patterns.
-  addLayer(role) {
-    const pat = this.composer.pickPattern(role);
+  // A new layer by the listener: the pattern picked in the + menu, or one the composer picks
+  // from the genre's. A role already playing has its pattern swapped.
+  addLayer(role, pat = null) {
+    pat = pat || this.composer.pickPattern(role);
     if (!pat) { this.logger.add(`não há padrões de ${PatternBank.roleLabel(role)} para este género`); return; }
-    const layer = this.composer.deck.enter(role, pat, this.composer.bar + 1);
+    const deck = this.composer.deck, at = this.composer.bar + 1;
+    const old = [...deck.map.values()].find((l) => l.role === role);
+    const layer = old ? deck.replace(old, pat, at) : deck.enter(role, pat, at);
     if (layer) layer.keep = true; // the composer won't drop or swap it (its grid still changes)
-    if (layer) this.logger.add(`compasso ${this.composer.bar + 1}: + ${PatternBank.roleLabel(role)} (por ti): ${pat.id}`);
+    if (layer) this.logger.add(`compasso ${at}: ${old ? '↻' : '+'} ${PatternBank.roleLabel(role)} (por ti): ${pat.id}`);
   }
 
   // The size of a box's grid, to the next one (2×2 … 8×8): cut, or grown with rests (heard
@@ -652,7 +783,7 @@ export class App {
   gridPace() {
     const [lo, hi] = App.GRID_PACE[this.arc.section] || [8, 16];
     const genre = App.GENRE_PACE[this.composer.genre] || 1;
-    const v = this.settings.get('variation');
+    const v = this.composer.variation();
     const energy = 1.25 - 0.5 * (this.composer.energy || 0.5); // the set's energy: more of it, quicker
     return Math.max(2, Math.round(this.rng.int(lo, hi) * genre * (1.3 - 0.6 * v) * energy));
   }
@@ -706,7 +837,7 @@ export class App {
     const since = bar - (layer.gridBar != null ? layer.gridBar : layer.enteredBar || 0);
     const S = layer.gridShape;
     const realign = !!(S && S.odd && GridComposer.ALIGN.includes(this.arc.section));
-    if (realign || (since >= 32 && this.rng.chance(0.15 + 0.2 * this.settings.get('variation')))) {
+    if (realign || (since >= 32 && this.rng.chance(0.15 + 0.2 * this.composer.variation()))) {
       const piece = this.newPiece(layer, G, gen, bar, S, realign);
       if (piece) return piece;
     }
@@ -883,7 +1014,7 @@ export class App {
   // ───── views: grid → cards → full code → sequencer → grid ─────
 
   static VIEWS = ['grid', 'cards', 'code', 'seq'];
-  static VIEW_NAMES = { cards: 'CARTÕES', code: 'CÓDIGO COMPLETO', seq: 'SEQUENCIADOR', grid: 'GRELHA' };
+  static VIEW_NAMES = { cards: 'CARTÕES', code: 'CÓDIGO COMPLETO', seq: 'SEQUENCIADOR', grid: 'MAESTRO' };
 
   nextView() {
     if (this.editor.isOpen) this.editor.commit();
@@ -1128,7 +1259,7 @@ export class App {
     this.grid.update(Math.min(1, p.deltaTime / 1000), this.audio.ac.currentTime, now);
     this.grid.padLine = this.automation.padComment();
     this.panel.sync(this.clock.bpm, this.composer.layers.size, this.composer.target(),
-      [...this.composer.layers.values()].filter((l) => l.muted).length, this.composer.basePace());
+      [...this.composer.layers.values()].filter((l) => l.muted).length, this.composer.basePace(), this.composer.variation());
     this.paramsBar.sync();
     if (this.drawer.isOpen && this.drawer.current === 'layer') this.layerPanel.tick();
     if (this.phone) return this.phoneView.draw(p, this, now);
@@ -1149,7 +1280,7 @@ export class App {
         this.gridView.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now,
           { bpm: this.clock.bpm, bar: this.composer.bar, freeze: this.settings.get('freeze'), flashAt: (id) => (this.grid.cards.get(id) || {}).flashAt });
       } else {
-        this.seq.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now);
+        this.seq.draw(p, 12, top, p.width - 24, stageH - 34, m, layers, this.clock.beatAt(this.audio.ac.currentTime), now, (role) => this.composer.deck.volume(role));
       }
     }
     // a strip at the foot of the stage for the view button (cards taller than the stage end under it)
@@ -1157,7 +1288,7 @@ export class App {
     p.fill(Theme.bg);
     p.rect(0, top + stageH - 32, p.width, 40);
     this.drawViewButton(p, p.width - 12 - 26, top + stageH - 26);
-    if (this.view === 'cards' || this.view === 'grid') this.drawPlus(p, 12, top + stageH - 28);
+    if (this.view === 'cards' || this.view === 'grid' || this.view === 'seq') this.drawPlus(p, 12, top + stageH - 28, top);
     else this.plusRect = null;
     if (this.editor.isOpen && this.view === 'cards') {
       const card = this.grid.cards.get(this.editor.layer.id);

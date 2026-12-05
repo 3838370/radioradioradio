@@ -1,0 +1,39 @@
+// nome: fz_strings
+// família: strings_lofi
+// origem: Lunatic Harness: cordas de sampler de 12 bits, ataque lento
+{
+  "osc": [
+    {
+      "type": "sawtooth",
+      "unison": {
+        "voices": 5,
+        "spread": 14
+      }
+    },
+    {
+      "type": "sawtooth",
+      "octave": 1,
+      "level": 0.25,
+      "unison": {
+        "voices": 2,
+        "spread": 8
+      }
+    }
+  ],
+  "attack": 1.2,
+  "release": 2.5,
+  "cutoff": 2600,
+  "res": 0.4,
+  "vibrato": {
+    "rate": 5,
+    "depth": 7,
+    "delay": 0.5
+  },
+  "lofi": {
+    "bits": 12,
+    "tone": 7000
+  },
+  "gain": 0.11,
+  "drift": 6,
+  "width": 0.9
+}

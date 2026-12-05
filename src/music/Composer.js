@@ -35,6 +35,7 @@ export class Composer {
     this.push = null;        // { factor, until }: a short tempo push or pull
     this.autoPace = settings.get('pace'); // the pace chosen on auto (see rollPace), and until when
     this.paceUntil = 0;
+    this.autoVariation = settings.get('variation'); // the variation chosen on auto (see rollVariation)
     this.deck = new Layers(this);
     this.transitions = new Transitions(this);
     this.steering = new Steering(this);
@@ -64,6 +65,7 @@ export class Composer {
   }
 
   preloadFor(weights) {
+    if (this.lite) return; // phones: each layer loads its own samples as it comes in (Layers.enter)
     for (const p of this.bank.patterns) {
       if (p.off || this.bank.fit(p, weights) < 0.3) continue;
       const r = this.coder.probe(p.code, 4);
@@ -97,6 +99,7 @@ export class Composer {
       if (this.settings.get('densityAuto')) this.nextMove = Math.min(this.nextMove, bar + 1);
     }
     if (this.settings.get('paceAuto') && (section || bar >= this.paceUntil)) this.rollPace(bar);
+    if (this.settings.get('variationAuto') && (section || bar === 0)) this.rollVariation(bar);
     // the tape's wow: the section's, times the genre's (Genres: wow; boc bends the most)
     if (this.fx) this.fx.setArc(Object.assign({}, this.arc.value, { wow: this.arc.value.wow * Genres.blend(this.drift.weights(), (g) => g.wow) }));
     // the stereo: the genre's, opened in calm sections and focused at the peak (Arc: space)
@@ -177,6 +180,21 @@ export class Composer {
     this.paceUntil = bar + this.rng.int(32, 96);
     this.nextMove = Math.min(this.nextMove, bar + this.pace());
     if (!first) this.logger.add(`compasso ${bar}: mudanças → a cada ${this.autoPace} compassos (${{ busy: 'agitado', middle: 'médio', calm: 'calmo' }[kind]})`);
+  }
+
+  // How big each change is (0..1): the listener's, or on auto the composer's (autoVariation).
+  variation() { return this.settings.get('variationAuto') ? this.autoVariation : this.settings.get('variation'); }
+
+  // Variation on auto follows the arc section: small nudges in calm sections (sparse, drift,
+  // suspense, release, collapse), bigger swings where things build (build, tension, surge,
+  // peak), dread in between; a new value, somewhere in the section's range, at each section.
+  static AUTO_VARIATION = { busy: [0.45, 0.75], middle: [0.3, 0.5], calm: [0.12, 0.35] };
+
+  rollVariation(bar) {
+    const sec = this.arc.section;
+    const kind = ['build', 'tension', 'surge', 'peak'].includes(sec) ? 'busy' : sec === 'dread' ? 'middle' : 'calm';
+    const [lo, hi] = Composer.AUTO_VARIATION[kind];
+    this.autoVariation = Math.round(this.rng.float(lo, hi) * 100) / 100;
   }
 
   // How many layers to aim for. With density on auto the arc section gives a range (sparse
@@ -325,7 +343,7 @@ export class Composer {
 
   // [{ score, run }] for this move.
   candidates(bar, free, w) {
-    const v = this.settings.get('variation');
+    const v = this.variation();
     const sec = this.arc.section;
     const W = Composer.WEIGHTS;
     const I = (kind) => Composer.intent(kind, sec) * (W[kind] ? this.settings.get(W[kind]) : 1);
@@ -509,6 +527,7 @@ export class Composer {
     if (['density', 'densityAuto', 'bpm', 'bpmAuto'].includes(name)) this.steering.steer();
     if (name === 'pace') this.nextMove = Math.min(this.nextMove, this.bar + this.pace());
     if (name === 'paceAuto' && value) this.rollPace(this.bar);
+    if (name === 'variationAuto' && value) this.rollVariation(this.bar);
     if (name === 'freeze' && !value) this.nextMove = this.bar + this.pace();
     if (name === 'bpm' && !this.settings.get('bpmAuto')) this.clock.glideTo(value, 8);
     if (name === 'bpmAuto') this.clock.glideTo(value ? Math.round(this.drift.tempo() * this.arc.tempo) : this.settings.get('bpm'), 16);

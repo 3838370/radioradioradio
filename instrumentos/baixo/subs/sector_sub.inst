@@ -1,0 +1,26 @@
+// nome: sector_sub
+// família: sub
+// origem: Our Sector: sub pesado com um pouco de saturação
+{
+  "osc": [
+    {
+      "type": "sine"
+    },
+    {
+      "type": "sine",
+      "octave": 1,
+      "level": 0.12
+    }
+  ],
+  "attack": 0.005,
+  "dur": 0.35,
+  "release": 0.5,
+  "cutoff": 600,
+  "res": 0.6,
+  "pitch": {
+    "from": 3,
+    "time": 0.06
+  },
+  "drive": 0.35,
+  "gain": 0.47
+}

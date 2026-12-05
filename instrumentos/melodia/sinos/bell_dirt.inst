@@ -1,0 +1,26 @@
+// nome: bell_dirt
+// família: bell
+// origem: o sino com sampler de 8 bits e topo abafado
+{
+  "osc": [
+    {
+      "type": "sine",
+      "fm": {
+        "ratio": 3.5,
+        "index": 1.6,
+        "decay": 0.4
+      }
+    }
+  ],
+  "attack": 0.002,
+  "release": 1.4,
+  "dur": 0,
+  "cutoff": 3500,
+  "res": 0.8,
+  "lofi": {
+    "bits": 8,
+    "tone": 4000
+  },
+  "gain": 0.17,
+  "drift": 9
+}

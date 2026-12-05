@@ -1,0 +1,29 @@
+// nome: glass_dirt
+// família: bell
+// origem: o vidro com sampler de 9 bits e desafinação
+{
+  "osc": [
+    {
+      "type": "sine"
+    },
+    {
+      "type": "sine",
+      "ratio": 2.76,
+      "level": 0.3,
+      "decay": 0.4
+    }
+  ],
+  "attack": 0.002,
+  "dur": 0,
+  "decay": 1,
+  "sustain": 0,
+  "release": 1.2,
+  "cutoff": 3000,
+  "res": 0.6,
+  "lofi": {
+    "bits": 9,
+    "tone": 3500
+  },
+  "gain": 0.32,
+  "drift": 14
+}

@@ -8,7 +8,11 @@
   <meta property="og:title" content="radioradioradio">
   <meta property="og:description" content="Rádio infinita escrita em código: código ao vivo que podes ver, editar e sequenciar.">
   <meta name="theme-color" content="#000000">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Cpath d='M3 4h10M3 8h7M3 12h10' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Ccircle cx='8' cy='8' r='5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="styles.css">
   <!-- every module, asked for at once (written by serve.py; python serve.py --bundle) -->
   <!-- modulepreload -->
@@ -26,6 +30,7 @@
   <link rel="modulepreload" href="src/audio/FxRack.js">
   <link rel="modulepreload" href="src/audio/InstrumentLibrary.js">
   <link rel="modulepreload" href="src/audio/InstrumentLoader.js">
+  <link rel="modulepreload" href="src/audio/LockScreen.js">
   <link rel="modulepreload" href="src/audio/Mixer.js">
   <link rel="modulepreload" href="src/audio/Reverb.js">
   <link rel="modulepreload" href="src/audio/SampleLibrary.js">

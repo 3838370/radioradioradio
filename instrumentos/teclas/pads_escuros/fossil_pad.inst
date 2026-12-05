@@ -1,0 +1,34 @@
+// nome: fossil_pad
+// família: pad_dark
+// origem: Layer One / Anvil Vapre: pad gasto, de sampler de 10 bits
+{
+  "osc": [
+    {
+      "type": "triangle",
+      "unison": {
+        "voices": 3,
+        "spread": 16
+      }
+    },
+    {
+      "type": "square",
+      "octave": -1,
+      "level": 0.25
+    }
+  ],
+  "attack": 2,
+  "release": 4,
+  "cutoff": 1400,
+  "res": 0.8,
+  "lofi": {
+    "bits": 10,
+    "tone": 4500
+  },
+  "trem": {
+    "rate": 0.3,
+    "depth": 0.15
+  },
+  "gain": 0.12,
+  "drift": 20,
+  "width": 0.6
+}

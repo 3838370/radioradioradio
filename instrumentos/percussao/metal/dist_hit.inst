@@ -1,0 +1,37 @@
+// nome: dist_hit
+// família: metal
+// origem: Layer One: golpe seco e muito distorcido
+{
+  "osc": [
+    {
+      "type": "sine",
+      "fm": {
+        "ratio": 1.41,
+        "index": 4,
+        "decay": 0.05
+      }
+    },
+    {
+      "type": "noise",
+      "level": 0.4,
+      "decay": 0.03
+    }
+  ],
+  "attack": 0.001,
+  "dur": 0.04,
+  "decay": 0.18,
+  "sustain": 0,
+  "release": 0.1,
+  "cutoff": 3500,
+  "res": 2,
+  "pitch": {
+    "from": 14,
+    "time": 0.03
+  },
+  "drive": 0.9,
+  "lofi": {
+    "bits": 8,
+    "tone": 7000
+  },
+  "gain": 0.16
+}

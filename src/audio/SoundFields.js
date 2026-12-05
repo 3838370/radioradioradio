@@ -28,6 +28,7 @@ export const SoundFields = {
     { group: 'som', path: 'release', scale: 'time', label: 'release (s)', min: 0.003, max: 10, log: true, required: true, hint: 'tempo a apagar depois de largada' },
     { group: 'som', path: 'drift', label: 'drift (cents)', min: 0, max: 60, step: 1, def: 0, hint: 'desafinação ao acaso em cada nota (escalada pelo parâmetro desafinação)' },
     { group: 'som', path: 'drive', label: 'drive', min: 0, max: 1, step: 0.01, def: 0, hint: 'saturação antes do filtro' },
+    { group: 'som', path: 'micro', label: 'afinação própria (cents)', min: 0, max: 60, step: 1, def: 0, hint: 'cada nota fica fora da afinação normal, sempre da mesma maneira (uma escala não ocidental)' },
     { group: 'som', path: 'width', label: 'largura', min: 0, max: 1, step: 0.01, def: 0, hint: 'estéreo: as vozes do unison (ou os osciladores) abrem da esquerda para a direita; 0 = mono' },
 
     { group: 'filtro', path: 'ftype', label: 'tipo', options: 'FILTERS', def: 'lowpass' },
@@ -51,6 +52,15 @@ export const SoundFields = {
     { group: 'modulação', module: 'flfo', label: 'LFO do filtro', on: { rate: 0.5, depth: 600 }, fields: [
       { path: 'flfo.rate', scale: 'freq', label: 'velocidade (Hz)', min: 0.01, max: 20, log: true },
       { path: 'flfo.depth', label: 'profundidade (cents)', min: 0, max: 4800, step: 10 },
+    ] },
+    { group: 'som', module: 'lofi', label: 'sampler antigo', on: { bits: 12, tone: 9000 }, fields: [
+      { path: 'lofi.bits', label: 'bits', min: 2, max: 16, step: 1, def: 12, hint: 'menos bits = mais grão (12 = Casio FZ-1, 8 = sujo)' },
+      { path: 'lofi.tone', scale: 'freq', label: 'tom (Hz)', min: 500, max: 18000, log: true, def: 9000, hint: 'o topo abafado do sampler' },
+    ] },
+    { group: 'modulação', module: 'glide', label: 'passagem (Doppler)', on: { cents: 80, pan: 0.8, time: 2 }, fields: [
+      { path: 'glide.cents', label: 'queda (cents)', min: 0, max: 1200, step: 1 },
+      { path: 'glide.pan', label: 'atravessa (0..1)', min: 0, max: 1, step: 0.01 },
+      { path: 'glide.time', scale: 'time', label: 'tempo (s)', min: 0.05, max: 16, log: true },
     ] },
     { group: 'modulação', module: 'trem', label: 'tremolo', on: { rate: 4, depth: 0.3 }, fields: [
       { path: 'trem.rate', scale: 'freq', label: 'velocidade (Hz)', min: 0.01, max: 100, log: true },

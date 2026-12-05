@@ -1,0 +1,23 @@
+// nome: static_hat
+// família: gl_hiss
+// origem: Second Bad Vilbel: estática a fazer de hi-hat
+{
+  "osc": [
+    {
+      "type": "noise"
+    }
+  ],
+  "attack": 0.001,
+  "dur": 0.01,
+  "decay": 0.03,
+  "sustain": 0,
+  "release": 0.02,
+  "cutoff": 9000,
+  "res": 1,
+  "hpf": 4000,
+  "lofi": {
+    "bits": 4,
+    "tone": 14000
+  },
+  "gain": 0.2
+}

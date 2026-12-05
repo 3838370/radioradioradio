@@ -1,0 +1,12 @@
+// role: keys
+// genres: space 1, dub 0.3
+// energy: 0-0.6
+// frases: c1 . . . . . . . c4 . . . . . . . c6, . . . . . . . c1 . . . c5, . . .
+params({ pad_dark: 'vanish_pad' })
+fx({ rev: 0.7, delay: 0.2 })
+grid('grelha', [
+  '@>c1 . . v',
+  'v . . <',
+  '>c4 . . v',
+  'v . . <',
+], { c: { som: P.pad_dark, amp: 0.18, dur: 6, acorde: 4, oitava: 1 } }, { passo: 1, tom: 'c', semente: 81313 })

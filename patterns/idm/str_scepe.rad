@@ -1,0 +1,12 @@
+// role: keys
+// genres: idm 1, dub 0.4
+// energy: 0.3-1
+// frases: c1 . . c1 . . . . c1 . . . c2 . . . c1 . . c1 . . c7, . c1 . . . . . . .
+params({ strings_lofi: 'scepe_strings' })
+fx({ rev: 0.35, delay: 0.25, lpf: 5000 })
+grid('grelha', [
+  '@>c1 . . vc1',
+  'v . . <',
+  '>c1 . . v',
+  'v . . <c2',
+], { c: { som: P.strings_lofi, amp: 0.16, dur: 1.5, acorde: 3, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 60590 })

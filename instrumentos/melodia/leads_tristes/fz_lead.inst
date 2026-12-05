@@ -1,0 +1,32 @@
+// nome: fz_lead
+// família: lead_sad
+// origem: Lunatic Harness: lead de sampler, um pouco desafinado
+{
+  "osc": [
+    {
+      "type": "square",
+      "level": 0.6
+    },
+    {
+      "type": "triangle",
+      "detune": 9
+    }
+  ],
+  "attack": 0.02,
+  "dur": 0.25,
+  "release": 0.6,
+  "cutoff": 2400,
+  "res": 1.5,
+  "vibrato": {
+    "rate": 4.5,
+    "depth": 10,
+    "delay": 0.25
+  },
+  "lofi": {
+    "bits": 9,
+    "tone": 5000
+  },
+  "gain": 0.16,
+  "drift": 16,
+  "width": 0.3
+}

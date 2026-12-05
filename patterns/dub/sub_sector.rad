@@ -1,0 +1,12 @@
+// role: bass
+// genres: dub 0.7, idm 0.6
+// energy: 0.3-1
+// frases: A1 . . a1 . . . . . . A1 . . . . . A1 . . . . . a1 . . . A1 . . . a6, . A1 . . a1 . . . . A1 . . . . . . . A1 . . . . . . . . . A1 . a3 . . .
+params({ sub: 'sector_sub' })
+fx({ lpf: 700 })
+grid('grelha', [
+  '@>A1 . . a1 . . . v',
+  'v . . . . A1 . <',
+  '>A1 . . . . . a1 v',
+  'v a6, . . . A1 . <',
+], { a: { som: P.sub, amp: 0.5, dur: 0.4, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 43647 })

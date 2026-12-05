@@ -1,0 +1,12 @@
+// role: drums
+// genres: acid 0.6, idm 0.6, dub 0.3
+// energy: 0.3-0.9
+// frases: K . . . K . . . K . . . K . . . K . . d K . . . K . . d K . . . K . . . K . d . K . . . K . . d K . . d K . . . K . d . K . . .
+params({ kick: '808bd', metal: 'dist_hit' })
+fx({ lpf: 7000, crush: 0.15 })
+grid('grelha', [
+  '@>K . . . K . . v',
+  'v . . K . . . <K',
+  '>K . . d K . . v',
+  'v . . K d . . <K',
+], { k: { s: P.kick, n: 1, amp: 0.8 }, d: { som: P.metal, amp: 0.28 } }, { passo: 1/4, semente: 66672 })

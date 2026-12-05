@@ -1,0 +1,12 @@
+// role: lead
+// genres: space 1, idm 0.5
+// energy: 0.1-0.7
+// frases: a5 . . . . . . . . . . . . . . . . . . . . . . . a3 . . . . . . . a1’ . . . . . . . . . . . . . . . . . . . a6 . . . . . . . . . . .
+params({ lead_sad: 'doppler_lead' })
+fx({ rev: 0.55, delay: 0.35 })
+grid('grelha', [
+  '@>a5 . . . . . . v',
+  'v . . . . . . <',
+  '> . . . . . . v',
+  'v . . . . . . <a3',
+], { a: { som: P.lead_sad, amp: 0.28, dur: 1.5, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 7643 })

@@ -7,6 +7,7 @@ import { GridMaker } from './GridMaker.js';
 import { Melody } from './Melody.js';
 import { GridGen } from './GridGen.js';
 import { Bus } from '../audio/Bus.js';
+import { MathUtil } from '../core/MathUtil.js';
 
 // Layers: the layers playing (one per role) and everything about their life: coming in as a
 // fresh version of their pattern, fading out, being swapped, getting new params, being muted,
@@ -19,6 +20,7 @@ export class Layers {
     this.serial = 0;
     this.recent = [];              // last pattern ids heard, avoided when choosing
     this.solos = new Set();        // roles on solo [S]: when any is on, only they are heard
+    this.volumes = new Map();      // role -> the listener's volume (sequencer slider; 1 as composed)
     this.marks = new Set();        // bars where a layer comes in or goes out (no grid changes then)
     this.memory = new Memory(); // everything heard this session (fatigue, versions)
     this.variation = new Variation({
@@ -47,7 +49,7 @@ export class Layers {
   // session. Returns { code, changes, sig }.
   roll(pattern) {
     const params = CodeTools.paramsOf(pattern.code);
-    const strength = 0.3 + 0.7 * this.c.settings.get('variation');
+    const strength = 0.3 + 0.7 * this.c.variation();
     let r = null;
     for (let k = 0; k < 4; k++) {
       r = this.variation.version(params, this.c.genre, strength);
@@ -217,6 +219,7 @@ export class Layers {
 
   playEntry(bus, plan, role, at) {
     if (!bus) return;
+    bus.setLevel(this.volume(role)); // the role's volume, set by the listener, carries over
     const spb = this.c.clock.spb(), T = plan.seconds;
     switch (plan.style) {
       case 'fade': bus.fade(1, T, at); break;
@@ -313,6 +316,54 @@ export class Layers {
     }
     const names = [...this.solos].map((r) => PatternBank.roleLabel(r)).join(', ');
     this.c.logger.add(names ? `solo: ${names}` : 'solo desligado');
+  }
+
+  // A pattern heard before it's added (the + menu's ▶): its code as written, on a bus of its
+  // own (centred), from the next beat for `bars` bars, over what's playing. It isn't a layer
+  // of the radio (not in the map: the composer, the views and the automation don't see it).
+  // One at a time; another ▶, or adding it, stops it.
+  preview(pattern, bars = 2) {
+    this.stopPreview();
+    const { coder, samples, audio, clock, scheduler, logger } = this.c;
+    const code = this.fullCode(pattern.code);
+    const probe = coder.probe(code);
+    if (!probe.ok) { logger.add(`não consigo ouvir ${pattern.id}: ${probe.error}`, 'err'); return null; }
+    samples.preload(probe.samples);
+    const layer = new Layer({ id: `${pattern.role}-ouvir${++this.serial}`, role: pattern.role, pattern });
+    const beat = Math.ceil(clock.beatAt(audio.ac.currentTime) + 0.25);
+    const res = coder.load(layer, code, beat);
+    if (!res.ok) { logger.add(`não consigo ouvir ${pattern.id}: ${res.error}`, 'err'); return null; }
+    const bus = audio.bus(layer.id);
+    if (bus) {
+      bus.pan.pan.value = 0;
+      bus.setLevel(this.volume(pattern.role));
+      bus.fade(1, 0.03, Math.max(audio.ac.currentTime, clock.timeOf(beat)));
+    }
+    this.previewing = { layer, patternId: pattern.id };
+    scheduler.at(beat + bars * 4, () => { if (this.previewing && this.previewing.layer === layer) this.stopPreview(); }, null);
+    return layer;
+  }
+
+  stopPreview() {
+    const pv = this.previewing;
+    if (!pv) return;
+    this.previewing = null;
+    const { coder, audio } = this.c;
+    const bus = audio.bus(pv.layer.id);
+    if (bus) bus.fade(0, 0.08);
+    coder.remove(pv.layer);
+    setTimeout(() => audio.dropBus(pv.layer.id), 400);
+  }
+
+  // Volume follows the role, like solo: a new pattern in that role plays at the same volume.
+  volume(role) { return this.volumes.has(role) ? this.volumes.get(role) : 1; }
+
+  setVolume(id, v) {
+    const layer = this.find(id);
+    if (!layer) return;
+    this.volumes.set(layer.role, MathUtil.clamp(v, 0, 1.5));
+    const bus = this.c.audio.bus(layer.id);
+    if (bus) bus.setLevel(this.volume(layer.role));
   }
 
   toggleMute(id) {

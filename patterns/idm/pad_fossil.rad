@@ -1,0 +1,12 @@
+// role: keys
+// genres: idm 1, dub 0.5
+// energy: 0.1-0.9
+// frases: c1 . . . c2 . . . c1 . . . . . . . c1 . c2 . c1 . . . c7, . . . c1 . . .
+params({ pad_dark: 'fossil_pad' })
+fx({ rev: 0.4, crush: 0.15, lpf: 4000 })
+grid('grelha', [
+  '@>c1 . . v',
+  'v . . <c2',
+  '>c1 . . v',
+  'v . . <',
+], { c: { som: P.pad_dark, amp: 0.17, dur: 3, acorde: 3, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 69921 })
