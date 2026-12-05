@@ -168,6 +168,7 @@ input[type=checkbox]:checked { background: var(--bright); }
    --phone-top and moves the genres down), the effect pads below; no side panel ───── */
 @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
   #app { position: relative; }
+  body.entry #top, body.entry #fxbar { display: none; } /* the entry screen: only the name and ▶ */
   #top { position: absolute; left: 0; right: 0; top: var(--phone-top, 0px); z-index: 2; border-bottom: none; background: transparent; }
   .controls { padding: 2px 14px; gap: 0; }
   .controls > .control:not(.keep), .controls .tail { display: none; }

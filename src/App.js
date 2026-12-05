@@ -1120,6 +1120,7 @@ export class App {
   draw(p) {
     const T = Theme;
     p.background(T.bg);
+    this.setEntry(p, this.state !== 'playing');
     if (this.state !== 'playing') return this.drawIdle(p);
 
     const now = performance.now();
@@ -1232,6 +1233,14 @@ export class App {
     return width;
   }
 
+  // body.entry: the entry screen (before ▶); on a phone styles.css hides the sliders and the
+  // effect pads there, so the stage is resized when it comes and goes.
+  setEntry(p, on) {
+    if (document.body.classList.contains('entry') === on) return;
+    document.body.classList.toggle('entry', on);
+    this.resize(p);
+  }
+
   drawIdle(p) {
     const T = Theme;
     const cx = p.width / 2, cy = p.height / 2;
@@ -1255,8 +1264,7 @@ export class App {
       p.fill(T.dim);
       p.text(`A CARREGAR PADRÕES ${this.patternsLoaded[0]} / ${this.patternsLoaded[1]} · SONS ${this.soundsLoaded[0]} / ${this.soundsLoaded[1]}`, cx, cy + 76);
     }
-    if (this.phone) { // the simple version: say where the full one is (the sliders sit at the top)
-      if (document.documentElement.style.getPropertyValue('--phone-top') !== '0px') document.documentElement.style.setProperty('--phone-top', '0px');
+    if (this.phone) { // the simple version: say where the full one is
       p.fill(T.text);
       p.text(PhoneView.NOTE[0], cx, p.height - 46);
       p.text(PhoneView.NOTE[1], cx, p.height - 30);
