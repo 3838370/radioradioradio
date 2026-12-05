@@ -7,12 +7,17 @@ import { Theme } from './Theme.js';
 // the stage shows only what a finger can use: play / pause, the genres (a tap turns one on or
 // off), where the set is, the full code (live, to read and copy), a row with the EQ, the
 // spectrum and the XY pad (filter ←→, space ↕), and a note that the full version is on a
-// computer. The strip above keeps variação,
+// computer (or a wider window). The strip above keeps variação,
 // densidade and volume; the effect pads stay below (styles.css, body.phone).
 export class PhoneView {
-  // a touch screen this small (portrait or landscape); styles.css has the same media query
-  static QUERY = '(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px)';
-  static NOTE = ['PARA A VERSÃO COMPLETA', 'USA UM COMPUTADOR'];
+  // a narrow window (a phone upright, or a computer window made narrow), or a touch screen
+  // lying down; styles.css has the same media query. The audio's lite mode is apart
+  // (App.lite: touch or few cores), so a narrow window on a computer plays in full.
+  static QUERY = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
+  // where the full version is: on a computer, a wider window; on a phone, a computer
+  static get NOTE() {
+    return matchMedia('(pointer: coarse)').matches ? ['PARA A VERSÃO COMPLETA', 'USA UM COMPUTADOR'] : ['PARA A VERSÃO COMPLETA', 'ALARGA A JANELA'];
+  }
 
   constructor() {
     this.hits = []; // { type: 'play' | 'refresh' | 'genre', g?, x, y, w, h }

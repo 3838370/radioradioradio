@@ -165,7 +165,7 @@ input[type=checkbox]:checked { background: var(--bright); }
 
 /* ───── a phone: the simple version (src/ui/PhoneView.js, same media query). Only variação,
    densidade and volume above (.keep), the effect pads below; no side panel ───── */
-@media (pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
   .controls { padding: 6px 12px; gap: 0; }
   .controls > .control:not(.keep), .controls .tail { display: none; }
   .controls > .control.keep { width: 100%; padding: 0; border-left: none; }
