@@ -7,14 +7,17 @@ import { Theme } from './Theme.js';
 // the stage shows only what a finger can use: play / pause, the genres (a tap turns one on or
 // off), where the set is, the full code (live, to read and copy), a row with the EQ, the
 // spectrum and the XY pad (filter ←→, space ↕), and a note that the full version is on a
-// computer (or a wider window). The strip above keeps variação,
-// densidade and volume; the effect pads stay below (styles.css, body.phone).
+// computer (or a wider window). Under the name, between it and the genres, the strip's
+// variação, densidade and tempo (styles.css lays #top over the stage at --phone-top); the
+// effect pads stay below.
 export class PhoneView {
   // a narrow window (a phone upright, or a computer window made narrow), or a touch screen
   // lying down; styles.css has the same media query. The audio's lite mode is apart
   // (App.lite: touch or few cores), so a narrow window on a computer plays in full.
   static QUERY = '(max-width: 600px), (pointer: coarse) and (max-height: 500px)';
   // where the full version is: on a computer, a wider window; on a phone, a computer
+  static TOP = 42; // where the sliders start: under the name's row
+
   static get NOTE() {
     return matchMedia('(pointer: coarse)').matches ? ['PARA A VERSÃO COMPLETA', 'USA UM COMPUTADOR'] : ['PARA A VERSÃO COMPLETA', 'ALARGA A JANELA'];
   }
@@ -78,10 +81,15 @@ export class PhoneView {
     p.textAlign(p.LEFT);
     this.hits.push({ type: 'refresh', x: w - 48, y: 4, w: 44, h: 38 });
 
+    // the sliders (HTML, over the stage) right under the name; the genres under them
+    const top = document.getElementById('top');
+    if (top && document.documentElement.style.getPropertyValue('--phone-top') !== PhoneView.TOP + 'px') document.documentElement.style.setProperty('--phone-top', PhoneView.TOP + 'px');
+    const strip = top ? top.offsetHeight : 0;
+
     // the genres: four buttons in a row, each with its meter (struck through: off)
     const weights = app.drift.weights();
     const allowed = app.drift.allowed;
-    const gy = 50, gh = 46, gw = (w - 24) / Genres.LIST.length;
+    const gy = PhoneView.TOP + strip + 8, gh = 46, gw = (w - 24) / Genres.LIST.length;
     Genres.LIST.forEach((g, i) => {
       const x = 12 + i * gw;
       const on = allowed.includes(g);

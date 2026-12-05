@@ -164,9 +164,12 @@ input[type=checkbox]:checked { background: var(--bright); }
 }
 
 /* ───── a phone: the simple version (src/ui/PhoneView.js, same media query). Only variação,
-   densidade and volume above (.keep), the effect pads below; no side panel ───── */
+   densidade and tempo (.keep), laid over the stage under the name (PhoneView sets
+   --phone-top and moves the genres down), the effect pads below; no side panel ───── */
 @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
-  .controls { padding: 6px 12px; gap: 0; }
+  #app { position: relative; }
+  #top { position: absolute; left: 0; right: 0; top: var(--phone-top, 0px); z-index: 2; border-bottom: none; background: transparent; }
+  .controls { padding: 2px 14px; gap: 0; }
   .controls > .control:not(.keep), .controls .tail { display: none; }
   .controls > .control.keep { width: 100%; padding: 0; border-left: none; }
   .control.keep .name { width: 86px; flex: none; }

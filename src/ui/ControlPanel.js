@@ -77,7 +77,7 @@ export class ControlPanel {
       settings.set('densityAuto', v);
     });
 
-    g = this.group('tempo', 'BPM; auto segue o género');
+    g = this.group('tempo', 'BPM; auto segue o género', true);
     this.tempo = p.createSlider(60, 180, settings.get('bpm'), 1).parent(g);
     this.tempoVal = this.valueLabel(g);
     // Like density: moving the slider takes over from auto.
@@ -113,7 +113,7 @@ export class ControlPanel {
     mode.selected(settings.get('mode'));
     mode.changed(() => settings.set('mode', mode.value()));
 
-    g = this.group('volume', 'volume geral', true);
+    g = this.group('volume', 'volume geral'); // (a phone has its own volume buttons)
     const vol = p.createSlider(0, 100, settings.get('volume') * 100, 1).parent(g);
     vol.input(() => settings.set('volume', vol.value() / 100));
 

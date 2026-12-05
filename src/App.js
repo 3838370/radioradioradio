@@ -1255,7 +1255,8 @@ export class App {
       p.fill(T.dim);
       p.text(`A CARREGAR PADRÕES ${this.patternsLoaded[0]} / ${this.patternsLoaded[1]} · SONS ${this.soundsLoaded[0]} / ${this.soundsLoaded[1]}`, cx, cy + 76);
     }
-    if (this.phone) { // the simple version: say where the full one is
+    if (this.phone) { // the simple version: say where the full one is (the sliders sit at the top)
+      if (document.documentElement.style.getPropertyValue('--phone-top') !== '0px') document.documentElement.style.setProperty('--phone-top', '0px');
       p.fill(T.text);
       p.text(PhoneView.NOTE[0], cx, p.height - 46);
       p.text(PhoneView.NOTE[1], cx, p.height - 30);
