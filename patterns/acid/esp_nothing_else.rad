@@ -5,8 +5,8 @@
 params({ kick: '808bd', metal: 'dist_hit' })
 fx({ lpf: 7000, crush: 0.15 })
 grid('grelha', [
-  '@>K . . . K . . v',
-  'v . . K . . . <K',
-  '>K . . d K . . v',
-  'v . . K d . . <K',
+  '@>K v K d K v <K .',
+  '. . < . K . v K',
+  'K < v . K . . .',
+  '^ K . d . <K d d*',
 ], { k: { s: P.kick, n: 1, amp: 0.8 }, d: { som: P.metal, amp: 0.28 } }, { passo: 1/4, semente: 66672 })

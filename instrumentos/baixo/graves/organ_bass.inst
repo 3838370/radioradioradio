@@ -26,5 +26,10 @@
     "rate": 5.8,
     "depth": 0.12
   },
-  "gain": 0.3
+  "gain": 0.3,
+  "sub": {
+    "level": 0.35,
+    "type": "sine",
+    "lpf": 100
+  }
 }

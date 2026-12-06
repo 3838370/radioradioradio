@@ -5,8 +5,10 @@
 params({ bell: 'dx_marimba', pluck: 'glitch_blip', glitch: 'glitch' })
 fx({ rev: 0.2, delay: 0.2, crush: 0.1 })
 grid('grelha', [
-  "@>A3' p . >%b >a3'd1' v%%e",
-  ". a3' v%%a5' >p a3'f >%A1'",
-  "A3' i >%j l v%% >",
-  "a5' a5' >g v%a1'f >%A3' e*",
+  "@vA3' . . e a3'd1' a5'",
+  "> a3' ^a5' ^p . <a5'",
+  "A3' ^A1' a7 b <a5' g",
+  "A2' a5' <i b a2'd7 ^a1'f",
+  "A3' j l < ^ A3'",
+  "va5' <a5' a5'd1' A3' A3' e",
 ], { a: { som: P.bell, amp: 0.479, oitava: -1 }, b: { s: P.glitch, n: 4, amp: 0.06, rate: 1.308 }, d: { som: P.pluck, amp: 0.44, oitava: 2 }, e: { s: P.glitch, n: 1, amp: 0.062, rate: 1.476 }, f: { s: P.glitch, n: 5, amp: 0.074, rate: 1.38 }, g: { s: P.glitch, n: 6, amp: 0.064, rate: 1.049 }, i: { s: P.glitch, n: 3, amp: 0.064, rate: 1.225 }, j: { s: P.glitch, n: 0, amp: 0.074, rate: 1.68 }, l: { s: P.glitch, n: 2, amp: 0.06, rate: 1.396 }, p: { s: P.glitch, n: 7, amp: 0.065, rate: 1.731 } }, { passo: 1/4, tom: 'a', semente: 57689 })

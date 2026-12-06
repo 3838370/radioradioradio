@@ -5,7 +5,8 @@
 params({ radio: 'radio_tune' })
 fx({ rev: 0.3, delay: 0.3 })
 grid('grelha', [
-  "@>a7' . >% v%%",
-  "v%%a3' . > >%",
-  ">%a1'' . v% >",
+  "@>a7' ^ > .",
+  '. < . ^',
+  "a7' ? . .",
+  ". . ^ >a2''*",
 ], { a: { som: P.radio, amp: 0.12, dur: 2.497, oitava: 1 } }, { passo: 1, ciclo: 4, tom: 'a', semente: 29087 })

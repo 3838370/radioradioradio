@@ -5,7 +5,6 @@
 params({ nature: 'wind' })
 fx({ lpf: 2000, rev: 0.5, wobble: 0.2 })
 grid('grelha', [
-  '@>p >% . v%%',
-  'v%%p >p% . >%',
-  '>%p v% ?p% >',
+  '@vp > . .',
+  '< ^ . p*',
 ], { p: { s: P.nature, n: 4, amp: 0.12, rate: 0.5 } }, { passo: 4, ciclo: 1, semente: 27492 })

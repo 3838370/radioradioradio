@@ -9,18 +9,23 @@
     {
       "type": "sine",
       "octave": 1,
-      "level": 0.12
+      "level": 0.5
+    },
+    {
+      "type": "sine",
+      "ratio": 3,
+      "level": 0.3
     }
   ],
   "attack": 0.005,
   "dur": 0.35,
   "release": 0.5,
-  "cutoff": 600,
+  "cutoff": 900,
   "res": 0.6,
   "pitch": {
     "from": 3,
     "time": 0.06
   },
-  "drive": 0.35,
+  "drive": 0.4,
   "gain": 0.47
 }

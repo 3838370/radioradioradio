@@ -5,8 +5,10 @@
 params({ rim: 'tok' })
 fx({ rev: 0.35, delay: 0.3, lpf: 5000 })
 grid('grelha', [
-  '@> p . . >b v%%',
-  '> v%%d . . e >%',
-  '. >%p . . v%% >',
-  'v% >p . . >%b p*',
+  '@> vp . > . .',
+  'v . > . . .',
+  '< . . v e .',
+  '. < ^ b . .',
+  'v ?p . > e .',
+  '> . d v . p*',
 ], { b: { s: P.rim, n: 0, amp: 0.16, rate: 0.884 }, d: { s: P.rim, n: 3, amp: 0.16, rate: 0.852 }, e: { s: P.rim, n: 2, amp: 0.16, rate: 0.828 }, p: { s: P.rim, n: 1, amp: 0.16, rate: 0.897 } }, { passo: 1/4, semente: 65953 })

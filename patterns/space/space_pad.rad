@@ -4,7 +4,6 @@
 // frases: 2x c1 . . .
 fx({ rev: 0.6, wobble: 0.25 })
 grid('grelha', [
-  '@>c1 >% . v%%',
-  'v%% > . >%c1',
-  '>%C1 v% . >',
+  '@vc1 . . <',
+  '> . . vc3*',
 ], { c: { som: 'choir', amp: 0.42, dur: 12, acorde: 4, opts: { attack: 3, release: 5 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'c', semente: 15895 })

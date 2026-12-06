@@ -5,7 +5,8 @@
 params({ lead: 'mono' })
 fx({ delay: 0.5, rev: 0.4, lpf: 2400, wobble: 0.2 })
 grid('grelha', [
-  '@>a7 . >% v%%',
-  'v%%a3, . > >%',
-  '>%a6 . v% >',
+  '@>a7 ^ a6 >',
+  'a3, . . .',
+  'a7 < ^ ?',
+  "a7 . . a2'*",
 ], { a: { som: P.lead, amp: 0.193, dur: 0.8, oitava: 1 } }, { passo: 2, ciclo: 2, tom: 'a', semente: 93875 })

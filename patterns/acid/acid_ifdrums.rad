@@ -4,8 +4,8 @@
 // frases: 3x K+S . s . S+h s k s S . k+S s S+h s s+h s | 4x K+S . . . S+h s k s S . k+s s S+h s s+h s | K+S . . . S+h s k s S . k+s s s+h s+h S+h S+h
 fx({ lpf: 7000, crush: 0.1 })
 grid('grelha', [
-  '@>KS . . . Sh s >%k v%%s',
-  'S . ks s v%%Sh s >sh >%s',
-  'v%%KS . . . >%S . . >',
-  '>%S . kS s >Sh s v%sh s*',
+  '@vKS . . . Sh s k s k . ks s k KS sh s',
+  '< . s . Sh s k s s . kS s ^s Sh . s',
+  'KS s sh s KS . . . ^sh . . . >S . kS s',
+  '?s KS . . . Sh s k >s . . kS s . . sh',
 ], { h: { s: 'ifdrums', n: 1, amp: 0.354 }, k: { s: 'ifdrums', n: 0, amp: 0.542 }, s: { s: 'ifdrums', n: 2, amp: 0.077 } }, { passo: 1/4, semente: 14261 })

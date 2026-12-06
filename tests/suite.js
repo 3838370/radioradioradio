@@ -33,7 +33,8 @@
     const line = P.frases([...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(8)]);
     equal(line, "3x k+H . h . | s a1' *+k");
     equal(P.cells(line), [...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(0, 4), ...cells.slice(8)]);
-    assert(RA.PatternBank.oldGrid("grid('g', [\n  '@>k . . . k . . . k . . . k',\n], {})"), 'a long @> row is an old grid');
+    assert(RA.PatternBank.oldGrid("grid('g', [\n  '@>k . . . k . . . k . . . k',\n], {})"), 'a long @> row going straight round: an old grid');
+    assert(!RA.PatternBank.oldGrid("grid('g', [\n  '@>k . h . s . h . k . h . s . h vh',\n  'vh . s . h . k . h . s . h . k <k',\n], {})"), 'a snake of 16: a grid of now');
     const mine = P.parse(P.format({ id: 'user_x', user: true, role: 'lead', genres: { dub: 0.5 }, energy: [0, 1], code: "loop('a', () => sleep(4))" }), 'whatever.rad');
     equal(mine.id, 'user_x', 'your patterns keep their id');
     equal(RA.PatternBank.normalize(Object.assign(mine, { user: true })).off, 'código: só grelhas tocam', 'one saved as code stays saved, never chosen');
@@ -853,7 +854,7 @@
     const coder = new RA.LiveCoder({ scheduler: { clock, at() {} }, audio: { bus: () => null, createBus: () => ({ setFx() {} }) }, emitter: new RA.Emitter(), logger: new RA.Logger() });
     coder.attach(new RA.LanguageApi({ coder, audio: null, harmony, instruments: lib }));
     const code = "grid('g', ['@>a1 k . .'], { a: { som: 'acid_303', amp: 0.21, dur: 0.5, oitava: 2, opts: { cutoff: 600 } }, k: { s: 'drumtraks', n: 6, amp: 0.7, rate: 1.5 } })";
-    const layer = new RA.Layer({ id: 'S', role: 'bass', pattern: { id: 's', code } });
+    const layer = new RA.Layer({ id: 'S', role: 'lead', pattern: { id: 's', code } });
     const r = coder.load(layer, code, 0);
     assert(r.ok, r.error);
     coder.pump(0, 8);
@@ -861,6 +862,27 @@
     equal([note.key, note.amp, note.dur, note.opts.cutoff], ['acid_303', 0.21, 0.5, 600], 'the instrument: level, length, cutoff');
     equal(note.notes[0], harmony.degree(harmony.degreeAt(0), 2), 'degree 1 of the chord, octave 2');
     equal([hit.key, hit.amp, hit.rate], ['drumtraks:6', 0.7, 1.5], 'the sample: n, level, rate');
+    // a bass is low: the same line an octave down, and the pitch heard kept in E1-G3 (41-196
+    // Hz), counting the instrument's own octave (fm_bass sounds two octaves under its note)
+    const bass = new RA.Layer({ id: 'B', role: 'bass', pattern: { id: 'b', code } });
+    assert(coder.load(bass, code, 0).ok);
+    coder.pump(0, 8);
+    const heard = (e) => e.notes[0] + 12 * RA.LanguageApi.octaveOf(lib.get(e.key));
+    const low = bass.played.find((e) => e.kind === 'synth');
+    assert(heard(low) >= 28 && heard(low) <= 55, 'the bass in its register: ' + heard(low));
+    equal(RA.LanguageApi.bassNote(64, 0), 52, 'E4 -> E3');
+    equal(RA.LanguageApi.bassNote(76, 0), 52, 'E5 -> E3 (never out of the bass)');
+    equal(RA.LanguageApi.bassNote(40, 0), 40 - 12, 'E2 -> E1');
+    equal(RA.LanguageApi.bassNote(40, -2) - 24, 28, 'fm_bass: heard E1, not 10 Hz');
+    equal(RA.LanguageApi.octaveOf({ osc: [{ type: 'sawtooth' }, { type: 'square', octave: -1, level: 0.5 }] }), -1, 'sh_bass: its sub oscillator');
+    equal(RA.LanguageApi.octaveOf({ osc: [{ type: 'sine' }, { type: 'triangle', octave: 1, level: 0.22 }] }), 0, 'a faint harmonic above does not count');
+  });
+
+  runner.test('Bells now and then: the composer knows a pattern that plays bells', () => {
+    const C = RA.Composer;
+    assert(C.bells("params({ bell: 'dx_bell' })\ngrid('g', ['@>a1'], { a: { som: P.bell } })"), 'dx_bell rings');
+    assert(!C.bells("params({ keys: 'rhodes' })\ngrid('g', ['@>a1'], { a: { som: P.keys } })"), 'rhodes does not');
+    assert(RA.PATTERNS.some((p) => C.bells(p.code)) && C.BELLS < 1, 'bell patterns weigh less');
   });
 
   runner.test('Grid from phrases: a pattern comes in as another arrangement of them; swing', () => {
@@ -890,6 +912,56 @@
     assert(offs.includes(0.2), 'some are late');
   });
 
+  runner.test('Grid.lock: a loop of whole bars, a ? whose ways are of the same length, a phrase that waits for the bar', () => {
+    const G = RA.Grid;
+    const s = { k: 'k', h: 'h' };
+    const lock = (rows, passo = 0.25) => G.lock(G.parse('t', rows, s, { passo }));
+    // a row of 16: a bar; a row of 12 (3 beats): torta; a row of 8 at 1/8: a bar
+    equal([lock(['@>k . h . k . h . k . h . k . h .']).ok, lock(['@>k . h . k . h . k . h .']).ok, lock(['@>k . h . k . h .'], 0.5).ok], [true, false, true]);
+    // half a bar or a quarter: it divides the bar, fine; 5 steps: not
+    equal([lock(['@>k . h . k . h .']).ok, lock(['@>k h . h']).ok, lock(['@>k . h . h']).ok], [true, true, false]);
+    // a snake of two rows of 8: 16 steps
+    const snake = lock(['@>k . h . k . h vh', 'vh . k . h . k <k']);
+    equal([snake.ok, snake.loops[0].len, snake.loops[0].bars], [true, 16, 1]);
+    // the row of 12 with a wait lane: each turn starts on the downbeat
+    equal(lock(['@>k . h . k . h . k . h vk', '. . . . . . . . . . . =']).ok, true, 'waits for the bar');
+    // a crossroads (one the composer found, keys in 7 at 1/8): back along the row and home is 8
+    // steps, on is the snake; every way whole bars. A ? in the middle of a row of 16: not
+    const keys = G.lock(G.parse('t', ['@>c1 . . c3 c1 c5 v', '. . . . . . =', 'v c5 . c2 . . <c1', '= . . . . . .', '>c1 . . c3 ? > v', '. . . . . . =', 'vc3 c5* C3 c3 . . <c1', '= . . . . . .'], { c: 'c' }, { passo: 0.5, tom: 'c' }));
+    assert(keys.ok && keys.loops[0].len == null, 'crossroads: ' + JSON.stringify(keys.loops));
+    equal(lock(['@>k . h ?k . h . h', 'vh . k . h . k <k']).ok, false, 'a ? that breaks the bar');
+    // the downbeat: what plays on the first step of a bar
+    equal(snake.down, ['0,0']);
+  });
+
+  runner.test('Pattern grids are puzzles: every grid of the genres done loops in whole bars', () => {
+    // (genre by genre, as their grids are made again: acid first)
+    const DONE = ['acid', 'idm', 'dub', 'space'];
+    const coder = makeCoder();
+    for (const p of RA.PATTERNS.filter((x) => DONE.some((g) => x.genres && x.genres[g] != null))) {
+      for (const [name, g] of Object.entries(coder.probe(p.code).grids || {})) {
+        if (g.opts.tipo && g.opts.tipo !== 'instrumento') continue;
+        const L = RA.Grid.lock(g);
+        assert(L.ok, `${p.id}/${name}: not in whole bars ${JSON.stringify(L.loops)}`);
+        const anchor = p.role === 'drums' || p.role === 'bass';
+        for (const l of L.loops) if (l.len != null) assert(l.len / L.B <= (anchor ? 4 : 8), `${p.id}: a loop of ${l.len / L.B} bars`);
+      }
+    }
+  });
+
+  runner.test('Swing: the same sixteenths late in a grid of 8ths and one of 16ths', () => {
+    const coder = makeCoder();
+    const offs = (passo) => {
+      const l = new RA.Layer({ id: 'S' + passo, role: 'drums', pattern: { id: 's', code: '' } });
+      assert(coder.load(l, `grid('s', ['@>h h h h h h h h'], { h: 'hihat_808_01' }, { swing: 0.2, passo: ${passo} })`, 0).ok);
+      coder.pump(0, 4);
+      return l.played.filter((e) => e.beat < 4).map((e) => Math.round(e.beat * 100) / 100);
+    };
+    // 8ths: every hit on an even sixteenth, none late; 16ths: the odd ones 0.2 of a 16th late
+    equal(offs(0.5), [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]);
+    equal(offs(0.25).slice(0, 4), [0, 0.3, 0.5, 0.8]);
+  });
+
   runner.test('GridComposer: a musical crossword: rows and columns are sequences, the cursor moves freely between them', () => {
     const C = RA.GridComposer;
     const mat = (text, times = 4, passo = 0.25) => ({ cells: Array.from({ length: times }, () => text.split(' ')).flat().map((t) => (t === '.' ? [] : t.match(/[a-zA-Z][1-7]?['’,]*/g))), passo, sounds: {} });
@@ -904,26 +976,38 @@
     assert(cols.length >= 1 && !cols.includes(0), 'vertical sequences, never on the downbeat of drums: ' + cols);
     const rows = made.rows.map((r) => r.split(' ').map(body));
     const groove = 'K . h . s . h h'.split(' ');
-    assert(rows[0].every((c, x) => cols.includes(x) || c === groove[x]), 'row 1 is the groove: ' + rows[0].join(' '));
-    assert(rows[2].every((c, x) => cols.includes(x) || c === '.' || x === 0 || x === 4 || /[A-Z]/.test(c)), 'row 3 the break: ' + rows[2].join(' '));
-    assert(rows[3].some((c) => c.includes('*')), 'row 4 the fill rolls: ' + rows[3].join(' '));
+    // (where a way through crosses a cell at another place in the bar, the cell is tuned to
+    // serve both phrases: so most of the row, not all of it)
+    assert(rows[0].filter((c, x) => cols.includes(x) || c === groove[x]).length >= 5, 'row 1 is the groove: ' + rows[0].join(' '));
     assert(new Set(rows.map((r) => r.join(' '))).size === 4, 'four different rows');
-    // the moves: @> at the top left; every other turn on a vertical sequence's column (a ?, v
-    // or ^ into it, a > or < out of it); the cursor hears rows and columns whole
-    const cells = made.rows.map((r) => r.split(' '));
-    cells.forEach((r, y) => r.forEach((c, x) => {
-      if (x === 0 && y === 0) assert(/^@[>v]/.test(c), 'the start: ' + c);
-      else if (pre(c)) assert(cols.includes(x), `a turn off the crossings (${x},${y}): ${c}`);
-    }));
-    assert(made.heard.rows >= 2 && made.heard.cols >= 1 && made.heard.cover > 0.5, 'heard: ' + JSON.stringify(made.heard));
+    // the moves, a crossword: @ at the top left, no shape laid down; every way through it in
+    // whole bars (at most 4 for the anchor), the cursor down the columns too, each step in its
+    // place in the bar
+    assert(/^@[>v]/.test(made.rows[0].split(' ')[0]), 'the start: ' + made.rows[0]);
+    const sounds = Object.fromEntries('abcdefghijklmnopqrstuwxyz'.split('').map((l) => [l, l]));
+    const lockOf = (m, passo = 0.25) => RA.Grid.lock(RA.Grid.parse('t', m.rows, sounds, { passo, tom: 'a' }));
+    const L = lockOf(made);
+    assert(L.ok && L.loops.every((x) => x.len == null || x.len <= 64), 'drums: locked, at most 4 bars: ' + JSON.stringify(L.loops));
+    assert(made.play.v > 0 && made.play.fit > 0.6, 'both ways, in place: ' + JSON.stringify(made.play));
+    assert(made.heard.cover > 0.5, 'heard: ' + JSON.stringify(made.heard));
+    // every grid of every role and genre in whole bars, a ? only where it keeps them
+    for (const [role, m] of [['lead', mat("a1 . a3 . a5 a3 . a1' a5 . a3 . a1 . . .", 8)], ['keys', mat('c1 . . c3 . c5 . .', 4, 0.5)], ['perc', mat('p . p p . p', 8)]]) {
+      for (const genre of ['idm', 'dub']) for (const section of ['tension', 'build']) for (let k = 0; k < 4; k++) {
+        const g = new C(new RA.Rng(50 + k)).compose(m, { role, genre, section, energy: 0.7 });
+        assert(lockOf(g, m.passo).ok, `${role} ${genre} ${section} ${k}: locked: ${g.rows.join(' | ')}`);
+      }
+    }
     // the same material and seed: the same grid; another seed, another one (each one unique)
     equal(new C(new RA.Rng(11)).compose(drums, { role: 'drums', genre: 'idm', W: 8, H: 4 }).rows, made.rows);
     const many = new Set(Array.from({ length: 8 }, (x, k) => new C(new RA.Rng(20 + k)).compose(drums, { role: 'drums', genre: 'idm', W: 8, H: 4 }).rows.join('|')));
     assert(many.size >= 6, 'unique grids: ' + many.size + ' of 8');
-    // a bass in 7: rows of 7 (its own cycle), the notes it played
+    // a bass in 7: the anchor keeps the bar, the riff written out over rows of 8 or 16
     const bass = mat('a1 . a3 a5 . a1\' .', 8);
     const b = new C(new RA.Rng(2)).compose(bass, { role: 'bass', H: 4 });
-    equal([b.w, b.fails], [7, []]);
+    assert([4, 8, 16].includes(b.w) && lockOf(b).ok, 'bass: ' + b.w + ' ' + b.fails);
+    // a lead of 7 (its own cycle): rows of 7, every way through them still in whole bars
+    const l7 = new C(new RA.Rng(2)).compose(bass, { role: 'lead', H: 4 });
+    assert(l7.w === 7 && lockOf(l7).ok, 'lead in 7: ' + l7.rows.join(' | '));
     // a pad, one note a bar, in cells of a beat: a small box (2 to 4)
     const pad = mat('c1 . . . c5 . . .', 4, 1);
     const p = new C(new RA.Rng(3)).compose(pad, { role: 'texture', energy: 0.2, section: 'sparse' });

@@ -4,8 +4,8 @@
 // frases: p b | 8x . | b . d . d | 8x . | p . . . B . . . . . . b . . B d . . b . . . . . . . b . . . . p . . B . d . . . .
 fx({ crush: 0.2, delay: 0.25, rev: 0.2 })
 grid('grelha', [
-  '@> . . >% v%%b',
-  '. . v%%B >d >%',
-  'v%% . >% . >B',
-  '>%b p >d v% d*',
+  '@> ^ . . .',
+  '. > B ? ^',
+  '. = . b b',
+  '^ p d . <b*',
 ], { b: { s: 'sid', n: 4, amp: 0.136 }, d: { s: 'bev', n: 5, amp: 0.181, rate: 0.75 }, p: { s: 'bev', n: 11, amp: 0.12, rate: 0.5 } }, { passo: 1/2, ciclo: 8, semente: 68454 })

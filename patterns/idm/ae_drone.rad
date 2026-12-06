@@ -5,7 +5,6 @@
 params({ pad_dark: 'dark_pad' })
 fx({ rev: 0.5, wobble: 0.3 })
 grid('grelha', [
-  '@>a1 . >% v%%',
-  'v%% . > >%a1',
-  '>%a6, . v% >',
+  '@va1 > . .',
+  '< ^ . a3*',
 ], { a: { som: P.pad_dark, amp: 0.4, dur: 12, opts: { attack: 3, release: 4 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 8494 })

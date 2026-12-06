@@ -5,7 +5,6 @@
 params({ pad_dark: 'space_drone_slow' })
 fx({ lpf: 500, rev: 0.3 })
 grid('grelha', [
-  '@>a1 >% . v%%',
-  'v%% > . >%a1',
-  '>%a6, v% . >',
+  '@va1 >a3',
+  '<A1 v',
 ], { a: { som: P.pad_dark, amp: 0.35, dur: 14, oitava: 0 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 21772 })

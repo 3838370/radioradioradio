@@ -5,8 +5,10 @@
 params({ metal: 'ae_fm_perc' })
 fx({ rev: 0.5, delay: 0.3, lpf: 3000 })
 grid('grelha', [
-  '@>p . >%p . > v%%',
-  'v%% . >p . . >%',
-  '>%p . . . v%% >',
-  '>p . v%p ? >%p p*',
+  '@>p ^ vp < . .',
+  'v < . . . p',
+  'p . >p . . ^',
+  '. ^ . . . <p%',
+  'p > . ^ . .',
+  '. . p ? p .',
 ], { p: { som: P.metal, amp: 0.25 } }, { passo: 1/2, ciclo: 8, semente: 13890 })

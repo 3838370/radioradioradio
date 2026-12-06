@@ -4,8 +4,10 @@
 // frases: . . . . . p . b | 10x . | d . . . e f d . d+g g b . . . e . i j l . j d+i . . e | 12x . | b f b | 2x . l . . . | e d j . . . . d+m l g+m . . d m f d+e e l . . l . . . . . j . e i g . . . m m . . i . . e . e p d g e i p+m . d+j f+i g . . . b . p
 fx({ crush: 0.15, delay: 0.1 })
 grid('grelha', [
-  '@> . > . >% v%%p',
-  '. b g v%%i >j >%',
-  '. . v%% >%p% . >p',
-  'd m >%f >de v%e l*',
+  '@vd . . < v <',
+  '> . vi j . .',
+  'dg < . ^ . .',
+  'b . < ? p% v',
+  'b . . . . .',
+  '. vm f de < l*',
 ], { b: { s: 'glitch2', n: 0, amp: 0.07, rate: 1.5 }, d: { s: 'glitch2', n: 2, amp: 0.07, rate: 2 }, e: { s: 'glitch2', n: 4, amp: 0.07 }, f: { s: 'glitch2', n: 3, amp: 0.07, rate: 2 }, g: { s: 'click', n: 0, amp: 0.07, rate: 1.5 }, i: { s: 'click', n: 1, amp: 0.07, rate: 2 }, j: { s: 'glitch2', n: 1, amp: 0.07, rate: 2 }, l: { s: 'click', n: 4, amp: 0.07, rate: 2 }, m: { s: 'click', n: 2, amp: 0.07, rate: 1.5 }, p: { s: 'click', n: 3, amp: 0.07, rate: 2 } }, { passo: 1/4, semente: 93308 })

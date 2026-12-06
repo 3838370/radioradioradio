@@ -6,8 +6,8 @@
 params({ kick: 'bd', hat: 'hh27' })
 fx({ lpf: 900, rev: 0.3, crush: 0.2 })
 grid('grelha', [
-  '@>k . h . k . >%h v%%',
-  'k h . . v%%k . >h >%',
-  'v%%k . . . >%k . . >',
-  '>%k . h . >k* . v%h* h',
+  '@vk . k . k . <h .',
+  '< h ^ h . k . h',
+  'k . <h ^ k . h .',
+  '. h . <k ?k . v k',
 ], { h: { s: P.hat, n: 0, amp: 0.07 }, k: { s: P.kick, n: 2, amp: 1 } }, { passo: 1/4, semente: 84295 })

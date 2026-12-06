@@ -5,8 +5,12 @@
 params({ kick: 'bd', rim: 'rs', hat: 'hh', space: 'cosmicg' })
 fx({ lpf: 3500, rev: 0.5, delay: 0.3, wobble: 0.1 })
 grid('grelha', [
-  '@> . k . >h . >% v%%',
-  'k . v%%h . h . >p >%b',
-  '. . >%k . v%% . . >',
-  'h . >p b >% . v%k* .',
+  '@> v k v <h . . .',
+  'k h h . . . . .',
+  '. . k > k . ^h k',
+  'v h% k h . . > k',
+  'h > p . ^ h . h',
+  '. h% k . h . . .',
+  '. . k . . . ?p .',
+  '. . p b . . b .',
 ], { b: { s: P.rim, n: 0, amp: 0.09 }, h: { s: P.hat, n: 6, amp: 0.063 }, k: { s: P.kick, n: 20, amp: 0.519 }, p: { s: P.space, n: 2, amp: 0.052, rate: 2 } }, { passo: 1/4, semente: 6080 })

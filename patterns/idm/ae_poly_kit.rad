@@ -4,8 +4,12 @@
 // frases: K+h h k+H . s H h . s+H h h . s+h h h h s+h . h h K+s h k+h H s . h . h h h . s+H h h . s+h . H . K+s h k H h h h . h . h h . H H h s . H . K+H h k+h h s+h . h h . . k+H . s+h . . h s+h . . . K+h h k . h h . h s h k H s . . h h . . H K+h H k H H h . h . H k . H h . . h h . h K+s h k h . h . h
 fx({ lpf: 10000, crush: 0.2 })
 grid('grelha', [
-  '@>Kh >%h kH . s >H h v%%',
-  'sH >h h . v%%sh h h >%h',
-  'K . k . >%s v%% . >',
-  'sh v% h h >Ks >%h kh H*',
+  '@>Kh ^h >h . s H h .',
+  'sH . h . sh h h h',
+  'vKh > s . h H . h',
+  '<h h v kH . H . h',
+  'SH h h . sh h h h',
+  'Kh h . kH s H h% h',
+  'K h k . s . . .',
+  'H . ?h h H h h H*',
 ], { h: { som: 'hat_synth', amp: 0.264 }, k: { som: 'kick_synth', amp: 0.465 }, s: { som: 'snare_synth', amp: 0.6 } }, { passo: 1/4, semente: 31107 })

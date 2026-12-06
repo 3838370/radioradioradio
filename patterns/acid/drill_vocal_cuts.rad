@@ -4,8 +4,12 @@
 // frases: 10x . | P | 13x . | b . b . . . p . . . . . . . p . b . P . p . b . p | 2x . . . b | . . . . . B . p . . . . . . . P . P . . . p | 17x . | P . p | 15x . | p . . . . . p . p . . . b .
 fx({ delay: 0.15, crush: 0.12 })
 grid('grelha', [
-  '@> >%b . . v%%',
-  'p > v%% . >%',
-  'v%% b >%b% . >',
-  '>%b v% >P ? p*',
+  '@> v p . . . . >',
+  '. . . < . . . v',
+  '. > p . . ? v .',
+  '. . p . . p% . .',
+  'p . p . . . . b',
+  '. . p . p% p% . .',
+  '. . p . . . p .',
+  '. . . v . . > p*',
 ], { b: { s: 'alphabet', n: 8, amp: 0.209, rate: 2.25 }, p: { s: 'speech', n: 2, amp: 0.208, rate: 1.5 } }, { passo: 1/4, semente: 58941 })

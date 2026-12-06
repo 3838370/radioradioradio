@@ -5,8 +5,10 @@
 params({ stab: 'stab' })
 fx({ delay: 0.55, rev: 0.3, lpf: 2600 })
 grid('grelha', [
-  '@> . >c1 >% . v%%',
-  'c1 . . > v%%C1 >%',
-  '. . v%%c3 . >% >',
-  'c1 . >% v% >C1* .',
+  '@> ^ c1 > . .',
+  '. < v c1 . .',
+  '>c1 . . . . v',
+  '. . . . . .',
+  '^ . <c6, v c1 <',
+  'c1 c1 . . C1* .',
 ], { c: { som: P.stab, amp: 0.306, dur: 0.25, acorde: 4, opts: { cutoff: 1894 }, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 71010 })

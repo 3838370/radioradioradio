@@ -9,7 +9,12 @@
         "index": 4,
         "decay": 0.12
       },
-      "octave": -2
+      "octave": -1
+    },
+    {
+      "type": "sine",
+      "octave": 0,
+      "level": 0.3
     }
   ],
   "attack": 0.002,

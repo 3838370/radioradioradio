@@ -5,7 +5,8 @@
 params({ drone: 'cosmic_sweep' })
 fx({ rev: 0.5, lpf: 4000 })
 grid('grelha', [
-  "@>a1' >% . v%%",
-  'v%%a3 > . >%',
-  '>%a2 v% . >',
+  "@va1' . . >",
+  '> . ^ .',
+  "a1' < . v",
+  ". v > a3'*",
 ], { a: { som: P.drone, amp: 0.2, dur: 7, opts: { attack: 2, release: 3 }, oitava: 0 } }, { passo: 2, ciclo: 2, tom: 'a', semente: 59014 })

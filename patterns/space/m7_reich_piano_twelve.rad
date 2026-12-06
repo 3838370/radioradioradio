@@ -5,10 +5,10 @@
 params({ som1: 'piano' })
 fx({ rev: 0.3 })
 grid('grelha', [
-  "@>C1 c2 c5 c6 ?c5 c1",
-  "c6 c5 c2 c1 ?c6 c1",
-  "C1 c2 c6 c6 ?c2 c2",
-  "C3 c4 c7 c1' ?c1 c1",
-  "C1 . . c6 ?c6 .",
-  "c1 c2 c5 c6 ?c5 c1",
+  '@>C1 vc6 >c5 c6 c2 c1',
+  'c6 c5 c2 c1 c5 c6',
+  'C1 c2 c5 ^c6 c2 <c2',
+  "C4 c1 ^c1' >c2'' c5 c1",
+  'C1 c5 . c6 . ?',
+  'C1 >c6 c5 c6* c2 vc1*',
 ], { c: { som: P.som1, amp: 0.14, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 11428 })

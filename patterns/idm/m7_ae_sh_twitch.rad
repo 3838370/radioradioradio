@@ -5,8 +5,8 @@
 params({ som1: 'sh_lead' })
 fx({ delay: 0.3, lpf: 6000 })
 grid('grelha', [
-  "@>A3 ? . .",
-  "a3' ?a2 A6 .",
-  "A3 ?a2 . .",
-  "A3 ? . A5*",
+  '@vA3 ?a3 A5 .',
+  ">a3' . ^ a2",
+  '. . <A6 ^a2',
+  'v . . <A5*',
 ], { a: { som: P.som1, amp: 0.14, dur: 0.2, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 58441 })

@@ -4,8 +4,12 @@
 // frases: 11x c1 . . . | 2x . . . . c1 . . . | . . c1 .
 fx({ rev: 0.5, lpf: 1300, wobble: 0.15 })
 grid('grelha', [
-  '@>c1 >% . . >c1 . v%%',
-  'v%% >c1 . . . c1 >%',
-  '>%c1 . . . v%% . >',
-  '>c1 v% . . >%c1* c3 c3',
+  '@>c1 ^ > vc1 c1 . >',
+  '. c1 . . . . .',
+  'c1 . . . . c2 .',
+  '?c7, . . . c1, . .',
+  '. < v . . c2 .',
+  'c7, . . . c1, . .',
+  'c1 . . > . ?c1 ^',
+  'c1 . . . c1 . c3*',
 ], { c: { som: 'brass', amp: 0.175, dur: 1.8, acorde: 3, opts: { attack: 0.8 }, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 73365 })

@@ -5,8 +5,10 @@
 params({ pad: 'space_choir' })
 fx({ rev: 0.6, lpf: 2400 })
 grid('grelha', [
-  '@>c1 . > >% . v%%',
-  'v%%c3 . . > . >%',
-  '>%c7, . v%% . . >',
-  '>c1 . >%c1* v% . .',
+  '@>c1 v > . . .',
+  'c1 . . . . .',
+  'c2, . . . . .',
+  'c4 > . . . ^c1',
+  'v . c1 . . <',
+  '< ? ^ . . .',
 ], { c: { som: P.pad, amp: 0.166, dur: 2.75, acorde: 4, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 52600 })

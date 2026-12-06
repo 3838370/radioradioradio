@@ -5,7 +5,6 @@
 params({ space: 'space' })
 fx({ delay: 0.5, rev: 0.5, lpf: 3000 })
 grid('grelha', [
-  '@> . >% v%%p',
-  'v%% p > >%',
-  '>% p% v% >p',
+  '@v . . <',
+  '> p . vp',
 ], { p: { s: P.space, n: 9, amp: 0.15, rate: 0.5 } }, { passo: 4, ciclo: 1, semente: 57553 })

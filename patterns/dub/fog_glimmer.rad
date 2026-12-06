@@ -5,7 +5,6 @@
 params({ bell: 'glass' })
 fx({ rev: 0.65, delay: 0.4, lpf: 4000, wobble: 0.3 })
 grid('grelha', [
-  '@> >a5 >% v%%',
-  '. v%%a2 > >%',
-  '. >%A5 v% >',
+  '@v > . .',
+  '< ^a2 . a7*',
 ], { a: { som: P.bell, amp: 0.1, oitava: 2 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 2498 })

@@ -8,13 +8,19 @@
     {
       "type": "sine",
       "octave": 1,
-      "level": 0.08
+      "level": 0.5
+    },
+    {
+      "type": "sine",
+      "ratio": 3,
+      "level": 0.3
     }
   ],
   "attack": 0.02,
   "release": 0.35,
-  "cutoff": 500,
+  "cutoff": 900,
   "res": 0.4,
   "gain": 0.62,
-  "drift": 1
+  "drift": 1,
+  "drive": 0.4
 }

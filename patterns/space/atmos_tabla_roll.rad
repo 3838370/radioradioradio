@@ -4,8 +4,10 @@
 // frases: 4x . p b . d p . e d . b e d . b e | d . b . d p . e . p . e d | 2x . b . f | p . e . p . e f . b . f . d . f p . e . p . e | 2x f . d . | f p . b . p . b f . d .
 fx({ rev: 0.25, delay: 0.15, lpf: 6000 })
 grid('grelha', [
-  '@>d . b >%e d v%%',
-  'b e . >p v%%b >%',
-  'v%%d . . . >% >',
-  '>%d f b v%e* >d d',
+  '@vd ?d b e d >',
+  '<p . vp d . b',
+  'd b b . <d ^',
+  '<e e e vb . d',
+  '^b . < . . .',
+  '. f p < ^p d',
 ], { b: { s: 'tabla2', n: 24, amp: 0.13 }, d: { s: 'tabla2', n: 17, amp: 0.13 }, e: { s: 'tabla2', n: 3, amp: 0.13 }, f: { s: 'tabla2', n: 40, amp: 0.13 }, p: { s: 'tabla2', n: 31, amp: 0.13 } }, { passo: 1/4, semente: 36014 })

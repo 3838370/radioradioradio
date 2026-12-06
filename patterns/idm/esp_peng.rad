@@ -5,8 +5,12 @@
 params({ kick: 'bd', snare: 'sd', gl_hiss: 'static_hat' })
 fx({ rev: 0.5, delay: 0.35, lpf: 5000 })
 grid('grelha', [
-  '@>K h h h h h h vh',
-  'vh h h h h h h <S',
-  '>K h h* h h h h vh',
-  'vh h h* h h h h <S',
+  '@>K ^h h ^h <h h h h',
+  'h h h h h ^h h <S',
+  'h H h h K h h h',
+  'h* H ^H h* h <K h h',
+  'h h h H ^h h h <h',
+  '^h H <h >h* h h ^h h',
+  'K >h . H h h S ^h',
+  'h h h h h* h* <h vh',
 ], { k: { s: P.kick, n: 3, amp: 0.7 }, s: { s: P.snare, n: 2, amp: 0.45 }, h: { som: P.gl_hiss, amp: 0.22 } }, { passo: 1/8, semente: 79561 })

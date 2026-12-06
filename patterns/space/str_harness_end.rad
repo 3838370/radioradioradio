@@ -5,8 +5,8 @@
 params({ strings_lofi: 'harness_strings' })
 fx({ rev: 0.6, delay: 0.2 })
 grid('grelha', [
-  '@>c1 . . v',
-  'v . . <c6,',
-  '>c4 . . v',
-  'v . . <c5',
+  '@vc1 > vc4 >',
+  '< vc6, . .',
+  'c1 . < ^',
+  '. ? . c3*',
 ], { c: { som: P.strings_lofi, amp: 0.17, dur: 3.5, acorde: 4, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 32859 })

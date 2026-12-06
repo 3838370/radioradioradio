@@ -5,8 +5,10 @@
 params({ metal: 'anvil', machine: 'steam', metal2: 'welder' })
 fx({ rev: 0.3, delay: 0.15 })
 grid('grelha', [
-  '@> . >p . . v%%',
-  '>p v%% . . . >%',
-  '. >%p% v%%p . . >',
-  "v% >a4' >%p b ?p p*",
+  '@> ^ . . . .',
+  '. <p > p ^ ^',
+  'vp . p p . >',
+  '. . . . ? .',
+  '. . p . < ^',
+  ". a4' vb p* . <",
 ], { a: { som: P.machine, amp: 0.3, dur: 1, oitava: 0 }, b: { som: P.metal2, amp: 0.25, dur: 0.98 }, p: { som: P.metal, amp: 0.4 } }, { passo: 1/4, tom: 'a', semente: 95182 })

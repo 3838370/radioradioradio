@@ -13,5 +13,10 @@
   "fenv": 7,
   "fdecay": 0.16,
   "drive": 0.6,
-  "gain": 0.2
+  "gain": 0.2,
+  "sub": {
+    "level": 1.0,
+    "type": "sine",
+    "lpf": 100
+  }
 }

@@ -24,12 +24,15 @@ export class PatternBank {
   }
 
   // Whether code is a grid() written by that version: a long row (9 cells or more) that
-  // starts with @> (one per sound). The grids the radio makes now have rows of 4 to 8 cells.
+  // starts with @> and goes straight round with no turn (one per sound). The grids the radio
+  // makes now may have rows of 16 (a bar of 16ths), but the first one always turns at its end.
   static oldGrid(code) {
     if (!/\bgrid\(/.test(code)) return false;
     return code.split('\n').some((l) => {
       const m = /^\s*(['"])(@>.*)\1,?\s*$/.exec(l);
-      return m && m[2].trim().split(/\s+/).length >= 9;
+      if (!m) return false;
+      const cells = m[2].trim().split(/\s+/);
+      return cells.length >= 9 && !cells.slice(1).some((c) => /^[><^v?]/.test(c));
     });
   }
 

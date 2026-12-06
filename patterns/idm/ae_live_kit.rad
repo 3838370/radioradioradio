@@ -5,8 +5,10 @@
 params({ metal: 'ae_fm_perc', machine: 'ae_grain' })
 fx({ lpf: 9000, crush: 0.12 })
 grid('grelha', [
-  '@>K o ka3 >a3b K >%kb KB v%%ka3',
-  'b kn A3j a3q v%%Ke >o ka3 >%a3b',
-  'K p d v%%f >%K g K >i',
-  '?K ol ka3 >%a3b >Km v%kb* KB* ka3',
+  '@>K ^kb >KB Ki',
+  '?K kb KB K',
+  "ka1' ka1' ^K >KB",
+  "K kb KB Ka1'",
+  'K >p Kf vbg',
+  'K kb KB* kd',
 ], { a: { som: P.machine, amp: 0.082, dur: 0.05, oitava: 1 }, b: { som: P.metal, amp: 0.248 }, d: { s: 'sid', n: 3, amp: 0.037 }, e: { s: 'sid', n: 0, amp: 0.037 }, f: { s: 'sid', n: 7, amp: 0.037 }, g: { s: 'sid', n: 1, amp: 0.043 }, i: { s: 'sid', n: 4, amp: 0.03 }, j: { s: 'sid', n: 11, amp: 0.037 }, k: { som: 'kick_synth', amp: 0.498 }, l: { s: 'sid', n: 10, amp: 0.043 }, m: { s: 'sid', n: 6, amp: 0.03 }, n: { s: 'sid', n: 8, amp: 0.037 }, o: { s: 'sid', n: 2, amp: 0.03 }, p: { s: 'sid', n: 5, amp: 0.037 }, q: { s: 'sid', n: 9, amp: 0.03 } }, { passo: 1/4, tom: 'a', semente: 62557 })

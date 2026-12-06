@@ -4,7 +4,6 @@
 // frases: 2x a1 . . .
 fx({ lpf: 700 })
 grid('grelha', [
-  '@>a1 >% . v%%',
-  'v%% > . >%a1',
-  '>%a3 v% . >',
+  '@va1 > . .',
+  '< v . a3*',
 ], { a: { som: 'hum_bed', amp: 0.35, dur: 14, opts: { attack: 3, release: 4 }, oitava: -1 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 45101 })

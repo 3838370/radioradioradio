@@ -4,7 +4,8 @@
 // frases: 4x c1 . . .
 fx({ delay: 0.45, rev: 0.55, lpf: 1800, wobble: 0.2 })
 grid('grelha', [
-  '@>c1 >% . v%%',
-  'v%% > . >%c1',
-  '>%c7, v% . >',
+  '@>c1 v >c1 .',
+  '. . v >c1',
+  'c1 . . .',
+  'c1 > . ^c3*',
 ], { c: { som: 'strings', amp: 0.4, dur: 6, acorde: 4, opts: { attack: 1.5, release: 4 }, oitava: 1 } }, { passo: 2, ciclo: 2, tom: 'c', semente: 93008 })

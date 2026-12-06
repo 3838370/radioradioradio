@@ -225,9 +225,20 @@ export class AudioEngine {
     if (!this.claimVoice()) return false;
     const info = this.instruments.info && this.instruments.info(presetName);
     if (info && info.group === 'bombos') this.kick(bus, time);
-    this.startPreset(preset, midi, opts, time, bus.input);
+    const voices = this.startPreset(preset, midi, opts, time, bus.input);
+    if (opts && opts.mono) this.mono(busId, voices, time);
     this.stats.notes++;
     return true;
+  }
+
+  // A bass is monophonic (opts.mono): a new note closes the one before on its bus (notes
+  // struck together, a chord, stay together).
+  mono(busId, voices, time) {
+    this.monoVoices = this.monoVoices || new Map();
+    const prev = this.monoVoices.get(busId);
+    if (prev && Math.abs(prev.time - time) < 1e-4) { prev.voices.push(...voices); return; }
+    if (prev && prev.time < time) for (const v of prev.voices) v.cut(time);
+    this.monoVoices.set(busId, { time, voices });
   }
 
   // A kick that is heard (not muted, not on the preview bus) ducks the music and the bass.
@@ -241,7 +252,13 @@ export class AudioEngine {
     const layers = preset.layers || [preset];
     let left = layers.length;
     const done = () => { if (--left === 0) this.voices--; };
-    for (const l of layers) new SynthVoice(this.ac, l, midi + (l.transpose || 0), opts).start(time + (l.at || 0), destination, done);
+    const voices = [];
+    for (const l of layers) {
+      const v = new SynthVoice(this.ac, l, midi + (l.transpose || 0), opts);
+      v.start(time + (l.at || 0), destination, done);
+      voices.push(v);
+    }
+    return voices;
   }
 
   // The sound (its recipe) that plays instead of sample folder:n, or null. A sound says

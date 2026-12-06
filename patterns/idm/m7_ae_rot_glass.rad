@@ -5,8 +5,8 @@
 params({ som1: 'fm_glass' })
 fx({ delay: 0.3, rev: 0.35 })
 grid('grelha', [
-  "@>C1 ?c2' . c2'",
-  ". ? c1 .",
-  "C1 ?c5 . .",
-  "C1 ? . c2'*",
+  '@vC1 ?c5 . .',
+  '>c5 . ^c1 c4',
+  'C1 . <c5 ^',
+  'v . c5 <c1',
 ], { c: { som: P.som1, amp: 0.13, dur: 0.4, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 644 })

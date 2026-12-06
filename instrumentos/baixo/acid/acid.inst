@@ -13,5 +13,10 @@
   "fenv": 5,
   "fdecay": 0.2,
   "gain": 0.26,
-  "drift": 2
+  "drift": 2,
+  "sub": {
+    "level": 0.7,
+    "type": "sine",
+    "lpf": 100
+  }
 }

@@ -5,8 +5,8 @@
 params({ bell: 'dx_marimba' })
 fx({ delay: 0.2, rev: 0.25 })
 grid('grelha', [
-  "@>c1'' . >c3'' . >% v%%",
-  "v%%C7 . . . >C5' >%",
-  ">%c1'' . v%% . . >",
-  ">c1'' . >%c3'' . v%c3'' c3''*",
+  "@>C3'' v >c3' . . . c5' .",
+  "c1' c3' . ^ . c1' < .",
+  "C3'' . ^c1' > c3' . . .",
+  "C3'' > . . . c1' ^ C5''*",
 ], { c: { som: P.bell, amp: 0.165, oitava: 1 } }, { passo: 1/4, tom: 'c', semente: 49484 })

@@ -5,8 +5,8 @@
 params({ strings_lofi: 'fz_strings' })
 fx({ rev: 0.45, delay: 0.15 })
 grid('grelha', [
-  '@>c1 . . v',
-  'v . . <',
-  '>c6, . . v',
-  'v . . <c7,',
+  '@>c1 ^ c4 >',
+  '. c6, . ?',
+  'c1 < ^ .',
+  '. . < ^c3*',
 ], { c: { som: P.strings_lofi, amp: 0.17, dur: 3.5, acorde: 4, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 67781 })

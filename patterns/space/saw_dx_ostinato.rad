@@ -5,8 +5,12 @@
 params({ bell: 'dx_bell' })
 fx({ rev: 0.45, delay: 0.25, wobble: 0.1 })
 grid('grelha', [
-  "@>A1 a1' >a1 a7 a1 >%a5 v%%a3",
-  "a1 a5 a3 v%% A1 >a1' >%a1",
-  'A1 . v%% >%a7 . . >',
-  "A1 a1' >%a1 >a7* a1 v%a5 a3*",
+  "@vA1 a1' a1 A3 a1 a5 a3",
+  ">a1 a5 a3 a3' A1 a1' va1",
+  "A1 A1' ^a1 a3 >a1 a5 a2",
+  "A7, a7 a7, a2' a7, a4 a1",
+  "a1 a5 a3 a3 A1 a2' a2",
+  'A7, a7 a7, a7 a7, a4 a1',
+  "A1 a3 . ?a5 ^a1' . >a1",
+  "vA1 a1' <a1 . a1 a5 a3*",
 ], { a: { som: P.bell, amp: 0.178, oitava: 3 } }, { passo: 1/4, tom: 'a', semente: 58095 })

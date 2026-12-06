@@ -5,8 +5,12 @@
 params({ kick: '808bd', glitch: 'glitch2', hat: 'hh27', glitch2: 'blip' })
 fx({ lpf: 8000, crush: 0.15, delay: 0.1 })
 grid('grelha', [
-  '@>K . . >%ph >b . . v%%pb',
-  'v%%Hb k . >kp kH k kb >%h',
-  '>%K . . . v%% . . >',
-  '>K . . v%ph >%b . p pb*',
+  '@>K ^ kb ph b . . pb',
+  '?K . h ph . b . K',
+  'K . k ph b . pb .',
+  'K . . vK . b h% >pb',
+  'K . . K . b pb .',
+  '^K . . . ph >b . pb',
+  'K > ph . . . . ^',
+  'kp kH b >kb h ^k K* .',
 ], { b: { s: P.glitch, n: 3, amp: 0.231 }, h: { s: P.hat, n: 2, amp: 0.05 }, k: { s: P.kick, n: 9, amp: 0.576 }, p: { s: P.glitch2, n: 0, amp: 0.049 } }, { passo: 1/4, semente: 10497 })

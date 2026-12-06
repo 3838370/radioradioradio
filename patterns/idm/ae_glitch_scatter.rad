@@ -4,8 +4,8 @@
 // frases: . . . . . p b d e f+g i . j . l m . j+n n+o q b p . . . . r . t r . d+o p+r . . . . l l m . . . . l p . p+n . . m g . u b . j . l . . . . . o . . f w . u l x n . u p q u t+w m y . . . o f+n . u . i+t y . . d . j | 8x . | q g . q . x . m p+w n . . . o . . d . . . . . p+t
 fx({ crush: 0.2, delay: 0.15, lpf: 9000 })
 grid('grelha', [
-  '@> r >x . . v%%p',
-  '>b v%%d e fg i >%j',
-  '. >%l v%%n o p% >p',
-  'v%p >q >%u ?tw m y*',
+  '@> v . > . p b d e fg i . j . l m . jn no q b p . . . . r . tw . . do',
+  '. . p% . . p b d e fg i . j . l m . jn no q b p . . . . r . t . . do',
+  '. . . . ? p . . . . . . . d . . . . . . . . . . . . . . . o . .',
+  '. <u w vx y . . d . . . . . . l b . . . . . . . . p p . . . . . b',
 ], { b: { s: 'blip', n: 2, amp: 0.08, rate: 2 }, d: { s: 'bleep', n: 5, amp: 0.08 }, e: { s: 'glitch2', n: 3, amp: 0.08 }, f: { s: 'blip', n: 3, amp: 0.08, rate: 1.5 }, g: { s: 'glitch2', n: 2, amp: 0.08 }, i: { s: 'glitch2', n: 0, amp: 0.08, rate: 1.5 }, j: { s: 'blip', n: 1, amp: 0.08 }, l: { s: 'bleep', n: 4, amp: 0.08, rate: 1.5 }, m: { s: 'bleep', n: 2, amp: 0.08, rate: 1.5 }, n: { s: 'glitch2', n: 4, amp: 0.08 }, o: { s: 'glitch2', n: 1, amp: 0.08, rate: 0.5 }, p: { s: 'blip', n: 6, amp: 0.08 }, q: { s: 'glitch2', n: 6, amp: 0.08 }, r: { s: 'blip', n: 5, amp: 0.08, rate: 0.5 }, t: { s: 'blip', n: 0, amp: 0.08, rate: 1.5 }, u: { s: 'blip', n: 4, amp: 0.08, rate: 1.5 }, w: { s: 'bleep', n: 1, amp: 0.08 }, x: { s: 'bleep', n: 0, amp: 0.08, rate: 2 }, y: { s: 'bleep', n: 6, amp: 0.08, rate: 1.5 } }, { passo: 1/4, semente: 83676 })

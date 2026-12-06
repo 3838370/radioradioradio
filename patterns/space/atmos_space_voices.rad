@@ -4,7 +4,8 @@
 // frases: p+b b . . . . . B . . . . . d b . d | 9x . | d . . . . .
 fx({ rev: 0.55, delay: 0.3, lpf: 4500 })
 grid('grelha', [
-  '@>d >% . v%%',
-  'v%%pb >b . >%',
-  '>%d v% d% >',
+  '@> v > .',
+  '? b ? .',
+  '?d . v .',
+  '^ >p . d*',
 ], { b: { s: 'speech', n: 6, amp: 0.2 }, d: { s: 'east', n: 7, amp: 0.246, rate: 0.75 }, p: { s: 'east', n: 0, amp: 0.288 } }, { passo: 1, ciclo: 4, semente: 28815 })

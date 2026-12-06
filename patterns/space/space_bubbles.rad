@@ -5,8 +5,10 @@
 params({ space: 'bubble' })
 fx({ rev: 0.45, delay: 0.3 })
 grid('grelha', [
-  '@> . >p . b v%%',
-  '>d . . v%% . >%',
-  '. . v%%p >% . >',
-  'v%i e >%d >f j* g',
+  '@> v >p . b e',
+  'vd . . . < .',
+  '< . ^ . . .',
+  '. . > . ^ .',
+  '. . . . . ?',
+  'i <f ^ g j* .',
 ], { b: { s: P.space, n: 1, amp: 0.1, rate: 0.75 }, d: { s: P.space, n: 5, amp: 0.1 }, e: { s: P.space, n: 7, amp: 0.1 }, f: { s: P.space, n: 4, amp: 0.1, rate: 1.5 }, g: { s: P.space, n: 0, amp: 0.1, rate: 1.5 }, i: { s: P.space, n: 2, amp: 0.1, rate: 1.5 }, j: { s: P.space, n: 3, amp: 0.1 }, p: { s: P.space, n: 6, amp: 0.1, rate: 1.5 } }, { passo: 1/4, semente: 25124 })

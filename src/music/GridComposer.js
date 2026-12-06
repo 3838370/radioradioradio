@@ -14,15 +14,14 @@ import { Melody } from './Melody.js';
 //   the columns some of them are vertical sequences of their own (vertical()): a phrase of
 //               the code H cells long written down the column, crossing the rows (where they
 //               cross, the column's cell is in both: the rows change there, so they differ).
-//   the moves   as in Befunge and the good code: the cursor starts at @ going right and loops
-//               its row until an arrow or a ? turns it. An arrow is always obeyed. The turns
-//               sit on the crossings: a v or ^ (or a ?, which picks a way by chance: on along
-//               the row, back, down or up the column) sends it into a vertical sequence, a >
-//               or < further down that column sends it out into another row. Where they go is
-//               drawn anew for every grid, so no two are alike.
+//   the moves   a crossword (crossword()): no shape laid down; arrows tried on the cells, each
+//               try judged by every way the cursor can take through it (rows and columns,
+//               every way out of a ?): locked to the bar, each step in its place in the bar,
+//               each step following the last as in the code's own phrases, both ways played.
 // Each try is walked as it will play (512 steps, its own seed) and scored: every sound heard,
-// rows and columns heard whole, most of the grid visited, the cursor never shut in one row,
-// no silence longer than the code's own, about the code's density. The best try is kept.
+// rows heard whole, the loop locked to the bar, most of the grid visited, the cursor never
+// shut in one row, no silence longer than the code's own, about the code's density. The best
+// try is kept.
 //
 // The material: { cells: [[token]] (one list per step: 'K', 'h', 'a3', "c5'", '*', '%'),
 // passo (beats a step) } (a pattern's "// frases:", PatternLoader.cells).
@@ -33,7 +32,7 @@ export class GridComposer {
   static ODD = ['tension', 'dread', 'surge'];
   static ALIGN = ['peak'];
   static CALM = ['sparse', 'drift', 'suspense', 'release', 'collapse'];
-  // how often a turn into a column is a ? (chance) rather than an arrow, by genre
+  // how often a grid (not the anchor) gets a crossroads, a ? (crossword()), by genre
   static CHANCE = { idm: 0.75, acid: 0.55, dub: 0.45, space: 0.5 };
 
   constructor(rng) { this.rng = rng; }
@@ -59,7 +58,8 @@ export class GridComposer {
       const pick = (a) => r.pick(a);
       switch (o.role) {
         case 'drums': W = e < 0.25 && r.chance(0.5) ? 8 : r.chance(0.7) ? 16 : 8; break;
-        case 'bass': W = odd && r.chance(0.4) ? pick([7, 12]) : align ? pick([8, 16]) : pick([4, 8, 8, 16]); break;
+        // the anchor (drums, bass) always in whole bars: the odd meters go to the other layers
+        case 'bass': W = align ? pick([8, 16]) : pick([4, 8, 8, 16]); break;
         case 'perc': W = odd ? pick([5, 7, 11]) : align ? pick([8, 16]) : pick([3, 4, 6, 8, 12]); break;
         case 'lead': W = odd ? pick([5, 7, 11, 13]) : align ? pick([8, 16]) : pick([4, 6, 8, 16]); break;
         case 'keys': W = calm ? pick([2, 3, 4]) : odd ? pick([5, 7]) : align ? 8 : pick([4, 6, 8]); break;
@@ -81,6 +81,9 @@ export class GridComposer {
     const kinds = new Set(cells.flatMap((c) => GridComposer.sounds(c).map(GridComposer.letter))).size;
     if (!o.H) while (W * H < kinds * 1.5 && H < 16) H++;
     H = Math.max(2, Math.min(16, H, cells.length));
+    // an even number of rows: more ways through the crossword close on the bar
+    if (H % 2 && !o.H) H = H + 1 <= Math.min(15, cells.length) ? H + 1 : H - 1;
+    H = Math.max(2, H);
     return { W, H, odd: odd && !own && W % 2 === 1 };
   }
 
@@ -365,7 +368,7 @@ export class GridComposer {
     return [...has];
   }
 
-  // ───── the crossword ─────
+  // ───── the columns ─────
 
   // A vertical sequence, H cells: a phrase of the code that long (one of the most heard, now
   // and then another), sometimes moved along the mode or changed a little; for drums now and
@@ -392,35 +395,275 @@ export class GridComposer {
     return this.rng.shuffle(spots).slice(0, k).sort((a, b) => a - b);
   }
 
-  // The moves, drawn anew: @> at the top left (now and then @v, when the first column is a
-  // vertical sequence). Every row gets a way into a column, on one of its crossings: a ? (on
-  // along the row, back, down or up the column, by chance) or a v / ^. Every column gets a way
-  // out into a row (a ?, or a > / <), and now and then one more. So the cursor is never shut
-  // in a row or a column; where the turns are is new for every grid.
-  // -> pre[y][x] ('' where the cursor goes straight on)
-  moves(W, H, cols, genre) {
-    const pre = Array.from({ length: H }, () => new Array(W).fill(''));
-    pre[0][0] = cols[0] === 0 && this.rng.chance(0.3) ? '@v' : '@>';
-    const chance = GridComposer.CHANCE[genre] != null ? GridComposer.CHANCE[genre] : 0.55;
-    const freeIn = (c) => [...Array(H).keys()].filter((y) => !pre[y][c]);
-    const out = () => (this.rng.chance(0.7) ? '>' : '<');
-    // a way into a column on every row (with one column only, a ?: it is a way out too)
-    for (let y = 0; y < H; y++) {
-      const opts = cols.filter((c) => !pre[y][c]);
-      if (!opts.length) continue;
-      pre[y][this.rng.pick(opts)] = cols.length === 1 || this.rng.chance(chance) ? '?' : this.rng.pick(['v', '^']);
-    }
-    // a way out of every column, and now and then one more
-    for (const c of cols) {
-      const ways = [...Array(H).keys()].filter((y) => /^[?<>]/.test(pre[y][c]));
-      if (!ways.length) {
-        const f = freeIn(c);
-        if (f.length) pre[this.rng.pick(f)][c] = out();
-        else { const vs = [...Array(H).keys()].filter((k) => /^[v^]$/.test(pre[k][c])); if (vs.length) pre[this.rng.pick(vs)][c] = '?'; }
+
+  // ───── the moves ─────
+  // A musical crossword: every row is a phrase and every column is one too, and the cursor
+  // plays both ways; the arrows decide where it leaves a row for a column and back, so the
+  // same cells give other phrases where they cross. No shape is laid down: the moves are
+  // found one at a time (an arrow, a ?, now and then a =, put on a cell, moved or taken
+  // away), each change kept when what every way through the grid plays sounds better
+  // (Grid.lock follows every way out of each ?). What sounds better:
+  //   locked   every loop lasts whole bars (or divides one): the layers meet on the downbeat;
+  //            at least a bar, at most 4 bars for the anchor (drums, bass), 8 for the rest
+  //   in place each step's sound is one the code plays at that place in the bar (a kick where
+  //            the kicks are, a rest where it rests): every variant keeps the code's groove
+  //   flowing  each step follows the one before as somewhere in the code's own phrases
+  //   both ways the cursor goes down or up the columns too (a sixth to two thirds of the time)
+  //   the grid most of it heard over and over (not only on the way in); a = costs a little
+  // -> { text, score, parts, cross (a ? in it), wait (a = in it) } or null (nothing locked)
+
+  // What the code plays at each place in the bar, and which step follows which:
+  // { at: [Map(key -> times)] (B of them), pairs: Set('a|b'), key(cell) }
+  static grammar(material, B) {
+    const key = (c) => [...new Set(GridComposer.sounds(c || []).map(GridComposer.letter))].sort().join('');
+    const at = Array.from({ length: B }, () => new Map());
+    const ex = Array.from({ length: B }, () => new Map()); // a cell of the code for each
+    const pairs = new Set();
+    const cells = material.cells;
+    cells.forEach((c, i) => {
+      const k = key(c), m = at[i % B];
+      m.set(k, (m.get(k) || 0) + 1);
+      if (!ex[i % B].has(k)) ex[i % B].set(k, c);
+      pairs.add(k + '|' + key(cells[(i + 1) % cells.length]));
+    });
+    // how well a cell (its key) sits at a place in the bar: 1 the code's own there, 0 a
+    // sound the code never plays there
+    const fit = (k, ph) => {
+      const m = at[ph];
+      const total = [...m.values()].reduce((a, b) => a + b, 0) || 1;
+      if (m.has(k)) return 0.5 + 0.5 * Math.min(1, (2 * m.get(k)) / total);
+      if (!k) return 0.3; // a rest where the code plays: soft
+      if ([...m.keys()].some((x) => x && [...k].some((l) => x.includes(l)))) return 0.4;
+      return 0;
+    };
+    return { at, ex, pairs, key, fit };
+  }
+
+  // The steps of heard that come back (the loops, not the way in): Tarjan's strongly
+  // connected parts, those with a loop in them.
+  static recurrent(heard) {
+    const n = heard.length, idx = new Array(n).fill(-1), low = new Array(n), on = new Array(n).fill(false);
+    const out = new Array(n).fill(false), stack = [];
+    let t = 0;
+    for (let s = 0; s < n; s++) {
+      if (idx[s] >= 0) continue;
+      const work = [[s, 0]];
+      idx[s] = low[s] = t++; stack.push(s); on[s] = true;
+      while (work.length) {
+        const top = work[work.length - 1];
+        const [v, i] = top;
+        const nx = heard[v].next;
+        if (i < nx.length) {
+          top[1]++;
+          const w = nx[i];
+          if (idx[w] < 0) { idx[w] = low[w] = t++; stack.push(w); on[w] = true; work.push([w, 0]); }
+          else if (on[w]) low[v] = Math.min(low[v], idx[w]);
+        } else {
+          work.pop();
+          if (work.length) { const u = work[work.length - 1][0]; low[u] = Math.min(low[u], low[v]); }
+          if (low[v] === idx[v]) {
+            const part = [];
+            let w;
+            do { w = stack.pop(); on[w] = false; part.push(w); } while (w !== v);
+            if (part.length > 1 || heard[v].next.includes(v)) for (const p of part) out[p] = true;
+          }
+        }
       }
-      if (H >= 4 && this.rng.chance(0.5)) { const f = freeIn(c); if (f.length) pre[this.rng.pick(f)][c] = out(); }
     }
-    return pre;
+    return out;
+  }
+
+  crossword(rows, W, H, passo, o = {}, material) {
+    const C = GridComposer;
+    const B = Grid.barSteps({ opts: { passo } });
+    const gram = C.grammar(material, B);
+    const anchor = o.role === 'drums' || o.role === 'bass';
+    const maxBars = anchor ? 4 : 8;
+    const textOf = (pre) => rows.map((row, y) => row.map((c, x) => (pre[y][x] === '=' ? '=' : (pre[y][x] + C.text(c)) || '.')).join(' '));
+    const letters = Object.fromEntries('abcdefghijklmnopqrstuwxyz'.split('').map((l) => [l, l]));
+    const base = Grid.parse('p', textOf(rows.map((r) => r.map(() => ''))), letters, { passo, tom: 'a' });
+    const keys = rows.map((r) => r.map((c) => gram.key(c)));
+    const chance = C.CHANCE[o.genre] != null ? C.CHANCE[o.genre] : 0.55;
+    const qChance = anchor ? chance * 0.15 : chance * 0.35;
+    const ways = ['>', '<', '^', 'v'];
+    const empty = [];
+    rows.forEach((r, y) => r.forEach((c, x) => { if ((x || y) && !C.sounds(c).length) empty.push([x, y]); }));
+    // how a grid with these moves plays, as a score (-100 and less: it doesn't lock)
+    const lockOf = (pre) => Grid.lock(Object.assign({}, base, { rows: base.rows.map((r, y) => r.map((c, x) => {
+      const p = pre[y][x];
+      if (!p) return c;
+      if (p === '=') return Grid.cell('=', 'p');
+      return Object.assign({}, c, { dir: p[p.length - 1], start: p[0] === '@' });
+    })), starts: [{ x: 0, y: 0, dir: pre[0][0][1] }] }));
+    const judge = (pre) => {
+      const L = lockOf(pre);
+      if (!L.ok || !L.heard.length) return { score: -100 };
+      const back = C.recurrent(L.heard);
+      const loop = L.heard.filter((h, i) => back[i]);
+      const n = loop.length;
+      if (!n) return { score: -100 };
+      const lp = L.loops[0];
+      const steps = lp.len != null ? lp.len : n;
+      if (steps / B > maxBars + 1e-9) return { score: -50 - steps / B };
+      // in place, flowing, both ways, the grid: over every step any way can take, again and again
+      let fit = 0, flow = 0, flows = 0, vert = 0;
+      const cells = new Set();
+      L.heard.forEach((h, i) => {
+        if (!back[i]) return;
+        const k = keys[h.y][h.x];
+        fit += gram.fit(k, h.ph);
+        if (h.v) vert++;
+        cells.add(h.x + ',' + h.y);
+        for (const j of h.next) {
+          if (!back[j]) continue;
+          const b = L.heard[j];
+          const kb = keys[b.y][b.x];
+          if (!k && !kb) continue;
+          flows++;
+          if (gram.pairs.has(k + '|' + kb)) flow++;
+        }
+      });
+      fit /= n;
+      flow = flows ? flow / flows : 1;
+      const v = vert / n;
+      const both = v < 0.15 ? v / 0.15 : v > 0.67 ? Math.max(0, 1 - (v - 0.67) * 2) : 1;
+      const cover = cells.size / (W * H);
+      const short = steps < B ? 1 - steps / B : 0; // less than a bar: a stutter, not a phrase
+      const lame = lp.len != null && !phrase(lp.len) ? 1 : 0; // 3, 5, 6, 7 bars: the phrase limps
+      const flat = pre.flat();
+      const cross = flat.some((p) => p === '?');
+      const wait = flat.includes('=');
+      const score = 3 * fit + 2 * flow + 1.5 * both + 5 * cover - 4 * short - 3 * lame + 0.6 * Math.log2(Math.max(1, steps / B)) + (cross ? 0.3 : 0) - (wait ? 0.6 : 0) - 0.02 * flat.filter(Boolean).length;
+      return { score, parts: { fit, flow, v, cover, bars: steps / B }, cross, wait };
+    };
+    // one change: a move put on a cell, moved, or taken away
+    const change = (pre) => {
+      const next = pre.map((r) => r.slice());
+      const r = this.rng.float(0, 1);
+      const moved = [];
+      next.forEach((row, y) => row.forEach((p, x) => { if (p && (x || y)) moved.push([x, y]); }));
+      if (r < 0.08) next[0][0] = next[0][0] === '@>' ? '@v' : '@>';
+      else if (r < 0.25 && moved.length) { const [x, y] = this.rng.pick(moved); next[y][x] = ''; }
+      else if (r < 0.35 && empty.length) { const [x, y] = this.rng.pick(empty); next[y][x] = next[y][x] === '=' ? '' : '='; }
+      else {
+        if (r < 0.5 && moved.length) {
+          // a move one cell over
+          const [mx, my] = this.rng.pick(moved);
+          const d = this.rng.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+          const x = (mx + d[0] + W) % W, y = (my + d[1] + H) % H;
+          if (x || y) { next[y][x] = next[my][mx]; next[my][mx] = ''; }
+          return next;
+        }
+        const x = this.rng.int(0, W - 1), y = this.rng.int(0, H - 1);
+        if (!x && !y) return next;
+        next[y][x] = this.rng.chance(qChance) ? '?' : this.rng.pick(ways);
+      }
+      return next;
+    };
+    // a free way through the box: the cursor goes on and turns where it will (an arrow on a
+    // cell not yet passed), crossing its own way where it likes (there it goes straight on:
+    // that cell is in both phrases), until it comes home to the start; kept when it comes
+    // home in whole bars (or a part of one) -> { pre, t (steps), seen (cells) } or null
+    const maxT = maxBars * B;
+    // a phrase of 1, 2, 4 or 8 bars (or a part of one); 3 or 6 only off the anchor, in the
+    // sections where odd meters come in
+    const odd = !anchor && C.ODD.includes(o.section);
+    const phrase = (t) => (B % t === 0 && t > 1) || (t % B === 0 && [1, 2, 4, 8].concat(odd ? [3, 6] : []).includes(t / B));
+    const go = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], 'v': [0, 1] };
+    const back = { '>': '<', '<': '>', '^': 'v', 'v': '^' };
+    const across = { '>': ['^', 'v'], '<': ['^', 'v'], '^': ['>', '<'], 'v': ['>', '<'] };
+    const walk = () => {
+      const pre = rows.map((r) => r.map(() => ''));
+      let d = this.rng.chance(0.25) ? 'v' : '>';
+      pre[0][0] = '@' + d;
+      const passed = new Set(['0,0']);
+      const seg = this.rng.int(2, Math.max(3, Math.max(W, H)));
+      // how long a phrase it sets out to play: 2 to 8 bars, never much longer than the box
+      let bars = this.rng.pick(anchor ? [2, 2, 4] : [2, 4, 4, 8]);
+      while (bars > 1 && (bars * B > maxT || bars * B > 2 * W * H)) bars /= 2;
+      const minT = Math.min(bars * B, maxT);
+      // steps home going dd in a straight line (on the first row or column), or null
+      const home = (x, y, dd) => (y === 0 && dd === '<' ? x : y === 0 && dd === '>' ? W - x : x === 0 && dd === '^' ? y : x === 0 && dd === 'v' ? H - y : null);
+      let x = 0, y = 0, run = 0;
+      for (let t = 1; t <= maxT; t++) {
+        x = (x + go[d][0] + W) % W; y = (y + go[d][1] + H) % H; run++;
+        if (!x && !y) return phrase(t) ? { pre, t, seen: passed.size } : null;
+        const p = pre[y][x];
+        if (p) { d = p; run = 0; continue; }
+        const k = x + ',' + y;
+        if (!passed.has(k)) {
+          let nd = null;
+          const hd = home(x, y, d);
+          // on the way home too soon: off it; the phrase long enough: home, now and then
+          if (hd != null && t + hd < minT) nd = this.rng.pick(across[d]);
+          else {
+            const homeward = [d, ...across[d]].filter((dd) => { const h = home(x, y, dd); return h != null && t + h >= minT && phrase(t + h); });
+            if (homeward.length && this.rng.chance(0.7)) nd = this.rng.pick(homeward);
+            else if (run >= 2 && this.rng.chance(1 / seg)) nd = this.rng.chance(0.8) ? this.rng.pick(across[d]) : this.rng.pick(ways.filter((w) => w !== back[d] && w !== d));
+          }
+          if (nd && nd !== d) { pre[y][x] = nd; d = nd; run = 0; }
+        }
+        passed.add(k);
+      }
+      return null;
+    };
+    const found = [];
+    for (let k = 0; k < (o.walks || 400) && found.length < 24; k++) {
+      const w = walk();
+      if (w && w.t >= B) found.push(w);
+    }
+    // the widest of them judged, the best three climbed: a change is kept when it sounds as
+    // good or better (a ? where the ways out all lock: the variants)
+    found.sort((a, b) => b.seen - a.seen);
+    const judged = found.slice(0, 10).map((w) => ({ pre: w.pre, j: judge(w.pre) })).sort((a, b) => b.j.score - a.j.score);
+    if (!judged.length) { const pre = rows.map((r) => r.map(() => '')); pre[0][0] = '@>'; judged.push({ pre, j: judge(pre) }); }
+    const budget = o.crossTries || 120;
+    const starts = Math.min(3, judged.length);
+    let best = null;
+    for (let s = 0; s < starts; s++) {
+      let pre = judged[s].pre;
+      let cur = judged[s].j;
+      for (let i = 0; i < budget / starts; i++) {
+        const nx = change(pre);
+        const j = judge(nx);
+        if (j.score >= cur.score) { pre = nx; cur = j; }
+      }
+      if (cur.score > -50 && (!best || cur.score > best.score)) best = Object.assign({ pre }, cur);
+    }
+    if (!best) return null;
+    // every cell serves every phrase that crosses it: where a way through plays a cell at a
+    // place in the bar the code never plays it there, it becomes a cell the code plays there
+    // (a melody's notes stay: only a sound for a rest, a rest for a sound, a drum for
+    // another); never the last of a sound, never the start
+    const L = lockOf(best.pre);
+    const again = C.recurrent(L.heard);
+    const phs = new Map();
+    L.heard.forEach((h, i) => { if (again[i]) { const k = h.x + ',' + h.y; if (!phs.has(k)) phs.set(k, new Set()); phs.get(k).add(h.ph); } });
+    const count = new Map();
+    rows.flat().forEach((c) => C.sounds(c).forEach((t) => count.set(C.letter(t), (count.get(C.letter(t)) || 0) + 1)));
+    let tuned = 0;
+    for (const [k, set] of phs) {
+      const [x, y] = k.split(',').map(Number);
+      if (best.pre[y][x] === '=' || (!x && !y)) continue;
+      const ph = [...set];
+      const now = ph.reduce((a, p) => a + gram.fit(keys[y][x], p), 0) / ph.length;
+      if (now >= 0.5) continue;
+      let pick = null, top = now + 0.25;
+      for (const p of ph) for (const [kk, cell] of gram.ex[p]) {
+        const f = ph.reduce((a, q) => a + gram.fit(kk, q), 0) / ph.length;
+        if (f > top) { top = f; pick = cell; }
+      }
+      if (!pick) continue;
+      const gone = C.sounds(rows[y][x]).map(C.letter).filter((l) => count.get(l) === 1 && !C.sounds(pick).map(C.letter).includes(l));
+      if (gone.length) continue;
+      C.sounds(rows[y][x]).forEach((t) => count.set(C.letter(t), count.get(C.letter(t)) - 1));
+      C.sounds(pick).forEach((t) => count.set(C.letter(t), (count.get(C.letter(t)) || 0) + 1));
+      rows[y][x] = pick.slice();
+      keys[y][x] = gram.key(pick);
+      tuned++;
+    }
+    if (tuned) Object.assign(best, judge(best.pre));
+    return Object.assign(best, { tuned, text: textOf(best.pre) });
   }
 
   // How a grid plays from its start (512 steps, as heard, with its seed):
@@ -430,7 +673,7 @@ export class GridComposer {
     const sounds = {};
     for (const l of letters) sounds[l] = l;
     let g;
-    try { g = Grid.parse('grelha', text, sounds, { semente }); } catch (e) { return { ok: false, fails: ['parse: ' + e.message], score: -1e9 }; }
+    try { g = Grid.parse('grelha', text, sounds, { semente, passo: material.passo || 0.25 }); } catch (e) { return { ok: false, fails: ['parse: ' + e.message], score: -1e9 }; }
     W = W || g.w; H = H || g.h;
     const N = GridComposer.STEPS;
     const { hits, path } = Grid.walk(g, Grid.init(g), N);
@@ -444,7 +687,7 @@ export class GridComposer {
     // or up a column), how much of the grid is visited, never shut in one row
     const pos = path.map((q) => q[0]);
     const rowWhole = new Set(), colWhole = new Set(), seen = new Set(), late = new Set();
-    let inRow = 0, inCol = 0;
+    let inRow = 0, inCol = 0, colAny = false;
     for (let k = 0; k < N; k++) {
       const [x, y] = pos[k];
       seen.add(x + ',' + y);
@@ -453,11 +696,14 @@ export class GridComposer {
       inRow = prev && prev[1] === y && prev[0] !== x ? inRow + 1 : 1;
       inCol = prev && prev[0] === x && prev[1] !== y ? inCol + 1 : 1;
       if (inRow >= W) rowWhole.add(y);
+      if (inCol >= H) colAny = true;
       if (inCol >= H && cols.includes(x)) colWhole.add(x);
     }
     const cover = seen.size / (g.w * g.h);
-    if (rowWhole.size < Math.min(H, 2)) fails.push('linhas');
-    if (cols.length && !colWhole.size) fails.push('colunas');
+    // some phrase heard whole, a row or a column (the crossword plays both)
+    if (!rowWhole.size && !colAny) fails.push('linhas');
+    // the loop in whole bars (the puzzle's rule): the layers meet again on every downbeat
+    if (!Grid.lock(g).ok) fails.push('torta');
     if (H > 1 && late.size < 2) fails.push('preso');
     if (cover < 0.5) fails.push('pouco');
     // density and silence as the code's
@@ -482,17 +728,26 @@ export class GridComposer {
     const cells = material.cells;
     if (!cells.some((c) => C.sounds(c).length)) return null;
     const slow = material.passo >= 1;
-    // the code's own cycle, when it is an odd one, stays its own (3 -> 6)
+    // the code's own cycle, when it is an odd one, stays its own (3 -> 6); not in the anchor
+    // (drums, bass): there the odd riff is written out over rows of whole bars, so it turns
+    // against the bar while the bar stays where it is
     const p = C.period(cells);
-    const own = slow ? null : p && p >= 5 && p <= 7 ? p : p === 3 ? 6 : null;
+    const anchor = o.role === 'drums' || o.role === 'bass';
+    const own = slow || anchor ? null : p && p >= 5 && p <= 7 ? p : p === 3 ? 6 : null;
     const calm = C.CALM.includes(o.section) || (o.energy != null && o.energy < 0.3);
     const sh = this.shape(cells, o, own, slow);
     let win = C.windows(cells, sh.W, slow ? 1 : 4);
     while (!win.length && sh.W > 2 && !o.W) { sh.W = Math.max(2, Math.floor(sh.W / 2)); win = C.windows(cells, sh.W, slow ? 1 : 4); }
     if (!win.length) return null;
+    // a loop the ear can hold: at most 4 bars for the anchor, 8 for the rest (a row that waits
+    // for the bar counts as its whole bars); fewer rows when the box is longer
+    const B = Grid.barSteps({ opts: { passo: material.passo || 0.25 } });
+    const rowBars = (w) => (w % B === 0 || B % w === 0 ? w / B : Math.ceil(w / B));
+    const maxBars = anchor ? 4 : 8;
+    if (!o.H) while (sh.H > 2 && rowBars(sh.W) * sh.H > maxBars) sh.H -= 2;
     const { W, H } = sh;
     let best = null;
-    const tries = o.tries || 40;
+    const tries = o.tries || 12;
     for (let t = 0; t < tries; t++) {
       // the horizontal sequences: the groove (on a new piece, now and then another of the
       // code's own), the variation (what followed it, the next most heard, or the groove
@@ -519,12 +774,14 @@ export class GridComposer {
         for (let k = 0; k < 6 && rows.slice(0, y).some((x) => C.key(x) === C.key(rows[y])); k++) rows[y] = this.vary(rows[y], material);
       }
       const letters = this.cover(rows, material);
-      const pre = this.moves(W, H, cols, o.genre);
-      const text = rows.map((row, y) => row.map((c, x) => (pre[y][x] + C.text(c)) || '.').join(' '));
+      const pz = this.crossword(rows, W, H, material.passo || 0.25, o, material);
+      if (!pz) continue;
+      const text = pz.text;
       const semente = o.semente != null ? o.semente : this.rng.int(1, 99999);
       const c = this.check(text, material, semente, letters, W, H, cols);
-      if (!best || c.score > best.score) best = { rows: text, w: W, h: H, semente, letters, fails: c.fails, score: c.score, heard: { rows: c.rows, cols: c.cols, cover: c.cover }, shape: { W, H, odd: sh.odd, cols }, transforms: this.transforms.slice() };
-      if (c.ok && t >= 8) break;
+      const score = c.score + 4 * pz.score;
+      if (!best || score > best.score) best = { rows: text, w: W, h: text.length, semente, letters, fails: c.fails, score, play: pz.parts, heard: { rows: c.rows, cols: c.cols, cover: c.cover }, shape: { W, H, odd: sh.odd, cols }, transforms: this.transforms.slice() };
+      if (c.ok && t >= 3) break;
     }
     return best;
   }

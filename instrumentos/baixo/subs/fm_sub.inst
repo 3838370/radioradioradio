@@ -9,11 +9,6 @@
         "index": 3.5,
         "decay": 0.16
       }
-    },
-    {
-      "type": "sine",
-      "octave": -1,
-      "level": 0.8
     }
   ],
   "attack": 0.002,
@@ -22,5 +17,10 @@
   "cutoff": 2500,
   "res": 0.8,
   "drive": 0.5,
-  "gain": 0.4336
+  "gain": 0.4336,
+  "sub": {
+    "level": 0.8,
+    "type": "sine",
+    "lpf": 100
+  }
 }

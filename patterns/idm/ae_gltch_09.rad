@@ -5,8 +5,8 @@
 params({ gl_ping: 'gl_ping', gl_crunch: 'gl_crunch', gl_hiss: 'gl_hiss', gl_buzz: 'gl_buzz', gl_crunch2: 'gl_crunch_fast' })
 fx({ crush: 0.34, lpf: 15000, rev: 0.08, delay: 0.06, amp: 0.85 })
 grid('grelha', [
-  '@>p >%p >b . . v%%',
-  "v%%a4' > D6 . . >%",
-  '>%p . v%% . . >',
-  '>p v%p >%b e ?p p*',
+  '@v ^ ?P',
+  '<D1 ^ .',
+  'vp >a6 =',
+  '< e ^b',
 ], { a: { som: P.gl_hiss, amp: 0.49, dur: 0.75, opts: { cutoff: 5011 }, oitava: 0 }, b: { som: P.gl_crunch, amp: 0.59, dur: 1, opts: { cutoff: 2665 } }, d: { som: P.gl_buzz, amp: 0.52, dur: 1, opts: { cutoff: 200 }, oitava: -1 }, e: { som: P.gl_crunch2, amp: 0.57, dur: 2, opts: { cutoff: 3021 } }, p: { som: P.gl_ping, amp: 0.47, dur: 0.25 } }, { passo: 1/4, tom: 'a', semente: 43338 })

@@ -5,8 +5,10 @@
 params({ som1: 'tb303_saw' })
 fx({ delay: 0.25, lpf: 5000 })
 grid('grelha', [
-  "@>A1 a1 a3 . a5 . ?A1 a3",
-  ". a1 a2 . a1, . ?a1 .",
-  "A1 . . . a5 . ?a5 .",
-  "A1 a1 a3 . a5 . ? a3*",
+  '@vA1 . a3 . > .',
+  '>A4 a3 . a1 . vA4',
+  'A1 ^ a3 <a1 a2 a3',
+  'A5 > a7 a2 v .',
+  'A1 A1 ? . a5, a1',
+  '. a1 . v . >A3*',
 ], { a: { som: P.som1, amp: 0.2, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 7437 })

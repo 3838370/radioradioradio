@@ -5,8 +5,8 @@
 params({ strings_lofi: 'scepe_strings' })
 fx({ rev: 0.35, delay: 0.25, lpf: 5000 })
 grid('grelha', [
-  '@>c1 . . vc1',
-  'v . . <',
-  '>c1 . . v',
-  'v . . <c2',
+  '@> ^ ?c1 v',
+  '. . . .',
+  'c3 < ^ .',
+  '^ . . >c1*',
 ], { c: { som: P.strings_lofi, amp: 0.16, dur: 1.5, acorde: 3, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 60590 })

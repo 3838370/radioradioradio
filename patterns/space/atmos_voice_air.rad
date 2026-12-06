@@ -5,7 +5,6 @@
 params({ voice: 'mouth' })
 fx({ lpf: 3000, rev: 0.65, delay: 0.3, wobble: 0.3 })
 grid('grelha', [
-  '@> > . v%%p',
-  '> v%% . >%P',
-  'v% >%p% . >p',
+  '@v . . <',
+  '> . . ^p',
 ], { p: { s: P.voice, n: 5, amp: 0.12, rate: 0.8 } }, { passo: 4, ciclo: 1, semente: 7813 })

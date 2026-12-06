@@ -36,6 +36,13 @@ import { MathUtil } from '../core/MathUtil.js';
 //   veltrack: 0..1                      opts.vel opens the filter (soft notes are darker)
 //   keytrack: 0..1                      the filter follows the pitch (1 = fully)
 //   per osc: ratio (frequency multiple, inharmonic partials), decay (s) the partial fades
+//   sub: { level, type (sine|triangle), lpf (Hz), octave, hpf (Hz) }   a bass's floor: one
+//                                       oscillator at the fundamental that skips the drive and
+//                                       the filter (no resonance, no saturation: a steady low
+//                                       end), through its own low-pass (lpf, 100 Hz); the rest
+//                                       of the sound (the body) then gets a high-pass at hpf
+//                                       (100 Hz) so the two don't fight. It follows the pitch
+//                                       envelope and the slide. Missing: as before.
 // Note options: amp, vel (0..1, also scales amp), dur, attack, release, cutoff, res, pan,
 //   slide: { from (midi), time (s) }   a 303's slide: the pitch glides in from the note
 //                                      before, and the filter isn't plucked again (legato)
@@ -145,11 +152,14 @@ export class SynthVoice {
     if (P.flfo) this.lfo(P.flfo.rate, P.flfo.depth, time, end).connect(filt.detune);
 
     let post = filt;
-    // hpf: an extra high-pass after the filter (12 dB/oct), for steep, bright noise (hats)
-    if (P.hpf) {
+    // hpf: an extra high-pass after the filter (12 dB/oct), for steep, bright noise (hats);
+    // with a sub, the body's own high-pass (the sub holds the low end)
+    const sub = P.sub && +P.sub.level > 0 ? P.sub : null;
+    const hpf = P.hpf || (sub ? (P.sub.hpf == null ? 100 : +P.sub.hpf) : 0);
+    if (hpf) {
       const hp = this.node(ac.createBiquadFilter());
       hp.type = 'highpass';
-      hp.frequency.value = clamp(+P.hpf, 20, 18000);
+      hp.frequency.value = clamp(+hpf, 20, 18000);
       hp.Q.value = 0.7;
       filt.connect(hp);
       post = hp;
@@ -185,6 +195,8 @@ export class SynthVoice {
     post.connect(env);
     env.connect(pan);
     pan.connect(destination);
+    this.env = env;
+    this.releaseEnd = end;
 
     let input = filt;
     if (P.drive) {
@@ -223,10 +235,33 @@ export class SynthVoice {
         if (!last || stop > last.stop) last = { node: src.node, stop };
       });
     }
+    if (sub) {
+      // the floor: straight to the amp envelope, clean, under its own low-pass
+      const lp = this.node(ac.createBiquadFilter());
+      lp.type = 'lowpass';
+      // (never under an octave over its own note: a higher note keeps its floor)
+      const subFreq = freq * Math.pow(2, P.sub.octave || 0);
+      lp.frequency.value = clamp(Math.max(P.sub.lpf == null ? 100 : +P.sub.lpf, subFreq * 2), 30, 1000);
+      lp.Q.value = 0.7;
+      lp.connect(env);
+      const [src] = this.sources({ type: P.sub.type || 'sine', octave: P.sub.octave || 0, level: clamp(+P.sub.level, 0, 2) }, freq, drift, vib, time, end);
+      src.connect(lp);
+      if (!last || end > last.stop) last = { node: src.node, stop: end };
+    }
     last.node.onended = () => {
       for (const n of this.nodes) n.disconnect();
       onEnd();
     };
+  }
+
+  // A bass plays one note at a time: the next note closes this one at `time` (a 5 ms fade,
+  // no click). Nothing happens if it has already died away.
+  cut(time) {
+    const g = this.env && this.env.gain;
+    if (!g || time >= this.releaseEnd) return;
+    if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(time);
+    else { g.cancelScheduledValues(time); g.setValueAtTime(g.value, time); }
+    g.linearRampToValueAtTime(0, time + 0.005);
   }
 
   // One oscillator spec -> one or more running sources (unison), each behind a level gain.

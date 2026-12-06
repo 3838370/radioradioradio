@@ -4,8 +4,10 @@
 // frases: . . . . p . . . b . . . d . . . . . p . p . d . . . . . e . . . f . g . i . f . j . . . . . l . l . j . f . . . . . . . i . i .
 fx({ rev: 0.55, delay: 0.35, lpf: 4500, wobble: 0.3 })
 grid('grelha', [
-  '@> . >% > v%%p',
-  '. v%%f >g b >%i',
-  '. >%j l v%%p% >p',
-  '? >d v%e >%p p*',
+  '@> ^ . > ^',
+  '. vi >j b l',
+  '^ . . . <',
+  '. > . v .',
+  '. < v . e',
+  '. d f p g',
 ], { b: { s: 'birds', n: 1, amp: 0.12, rate: 1.5 }, d: { s: 'birds', n: 5, amp: 0.12 }, e: { s: 'birds', n: 0, amp: 0.12, rate: 1.5 }, f: { s: 'mouth', n: 1, amp: 0.12, rate: 0.5 }, g: { s: 'mouth', n: 3, amp: 0.12 }, i: { s: 'mouth', n: 2, amp: 0.12, rate: 1.5 }, j: { s: 'mouth', n: 4, amp: 0.12, rate: 1.5 }, l: { s: 'mouth', n: 5, amp: 0.12, rate: 1.5 }, p: { s: 'birds', n: 2, amp: 0.12, rate: 1.5 } }, { passo: 1/2, ciclo: 8, semente: 31520 })

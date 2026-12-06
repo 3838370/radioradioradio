@@ -5,8 +5,10 @@
 params({ pad: 'dx_pad' })
 fx({ delay: 0.3, rev: 0.2 })
 grid('grelha', [
-  '@> . . >c1 . v%%',
-  '> . . c2 v%% >%',
-  '. . . v%%c3 >% >',
-  'v% . . >%c1 >c3 c3*',
+  '@> v . c1 > . . c1',
+  'c1 . . < c1 ^ . .',
+  '. ?c1 . . . . . .',
+  ". > . ^ . . . c4'",
+  '. . . c1 ^ > . c1',
+  '. . . c1 . . c4 c1*',
 ], { c: { som: P.pad, amp: 0.187, dur: 0.2, acorde: 4, opts: { attack: 0.005, release: 0.4 }, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 36325 })

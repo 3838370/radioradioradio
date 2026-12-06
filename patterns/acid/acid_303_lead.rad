@@ -5,8 +5,8 @@
 params({ acid: 'tb303_saw' })
 fx({ delay: 0.25, lpf: 5000 })
 grid('grelha', [
-  "@>A1' . >a7 . a1' >% v%%a4'",
-  "v%% A1' . a7 . >a1' >%",
-  ">%A1' . v%% . . . >",
-  ">A1' . >%a7 . a1'* v%A3' a4'",
+  "@>A1' v >a7 . a1' . a4' .",
+  ". a7 . a2% . . < vA1'",
+  "a7 < A1' . a1' . v .",
+  ". . ^ . . a1' . <A3'",
 ], { a: { som: P.acid, amp: 0.215, dur: 0.3, opts: { cutoff: 1643 }, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 52939 })

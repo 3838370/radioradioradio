@@ -4,8 +4,8 @@
 // frases: . p b . . . d . P . d . . d | 9x . | e . . . . . . . d . . e . P . b D . e | 2x . p . . . . . . . . | . .
 fx({ crush: 0.15, delay: 0.25, rev: 0.25 })
 grid('grelha', [
-  '@> p >b >% v%%',
-  '. v%%p b >p% >%',
-  '. >%p v%% . >',
-  '? >P >%e v%b D*',
+  '@> vp >b . .',
+  '. . ^ p >',
+  '. p . . .',
+  '. >P e ? vD*',
 ], { b: { s: 'tacscan', n: 0, amp: 0.263 }, d: { s: 'subroc3d', n: 7, amp: 0.186 }, e: { s: 'tacscan', n: 3, amp: 0.253, rate: 0.5 }, p: { s: 'glitch', n: 7, amp: 0.197, rate: 0.5 } }, { passo: 1/2, ciclo: 8, semente: 76149 })

@@ -5,7 +5,6 @@
 params({ sub: 'sub' })
 fx({ lpf: 450, wobble: 0.3 })
 grid('grelha', [
-  '@>a1 . >% v%%',
-  'v%% . > >%a1',
-  '>%a7, . v% >',
+  '@va1 >a3',
+  '<A1 v',
 ], { a: { som: P.sub, amp: 0.38, dur: 13, opts: { attack: 2, release: 2 }, oitava: 0 } }, { passo: 4, ciclo: 1, tom: 'a', semente: 92581 })

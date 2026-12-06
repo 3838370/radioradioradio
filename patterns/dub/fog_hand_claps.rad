@@ -5,8 +5,10 @@
 params({ clap: 'hand' })
 fx({ rev: 0.55, lpf: 3000, delay: 0.2 })
 grid('grelha', [
-  '@> > s . >% v%%',
-  '. . v%% . >s >%',
-  '. v%% >%S . . >',
-  '. >%b >s . v%s s*',
+  '@> v . . . .',
+  '. s > . ^ .',
+  '. . s s ? s%',
+  '^ . . s . <',
+  '. < vs . . .',
+  '. b . s% < ^',
 ], { b: { s: P.clap, n: 4, amp: 0.07 }, s: { s: P.clap, n: 2, amp: 0.12 } }, { passo: 1/2, ciclo: 8, semente: 80306 })

@@ -5,8 +5,8 @@
 params({ perc: 'tabla' })
 fx({ lpf: 4750, rev: 0.2, delay: 0.1 })
 grid('grelha', [
-  '@>KH h >h >%h sH . kh v%%',
-  '. k h >s v%%sH . h >%sh',
-  'K . v%% . >%s . . >',
-  'sH p >%k v%sh >KH h ?h h*',
+  '@>KH vh sH h sH v <sH .',
+  'sh k < . sH kh vh KH',
+  'K <h vh k . . h .',
+  '^ p s h k < h h*',
 ], { h: { s: 'jungle', n: 0, amp: 0.081, rate: 0.85 }, k: { s: 'jungle', n: 5, amp: 0.471, rate: 0.85 }, p: { s: P.perc, n: 9, amp: 0.09 }, s: { s: 'jungle', n: 11, amp: 0.36, rate: 0.85 } }, { passo: 1/4, semente: 86311 })

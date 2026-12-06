@@ -4,8 +4,10 @@
 // frases: 64x p .
 fx({ lpf: 1500, rev: 0.6, wobble: 0.5 })
 grid('grelha', [
-  '@>p >% >p . v%%p',
-  'v%% >p . p >%',
-  '>%p . v%% . >',
-  '>p v% >%p* p p*',
+  '@>p ^ p . p',
+  '. >p . ^p .',
+  'p . p < v',
+  '^ p < p p',
+  'p . vp . >',
+  '. p . p p',
 ], { p: { s: 'pad', n: 1, amp: 0.12, rate: 0.5 } }, { passo: 1/4, semente: 58997 })

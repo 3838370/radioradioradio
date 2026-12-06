@@ -5,8 +5,10 @@
 params({ kit: 'dr55' })
 fx({ lpf: 5200, delay: 0.22, rev: 0.18, wobble: 0.1 })
 grid('grelha', [
-  '@>pb . >%h . >p . . v%%',
-  'v%%Ph . >p s p . . >%',
-  '>%p . . . v%% . . >',
-  '>pb . v% . >%pb b pb b*',
+  '@>pb v p . p > . .',
+  'Ph p . ^p s p < .',
+  'pb . . p . . Ph .',
+  '< p . ? h% h ^ .',
+  '^p > p . pb . . .',
+  'pb . p > . ^pb p p*',
 ], { b: { s: 'rs', n: 0, amp: 0.236 }, h: { s: P.kit, n: 0, amp: 0.797 }, p: { s: P.kit, n: 2, amp: 0.068, rate: 0.9 }, s: { s: P.kit, n: 3, amp: 0.054 } }, { passo: 1/4, semente: 26240 })

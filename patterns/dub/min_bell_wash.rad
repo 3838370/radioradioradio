@@ -5,7 +5,8 @@
 params({ bell: 'efd_bell' })
 fx({ rev: 0.6, delay: 0.5 })
 grid('grelha', [
-  "@> . >a5' v%%",
-  "> . v%% >%a3'",
-  "v% . >%a3' >",
+  '@> ^ ? >',
+  ". < ^ ?a1'",
+  ". . <A5' .",
+  "?a3' < a5'* ^",
 ], { a: { som: P.bell, amp: 0.12, oitava: 2 } }, { passo: 1, ciclo: 4, tom: 'a', semente: 12630 })

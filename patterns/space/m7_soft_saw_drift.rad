@@ -5,10 +5,10 @@
 params({ som1: 'soft_saw' })
 fx({ rev: 0.5, delay: 0.2, wobble: 0.2 })
 grid('grelha', [
-  "@>a1 . . . ?a2 .",
-  "a2 . a1 . ? .",
-  "a5, . . . ?a2 .",
-  "a3 . . . ? .",
-  "a1 . . . ? .",
-  "a1 . . . ? a3*",
+  '@va1 . a2 . a2 .',
+  '> . . . . ^a2',
+  'v . . < a1 .',
+  '. . . a1 . .',
+  'a3 . a2 ^ > .',
+  '. . . . v >a3*',
 ], { a: { som: P.som1, amp: 0.14, dur: 2.5, oitava: 1 } }, { passo: 1/2, tom: 'a', semente: 38039 })

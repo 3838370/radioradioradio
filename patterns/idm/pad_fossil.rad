@@ -5,8 +5,8 @@
 params({ pad_dark: 'fossil_pad' })
 fx({ rev: 0.4, crush: 0.15, lpf: 4000 })
 grid('grelha', [
-  '@>c1 . . v',
-  'v . . <c2',
-  '>c1 . . v',
-  'v . . <',
+  '@>c1 ^ ^c1 <',
+  '. > . v',
+  '^ . < .',
+  '. . . ?c3*',
 ], { c: { som: P.pad_dark, amp: 0.17, dur: 3, acorde: 3, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 69921 })

@@ -5,8 +5,8 @@
 params({ acid_bass: 'braindance_bass' })
 fx({ lpf: 1800 })
 grid('grelha', [
-  '@>a1 . . . . >%a7, . v%%',
-  '. a1 . . . >a7, v%% >%',
-  'v%%a1 . . . . . >% >',
-  '>%a1 ? . . . v%a7, >a3 a3*',
+  '@>a1 v . ? . . ^ <',
+  'va7, . ^a7, . . < > .',
+  '. > . a7, . v . a7,',
+  '. . > . . . . ^',
 ], { a: { som: P.acid_bass, amp: 0.288, dur: 1.6, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 31092 })

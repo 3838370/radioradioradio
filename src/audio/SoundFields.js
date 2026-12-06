@@ -62,6 +62,13 @@ export const SoundFields = {
       { path: 'glide.pan', label: 'atravessa (0..1)', min: 0, max: 1, step: 0.01 },
       { path: 'glide.time', scale: 'time', label: 'tempo (s)', min: 0.05, max: 16, log: true },
     ] },
+    { group: 'som', module: 'sub', label: 'sub (chão do baixo)', on: { level: 0.4, type: 'sine', lpf: 100 }, fields: [
+      { path: 'sub.level', label: 'nível', min: 0, max: 2, step: 0.01, hint: 'um seno na nota, limpo: sem drive nem filtro (o grave estável de um baixo)' },
+      { path: 'sub.type', label: 'onda', options: 'TYPES', def: 'sine' },
+      { path: 'sub.lpf', scale: 'freq', label: 'passa-baixo (Hz)', min: 30, max: 1000, log: true, def: 100, hint: 'só o grave do sub passa' },
+      { path: 'sub.octave', label: 'oitava', min: -2, max: 1, step: 1, def: 0 },
+      { path: 'sub.hpf', scale: 'freq', label: 'corpo: passa-altos (Hz)', min: 20, max: 1000, log: true, def: 100, hint: 'o resto do som deixa o grave ao sub' },
+    ] },
     { group: 'modulação', module: 'trem', label: 'tremolo', on: { rate: 4, depth: 0.3 }, fields: [
       { path: 'trem.rate', scale: 'freq', label: 'velocidade (Hz)', min: 0.01, max: 100, log: true },
       { path: 'trem.depth', label: 'profundidade', min: 0, max: 1, step: 0.01 },

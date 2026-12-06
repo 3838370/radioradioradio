@@ -5,8 +5,12 @@
 params({ stab: 'brass' })
 fx({ wobble: 0.4, rev: 0.55, delay: 0.2, lpf: 1100 })
 grid('grelha', [
-  "@>a5' >% . . >a4' . v%%",
-  "v%% >a3' . . . a4' >%",
-  ">%a5' . . . v%% . >",
-  ">a5' v% . . >%a4'* a7' a7'",
+  "@>a5' v . >a4' . . .",
+  ". . . . a4' a1' .",
+  "a5' > a4' . . v .",
+  "a7' . . . . a5' a5'",
+  ". . a4' . . < ^",
+  "a7' . . v ?a6 . <",
+  "a5' . . . . . .",
+  "a5' . . . . a7' a7'",
 ], { a: { som: P.stab, amp: 0.32, dur: 1.6, opts: { attack: 0.5, release: 1.5 }, oitava: 0 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 89867 })

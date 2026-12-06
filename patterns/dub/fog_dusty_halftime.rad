@@ -5,8 +5,8 @@
 params({ kick: '808bd', snare: '808sd', hat: 'hh27' })
 fx({ lpf: 3200, crush: 0.1, rev: 0.22, wobble: 0.2 })
 grid('grelha', [
-  '@>H . kh . sh . >% v%%h',
-  'KH . h . v%%sh . >h >%',
-  'v%% . . . >%s . . >',
-  '>%KH . h . >sh . v%h k*',
+  '@>H v >kh . sh . . h',
+  'KH h . ^ . sh < .',
+  'h . ^H > h . kh .',
+  'H >sh . h . H ^ h',
 ], { h: { s: P.hat, n: 4, amp: 0.055 }, k: { s: P.kick, n: 3, amp: 0.556 }, s: { s: P.snare, n: 6, amp: 0.281, rate: 0.85 } }, { passo: 1/4, semente: 2332 })

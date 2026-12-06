@@ -5,8 +5,8 @@
 params({ sub: 'sub808' })
 fx({ lpf: 700 })
 grid('grelha', [
-  '@>A5 . . >% . . >a4 v%%',
-  'v%%a3 . . > . . . >%',
-  '>%A5 . . . . . v%% >',
-  '>A5 . . v% . . >%a4 A7*',
+  '@>A5 v . . . v < .',
+  '. . < . . a4 v A5',
+  '. < v . a3 . . .',
+  '^ . . . . <a3 . A7*',
 ], { a: { som: P.sub, amp: 0.374, dur: 1.35, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 58028 })

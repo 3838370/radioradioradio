@@ -16,5 +16,10 @@
   "res": 2,
   "drive": 0.5,
   "gain": 0.5,
-  "drift": 2
+  "drift": 2,
+  "sub": {
+    "level": 0.8,
+    "type": "sine",
+    "lpf": 100
+  }
 }

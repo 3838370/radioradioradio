@@ -15,5 +15,10 @@
   "fdecay": 0.16,
   "veltrack": 1,
   "drive": 0.55,
-  "gain": 0.15
+  "gain": 0.15,
+  "sub": {
+    "level": 0.6,
+    "type": "sine",
+    "lpf": 100
+  }
 }

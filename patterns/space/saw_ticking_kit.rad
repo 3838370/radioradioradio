@@ -5,8 +5,12 @@
 params({ kick: '808bd', rim: 'tok', rim2: 'click' })
 fx({ lpf: 3500, rev: 0.4 })
 grid('grelha', [
-  '@>P . >kp . . . >% v%%',
-  'v%%k . . . p . >p >%b',
-  '>%P . v%% . . . . >',
-  '>p . >%p b P . v%kp* .',
+  '@vP . . < p . . .',
+  '< P . . ? p . .',
+  'p . kp . p . . .',
+  'P . kp kp v . . p%',
+  'k . . ^ P . p <',
+  '. . . kp < . . v',
+  'P . . . P . . .',
+  'p . p b b . kp* k',
 ], { b: { s: P.rim, n: 0, amp: 0.077 }, k: { s: P.kick, n: 20, amp: 0.525 }, p: { s: P.rim2, n: 1, amp: 0.044 } }, { passo: 1/4, semente: 60107 })

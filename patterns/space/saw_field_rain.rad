@@ -4,8 +4,10 @@
 // frases: . . . p | 10x . | b d . d . . p . . . . . e | 13x . | p p d | 13x . | e d . . . . . .
 fx({ rev: 0.4, lpf: 5000 })
 grid('grelha', [
-  '@> > >% p v%%',
-  '. . > v%% >%b',
-  '. v%%p% . >%p >',
-  '. >%d v%e >p p*',
+  '@> v . p .',
+  '. . v > .',
+  '. . . vp >p',
+  'v p% < . .',
+  '. . ?p% . .',
+  '. > d* b ve',
 ], { b: { s: 'outdoor', n: 2, amp: 0.301 }, d: { s: 'outdoor', n: 6, amp: 0.291, rate: 0.75 }, e: { s: 'birds3', n: 6, amp: 0.31 }, p: { s: 'birds3', n: 0, amp: 0.314, rate: 0.5 } }, { passo: 1/2, ciclo: 8, semente: 31430 })

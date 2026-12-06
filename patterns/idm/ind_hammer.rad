@@ -5,8 +5,8 @@
 params({ metal: 'metal' })
 fx({ lpf: 8000, rev: 0.15, crush: 0.3 })
 grid('grelha', [
-  '@>sh . h . >%H h k v%%',
-  'sh v%%h h ph >KH hb f >%g',
-  'v%%s >%i . . . . . >',
-  '>%H >h k e v%sh h h hd*',
+  '@vsh ph h <h sh h h h',
+  '>h . h ph f hb g ^i',
+  '. . <KH . . . ^sh .',
+  '. d vh ^e h h < >k',
 ], { b: { s: P.metal, n: 4, amp: 0.12, rate: 0.954 }, d: { s: P.metal, n: 9, amp: 0.12, rate: 1.067 }, e: { s: P.metal, n: 0, amp: 0.12, rate: 1.031 }, f: { s: P.metal, n: 2, amp: 0.12, rate: 1.039 }, g: { s: P.metal, n: 7, amp: 0.12, rate: 1.003 }, h: { s: 'sequential', n: 2, amp: 0.112 }, i: { s: P.metal, n: 1, amp: 0.12, rate: 1.054 }, k: { s: 'sequential', n: 3, amp: 0.607 }, p: { s: P.metal, n: 6, amp: 0.12, rate: 1.274 }, s: { s: 'sequential', n: 5, amp: 0.448 } }, { passo: 1/4, semente: 38516, swing: 0.1 })

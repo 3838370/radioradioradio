@@ -5,8 +5,10 @@
 params({ organ: 'efd_organ' })
 fx({ delay: 0.35, rev: 0.2, lpf: 3500 })
 grid('grelha', [
-  '@> >% . c1 > v%%',
-  '. > . v%% . >%c1',
-  '. . . >%C1 v%% >',
-  '. v% . >c1 >%c3 c3*',
+  '@> ^ > . . .',
+  '. . <c5 v . .',
+  '. . . . ? .',
+  'v . . < . .',
+  '. < ^ C1 . .',
+  '<c1 . vc5 . . .',
 ], { c: { som: P.organ, amp: 0.17, dur: 0.15, acorde: 3, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 66328 })

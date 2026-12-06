@@ -4,8 +4,10 @@
 // frases: p . . b . . b . . p | 2x . . p . | . b . . d . . p . . d . . . p . . b | 2x . . b . . d . . d . | . p . . p . . . . . . b . . b . . d . . p . . p . . d . . p . d . . d . . b . b . | 2x . p . . p | . . d . b . . p . . b . d . . d . . b . p
 fx({ rev: 0.2, delay: 0.15 })
 grid('grelha', [
-  '@> p . . >d v%%',
-  '>p . . v%%b . >%',
-  '. p . >% v%% >',
-  'v%d . . >b >% b*',
+  '@v p . . d <',
+  '> . vb . . .',
+  '. p . v > d',
+  'p% p > . v .',
+  '. p . d . .',
+  '? p . > . ^b',
 ], { b: { s: '808mc', n: 0, amp: 0.15 }, d: { s: '808hc', n: 0, amp: 0.15 }, p: { s: '808lc', n: 0, amp: 0.15 } }, { passo: 1/4, semente: 52320 })

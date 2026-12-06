@@ -4,8 +4,8 @@
 // frases: P+B b b b B+d b p+b b . | 3x . p+b b B+d b b b P+B b b b B+d b p+b b B | . p+b b b+d b+d b+d B+d | 3x P+B b b b B+d b p+b b B . p+b b B+d b b b | P+B b b b B+d b p+b b B . p+b b b+d b+d b+d B+d
 fx({ lpf: 8000, crush: 0.08 })
 grid('grelha', [
-  '@>PB b >b b Bd b >%pb v%%b',
-  '. v%% pb b Bd b >b >%b',
-  'P >% v%% . . . . >',
-  'PB >b >%b b Bd* b* v%pb b',
+  '@>PB vb Bd Bd Bd vb <Bd b',
+  'b b <b b Bd pb vb PB',
+  'Bd <b vpb . . b pb b',
+  '^b Bd b pb . <b b b',
 ], { b: { s: 'dr_few', n: 5, amp: 0.066 }, d: { s: 'dr_few', n: 2, amp: 0.344 }, p: { s: 'dr_few', n: 0, amp: 0.611 } }, { passo: 1/4, semente: 1789 })

@@ -38,6 +38,15 @@ export class GridView {
     return Object.entries(layer.grids || {}).map(([name, g]) => ({ name, g }));
   }
 
+  // A step in beats as the note it lasts: 0.25 -> '1/16', 1 -> '1/4', 4 -> '1 compasso'.
+  static stepName(beats) {
+    if (beats >= 4 && beats % 4 === 0) return beats === 4 ? '1 compasso' : `${beats / 4} compassos`;
+    const n = 4 / beats;
+    if (Number.isInteger(n)) return '1/' + n;
+    for (let k = 2; k <= 16; k++) if (Math.abs(n * k - Math.round(n * k)) < 1e-6) return `${k}/${Math.round(n * k)}`;
+    return `${beats} tempos`;
+  }
+
   // Where a grid's cursors are at `beat`: { positions: [[x, y]] } or null.
   static cursorsAt(layer, name, beat) {
     const st = layer.vars && layer.vars.get('grid:' + name);
@@ -329,17 +338,18 @@ export class GridView {
       this.hits.push({ type, layerId: layer.id, x: hx - 2, y: b.y + 2, w: bw + 4, h: 20 });
       hx -= 6;
     }
-    // the footer: when the grid changes next (they change at the start of each 4-bar
-    // phrase, one cell at a time), with a bar filling up to it
+    // the footer: how long the cursor stays on a cell (the grid's step, as a note value), and
+    // a bar filling up to the grid's next change (they change at the start of each 4-bar
+    // phrase, one cell at a time)
     const fy = b.y + b.h - GridView.FOOTER + 6;
     const bar = status.bar || 0;
-    const left = 4 - (bar % 4);
     const still = layer.locked || status.freeze;
     p.fill(T.dim);
     p.textSize(m.small - 1);
+    const step = v.own ? 'passo ' + GridView.stepName(v.g.opts.passo) : '';
     p.text(!v.own ? 'não é uma grelha: código teu'
-      : still ? (layer.locked ? 'bloqueada: não muda' : 'BLOQUEAR ligado: não muda')
-      : `muda daqui a ${left} compasso${left > 1 ? 's' : ''}`, b.x + m.pad, fy + 8);
+      : still ? `${step} · ${layer.locked ? 'bloqueada' : 'BLOQUEAR ligado'}: não muda`
+      : step, b.x + m.pad, fy + 8);
     // the grid's size: click for the next one (2×2 … 8×8)
     if (v.own) {
       const size = `[${v.g.w}×${v.g.h}]`;

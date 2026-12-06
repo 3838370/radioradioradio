@@ -9,13 +9,24 @@
     {
       "type": "triangle",
       "level": 0.15
+    },
+    {
+      "type": "sine",
+      "octave": 1,
+      "level": 0.5
+    },
+    {
+      "type": "sine",
+      "ratio": 3,
+      "level": 0.3
     }
   ],
   "attack": 0.01,
   "dur": 0.6,
-  "release": 1.8,
-  "cutoff": 400,
+  "release": 0.8,
+  "cutoff": 900,
   "res": 0.5,
   "gain": 0.55,
-  "drift": 2
+  "drift": 2,
+  "drive": 0.4
 }

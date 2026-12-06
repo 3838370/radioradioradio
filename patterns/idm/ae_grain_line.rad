@@ -5,8 +5,8 @@
 params({ machine: 'ae_grain' })
 fx({ rev: 0.3, delay: 0.3 })
 grid('grelha', [
-  "@> a7 . . . >a4' v%%a4",
-  ">A5'' v%%A5' . . . . >%a2'",
-  '. >%a7 . . . v%% >',
-  "v%a5'' >a5' . a5 a5 >%a2'' a2'*",
+  "@> va7 ? > v va4' <a4",
+  "vA5'' A5' > . a4' . a2''",
+  '. >a7 . v >a4 . ^',
+  ". a7 ^ . . >a4'* a4*",
 ], { a: { som: P.machine, amp: 0.121, dur: 0.5, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 57489 })

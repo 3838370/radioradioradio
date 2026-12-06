@@ -5,8 +5,8 @@
 params({ pad_dark: 'bitter_pad' })
 fx({ rev: 0.55, delay: 0.25, lpf: 3500 })
 grid('grelha', [
-  '@>c1 . . v',
-  'v . . <c6,',
-  '>c4 . . v',
-  'v . . <c1',
+  '@vc1 . c3 .',
+  '< c1 ^ .',
+  'c1 . < ^',
+  'v ? . <c3*',
 ], { c: { som: P.pad_dark, amp: 0.16, dur: 3.5, acorde: 4, oitava: 1 } }, { passo: 1/2, tom: 'c', semente: 88659 })

@@ -23,5 +23,10 @@
   "fdecay": 0.12,
   "drive": 0.3,
   "gain": 0.4,
-  "drift": 3
+  "drift": 3,
+  "sub": {
+    "level": 0.4,
+    "type": "sine",
+    "lpf": 100
+  }
 }

@@ -232,7 +232,10 @@ export class Composer {
     // With STEPS chosen, a fitting pattern (even one heard recently) beats any other;
     // roles with none that fit fall back to the usual choice.
     // Patterns heard lately or often weigh less (the session memory).
-    const tired = (p) => this.deck.memory.weight(p.id, this.bar);
+    // bells (glass, marimba, chip...) now and then, not all the time: a bell pattern half as
+    // likely, and hardly ever two bell layers at once
+    const ringing = [...this.deck.values()].some((l) => Composer.bells(l.code));
+    const tired = (p) => this.deck.memory.weight(p.id, this.bar) * (Composer.bells(p.code) ? (ringing ? 0.03 : Composer.BELLS) : 1);
     const recent = this.deck.recent;
     const tries = [[exclude.concat(recent), meter], [exclude, meter], [exclude.concat(recent), null], [exclude, null]];
     for (const [ex, m] of meter ? tries : tries.slice(2)) {
@@ -240,6 +243,16 @@ export class Composer {
       if (p) return p;
     }
     return null;
+  }
+
+  // How likely a bell pattern is next to any other (pickPattern); a bell layer also gives
+  // way sooner (candidates).
+  static BELLS = 0.5;
+
+  // Does this code play bells (an instrument of the bell family in its params)?
+  static bells(code) {
+    if (!code) return false;
+    return Object.values(CodeTools.paramsOf(code)).some((x) => typeof x === 'string' && Families.synthFamily(x) === 'bell');
   }
 
   // The step count the listener chose (STEPS), or null on auto.
@@ -353,7 +366,9 @@ export class Composer {
     const variation = this.deck.variation;
     const out = [];
     for (const l of free) {
-      out.push({ score: (0.08 + 0.3 * v) * MathUtil.clamp(age(l) / 48, 0.2, 2) * I('swap') / free.length, run: () => this.swap(l, bar, 'variedade') });
+      // (a bell layer gives way about three times sooner: bells now and then)
+      const ring = Composer.bells(l.code) ? 3 : 1;
+      out.push({ score: (0.08 + 0.3 * v) * MathUtil.clamp(age(l) / 48, 0.2, 2) * ring * I('swap') / free.length, run: () => this.swap(l, bar, 'variedade') });
       // versions and timbres only where the genre has other instruments or kits for its params
       const params = CodeTools.paramsOf(l.code);
       if (Object.values(params).some((x) => typeof x === 'string' && variation.options(x, this.genre).length)) {

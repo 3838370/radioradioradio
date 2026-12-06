@@ -5,8 +5,10 @@
 params({ pad: 'efd_pad' })
 fx({ rev: 0.4, lpf: 1800 })
 grid('grelha', [
-  '@>c1 . >% . > v%%',
-  'v%%c1 . >c1 . . >%',
-  '>%c6, . . . v%% >',
-  '>c1 . v% . >%c3 c3*',
+  '@>c1 ^ > . . .',
+  '> . v > . v',
+  '. . c1 . . .',
+  '^ . . c1 . <',
+  '. < . ^ . .',
+  '. . . ? c1* .',
 ], { c: { som: P.pad, amp: 0.167, dur: 3, acorde: 3, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 37102 })

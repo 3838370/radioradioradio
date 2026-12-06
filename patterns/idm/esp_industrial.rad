@@ -5,8 +5,8 @@
 params({ metal: 'dist_hit', metal2: 'industrial' })
 fx({ delay: 0.4, rev: 0.25, lpf: 5000 })
 grid('grelha', [
-  '@>D . . . . . m v',
-  'v . d . . . . <',
-  '> . D . . . . v',
-  'v . . . . . . <m',
+  '@> v . > v . . ?',
+  'D . < v . d% m .',
+  '^ . . . < D . .',
+  '. < v . . . . .',
 ], { d: { som: P.metal, amp: 0.3 }, m: { s: P.metal2, n: 3, amp: 0.2 } }, { passo: 1/4, semente: 12895 })

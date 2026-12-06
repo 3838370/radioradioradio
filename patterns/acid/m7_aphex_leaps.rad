@@ -5,10 +5,12 @@
 params({ som1: 'aphex_lead' })
 fx({ delay: 0.25, rev: 0.25 })
 grid('grelha', [
-  "@>A1 . a1' . ?A5 .",
-  "A1 . a1' . ? .",
-  "A1 . a1' . ?a7 .",
-  "A3 a2'% a3' . ? .",
-  "A1 . . . ?A2 .",
-  "A1 . a1' . ? A3",
+  "@>A1 v a1' . a5 . a1 a3' >a1 v a1 A1 A5 . >a7 .",
+  "A1 a1' a1' a3' a5 . a1 . a5' A5 a3' . A1' . . .",
+  "A1 . a2' < . . . a1 va5 . a1' . A1 . . .",
+  "A4 a5 a4' . a1' . a4 > . . a4 . A1' . a1' .",
+  "A1 < a1' v A5 . a1 . . . a3' . A1' . a3' .",
+  "A4 . a4' a5 a1' . a4 . . A1 a4 . A1' . a3' .",
+  "A1 . . . A5 . a1 . ?a3' . a1 . A5 . . .",
+  ". a1 . a1 . a1 . a5 . <a1' a1 . A5 A3 v A3",
 ], { a: { som: P.som1, amp: 0.16, dur: 0.35, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 2192 })

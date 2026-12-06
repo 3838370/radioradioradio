@@ -5,8 +5,10 @@
 params({ perc: 'perc' })
 fx({ lpf: 6000, rev: 0.2, delay: 0.15 })
 grid('grelha', [
-  '@>p . >%P p > v%%p',
-  'v%%P . >p p . >%p',
-  '>%p . . . v%% >',
-  '>P p v%p . >%P p*',
+  '@>p v P ^p < p',
+  'P P > p vp p',
+  '^p P . p p >',
+  'p < vP p . p',
+  '. p . < p% ^p',
+  'P p p P p p*',
 ], { p: { s: P.perc, n: 1, amp: 0.055 } }, { passo: 1/4, semente: 17201 })

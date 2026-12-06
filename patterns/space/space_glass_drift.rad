@@ -5,8 +5,8 @@
 params({ bell: 'fm_glass' })
 fx({ rev: 0.55, delay: 0.4 })
 grid('grelha', [
-  '@> . . >% a3 > v%%',
-  '. a2 . >a7, v%% a5, >%',
-  '. . . . >%a5 v%% >',
-  '. . . v% >a3* >%a5 a5',
+  "@> v . > . ?a1' .",
+  '. a2 . ^ . . <',
+  '. . . . a3 . .',
+  '= < . . a3 < va5*',
 ], { a: { som: P.bell, amp: 0.114, oitava: 3 } }, { passo: 1/2, ciclo: 8, tom: 'a', semente: 36914 })

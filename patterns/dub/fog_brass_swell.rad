@@ -5,7 +5,8 @@
 params({ stab: 'brass' })
 fx({ rev: 0.6, lpf: 900, wobble: 0.6 })
 grid('grelha', [
-  '@>c1 >% . v%%',
-  'v%% > . >%c1',
-  '>%c6, v% . >',
+  '@>c1 v > .',
+  '?C1 . . .',
+  'c7, . v >',
+  '. < . vc1',
 ], { c: { som: P.stab, amp: 0.3, dur: 4, acorde: 3, opts: { attack: 2.5, release: 3 }, oitava: 1 } }, { passo: 2, ciclo: 2, tom: 'c', semente: 62890 })

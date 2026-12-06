@@ -4,8 +4,8 @@
 // frases: 19x . | p . . . . . p b . . . . . . d | 2x . . . P | 2x . . b . . | 8x . | d p . .
 fx({ delay: 0.2, crush: 0.1, lpf: 6000 })
 grid('grelha', [
-  '@> . . > v%%p',
-  '>p v%%b . . >%',
-  'p% >% . v%% >p',
-  'v% >d ? >%p p*',
+  '@>b% vP ^ <',
+  'v . < .',
+  '. ? . ?',
+  '. . b* d',
 ], { b: { s: 'diphone', n: 1, amp: 0.221 }, d: { s: 'mouth', n: 3, amp: 0.249 }, p: { s: 'glitch', n: 0, amp: 0.174 } }, { passo: 1/2, ciclo: 8, semente: 95074 })

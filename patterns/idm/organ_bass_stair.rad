@@ -5,8 +5,8 @@
 params({ dread: 'organ_bass' })
 fx({ lpf: 1500, rev: 0.15 })
 grid('grelha', [
-  '@>a1 . . a1 . . a3 v',
-  'v a4 . . a5 . . <a1',
-  '>a1 . . a1 . . a3 v',
-  'v a7, . . a1 . . <a2',
+  '@>a1 v . a1 . v <a3 .',
+  '. . < a5 . . v a1',
+  'a1 < v . a1 . . .',
+  '^a1 . . a1 . <a1 a3 a3*',
 ], { a: { som: P.dread, amp: 0.45, dur: 0.3, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 89451 })

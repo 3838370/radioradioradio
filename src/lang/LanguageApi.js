@@ -52,6 +52,29 @@ export class LanguageApi {
     coder.emit((t, spb) => audio.playSample(id, name, Object.assign({}, opts, opts.cut != null ? { cut: opts.cut * spb } : {}), t), meta);
   }
 
+  // A bass is low: its line an octave under the key (the key's root sits at 82-155 Hz, E2-Eb3),
+  // and kept between E1 (41 Hz, the sub felt more than heard) and G3 (196 Hz): a note above
+  // goes down an octave, one below up (an accent an octave up still fits; a riff never climbs
+  // out of the bass).
+  // What is kept in place is the pitch heard: oct is the instrument's own octave (its lowest
+  // strong oscillator: fm_bass plays two octaves under its note, sh_bass one).
+  static BASS = [28, 55];
+  static bassNote(n, oct = 0) {
+    if (typeof n !== 'number') return n;
+    const [lo, hi] = LanguageApi.BASS;
+    let m = n + 12 * oct - 12;
+    while (m > hi) m -= 12;
+    while (m < lo) m += 12;
+    return m - 12 * oct;
+  }
+
+  // An instrument's own octave: the lowest of its oscillators at half level or more (a faint
+  // harmonic above doesn't count).
+  static octaveOf(spec) {
+    const strong = ((spec && spec.osc) || []).filter((o) => (o.level != null ? o.level : 1) >= 0.5);
+    return strong.length ? Math.min(...strong.map((o) => o.octave || 0)) : 0;
+  }
+
   // An instrument from the cursor: notes (midi), { dur, amp, cutoff, res, attack, release }
   // (times in beats).
   synth(preset, notes, opts = {}) {
@@ -59,7 +82,16 @@ export class LanguageApi {
     const it = coder.cur;
     if (!it) return;
     const id = it.layer.id;
-    const list = Array.isArray(notes) ? notes : [notes];
+    let list = Array.isArray(notes) ? notes : [notes];
+    // a bass: in its register (the slide comes from the note before as heard), and one note
+    // at a time (the octave doubling rides along)
+    const bass = it.layer.role === 'bass';
+    if (bass) {
+      const oct = LanguageApi.octaveOf(this.instruments && this.instruments.get(preset));
+      list = list.map((n) => LanguageApi.bassNote(n, oct));
+      opts = Object.assign({}, opts, { mono: !opts.double });
+      if (opts.slide && typeof opts.slide.from === 'number') opts.slide = Object.assign({}, opts.slide, { from: LanguageApi.bassNote(opts.slide.from, oct) });
+    }
     const sound = {};
     for (const k of ['cutoff', 'res', 'attack', 'release', 'vel']) if (typeof opts[k] === 'number') sound[k] = opts[k];
     const meta = { kind: 'synth', key: preset, notes: list, dur: opts.dur, amp: opts.amp, opts: sound, silent: this.silenced(it.layer, preset) };
@@ -133,10 +165,12 @@ export class LanguageApi {
     const role = it.layer && it.layer.role;
     const drums = role === 'drums' || role === 'perc';
     const beatsPerMs = feel && feel.bpm ? feel.bpm / 60000 : 0;
-    // swing: the odd steps (counted in time, from the start of the song) a little late; the
-    // grid's own, or the genre's (on 16ths and 8ths)
-    const sw = +o.swing || (o.passo <= 0.5 ? Groove.swing(gr, Math.floor((it.start + base) / 4)) : 0);
-    const swing = Math.max(0, Math.min(0.5, sw)) * o.passo;
+    // swing: the odd sixteenths of the bar a little late (a fraction of a 16th), the same
+    // places in every layer whatever its step, so a grid of 8ths and one of 16ths swing
+    // together; the grid's own, or the genre's
+    const sw = +o.swing || Groove.swing(gr, Math.floor((it.start + base) / 4));
+    const swing = Math.max(0, Math.min(0.5, sw)) * 0.25;
+    const offSixteenth = (beat) => { const q = Math.round(beat * 4); return Math.abs(beat * 4 - q) < 1e-3 && Math.abs(q % 2) === 1; };
     const pos0 = Math.round((it.start + base) / o.passo);
     const last = state.last || (state.last = {}); // letter -> { step, midi }: for the slides
     // how this grid's line reads its degrees (Melody: from the chord, or from the key with
@@ -150,7 +184,8 @@ export class LanguageApi {
     const doubled = Melody.doubles(feel && feel.genre, role, this.arc && this.arc.section, gkey);
     try {
       for (const h of hits) {
-        let at = base + h.k * o.passo + (swing && (pos0 + h.k) % 2 ? swing : 0);
+        let at = base + h.k * o.passo;
+        if (swing && offSixteenth(it.start + at)) at += swing;
         const beat0 = it.start + at;
         const inBar = beat0 - Math.floor(beat0 / 4 + 1e-6) * 4;
         let level = 1;
@@ -230,7 +265,7 @@ export class LanguageApi {
           for (let r = 0; r < n; r++) {
             it.cursor = at + (r * o.passo) / n;
             this.synth(snd.som, notes, n > 1 && opts.dur ? Object.assign({}, opts, { dur: opts.dur / n }) : opts);
-            if (doubled && notes.length === 1 && !this.isDrum(snd.som)) this.synth(snd.som, [notes[0] + 12], Object.assign({}, opts, { amp: (opts.amp != null ? opts.amp : 0.3) * 0.4, bend: null, swell: null }));
+            if (doubled && notes.length === 1 && !this.isDrum(snd.som)) this.synth(snd.som, [notes[0] + 12], Object.assign({}, opts, { amp: (opts.amp != null ? opts.amp : 0.3) * 0.4, bend: null, swell: null, double: true }));
           }
         }
       }

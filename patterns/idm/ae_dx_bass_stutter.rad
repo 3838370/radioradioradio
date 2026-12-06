@@ -5,8 +5,8 @@
 params({ sub: 'dx_bass' })
 fx({ lpf: 1600, crush: 0.12 })
 grid('grelha', [
-  '@> . . >% a1 . . v%%',
-  'a1 a1 . > v%% . . >%',
-  'v%% . . . >%a3 . . >',
-  '>%a1 ?a1 . v% >a1 . a1* .',
+  '@> vA1 . . >a1 . . .',
+  '. . . . ^ . > .',
+  '. > a1 . a1 . . ^',
+  '. . . . a1 . v >',
 ], { a: { som: P.sub, amp: 0.304, dur: 0.25, oitava: 0 } }, { passo: 1/4, tom: 'a', semente: 81063 })

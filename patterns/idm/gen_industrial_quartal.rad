@@ -5,8 +5,10 @@
 params({ pad_dark: 'dark_pad' })
 fx({ lpf: 1800, crush: 0.12, delay: 0.2 })
 grid('grelha', [
-  '@>c1 . >% . . v%%',
-  '. c1 >c1 . v%% >%',
-  'v%%c7, . . . >% >',
-  '>% . v% c1 >c1* .',
+  '@vc1 . . . . <',
+  '< ^ . . . .',
+  'c5 . . . . .',
+  '?c4 . > . . ^c1',
+  'v > . . . .',
+  '< c1 ^ . . c1',
 ], { c: { som: P.pad_dark, amp: 0.213, dur: 0.25, acorde: 3, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 15081 })

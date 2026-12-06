@@ -172,7 +172,8 @@ export class Grid {
 
   // One step of one cursor (cursor number `ci`, global step `step`):
   // -> { cursor: where it goes next, cell (what it plays, or null), x, y }
-  static stepCursor(g, cur, step, ci) {
+  // (`pick`: the way a ? sends it, given instead of drawn: Grid.lock tries every way)
+  static stepCursor(g, cur, step, ci, pick = null) {
     let c = { x: cur.x, y: cur.y, dir: cur.dir };
     let cell = Grid.at(g, c);
     // # is Befunge's bridge: the cursor jumps over the next cell (no time spent on either)
@@ -186,11 +187,85 @@ export class Grid {
       for (let guard = 0; cell.kind === 'skip' && guard < g.w * g.h; guard++) { c = Grid.move(g, Grid.move(g, c)); cell = Grid.at(g, c); }
       if (cell.kind === 'wait') return { cursor: c, cell: null, x: c.x, y: c.y };
     }
-    if (cell.dir === '?') c.dir = '><^v'[Math.floor(Grid.draw(g.opts.semente, step, ci, 3) * 4)];
+    if (cell.dir === '?') c.dir = pick || '><^v'[Math.floor(Grid.draw(g.opts.semente, step, ci, 3) * 4)];
     else if (cell.dir) c.dir = cell.dir;
     const played = cell.kind === 'play' && (cell.chance >= 1 || Grid.draw(g.opts.semente, step, ci, 7) < cell.chance) ? cell : null;
     const at = { x: c.x, y: c.y };
     return { cursor: Grid.move(g, c), cell: played, x: at.x, y: at.y, hold: cell.kind === 'hold' };
+  }
+
+  // The steps of the shortest whole number of bars (4 beats) for this grid's step: 16 for 16ths,
+  // 8 for 8ths, 1 for a step of a bar or more (2 bars: still 1, every step starts a bar).
+  static barSteps(g) {
+    const p = g.opts.passo || 0.25;
+    for (let n = 1; n <= 256; n++) if (Math.abs((n * p) / 4 - Math.round((n * p) / 4)) < 1e-6 && Math.round((n * p) / 4) >= 1) return n;
+    return 1;
+  }
+
+  // Is the walk locked to the bar? Every way the cursors can go (every way out of each ?) is
+  // followed. A grid is locked when its loops last a whole number of bars (or divide one: a
+  // loop of half a bar), and when the ways out of a ? are all of the same length, so they
+  // meet again in step. A phrase of 5 or 7 steps that ends on = (wait for the bar) is locked
+  // too. Each cursor on its own.
+  // -> { ok, B (steps per bar), loops: [{ ci, len (steps; null when it branches), gcd (of its
+  //      loops' lengths), bars (bars until it lines up with the bar again) }], down: cells
+  //      played on the first step of a bar (when locked),
+  //      heard: every step any way can take: [{ x, y, ph (its place in the bar, when locked),
+  //      v (the cursor going up or down), next: [indexes in heard of the steps that can follow] }] }
+  static lock(g) {
+    const B = Grid.barSteps(g);
+    const hasWait = g.rows.some((r) => r.some((c) => c.kind === 'wait'));
+    const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+    const loops = [];
+    const down = new Set();
+    const heard = [];
+    let ok = true;
+    g.starts.forEach((s, ci) => {
+      const keyOf = (c, ph) => (hasWait ? `${c.x},${c.y},${c.dir},${ph}` : `${c.x},${c.y},${c.dir}`);
+      const dist = new Map();
+      const index = new Map(); // state key -> its step in heard
+      const links = [];
+      const start = { x: s.x, y: s.y, dir: s.dir };
+      dist.set(keyOf(start, 0), 0);
+      const queue = [{ c: start, ph: 0 }];
+      let G = 0, branched = false, len = null;
+      while (queue.length) {
+        const { c, ph } = queue.shift();
+        const key = keyOf(c, ph);
+        const d = dist.get(key);
+        const outs = new Map();
+        let at = null;
+        for (const w of ['>', '<', '^', 'v']) {
+          const r = Grid.stepCursor(g, c, ph, ci, w);
+          if (d % B === 0 && r.cell) down.add(`${r.x},${r.y}`);
+          if (!at) at = { x: r.x, y: r.y, ph: d % B, v: c.dir === '^' || c.dir === 'v', next: [] };
+          outs.set(`${r.cursor.x},${r.cursor.y},${r.cursor.dir}`, r.cursor);
+        }
+        index.set(key, heard.length);
+        heard.push(at);
+        if (outs.size > 1) branched = true;
+        const nph = (ph + 1) % B;
+        for (const n of outs.values()) {
+          const k = keyOf(n, nph);
+          links.push([key, k]);
+          if (dist.has(k)) {
+            const gap = d + 1 - dist.get(k);
+            G = gcd(G, gap);
+            if (!branched && len == null) len = gap;
+          } else {
+            dist.set(k, d + 1);
+            queue.push({ c: n, ph: nph });
+          }
+        }
+      }
+      for (const [a, b] of links) heard[index.get(a)].next.push(index.get(b));
+      if (branched) len = null;
+      const fine = len != null ? len % B === 0 || B % len === 0 : G % B === 0 || (G > 0 && B % G === 0 && 2 * G >= B);
+      const bars = len != null ? (len * B) / gcd(len, B) / B : null;
+      loops.push({ ci, len, gcd: G, bars });
+      if (!fine) ok = false;
+    });
+    return { ok, B, loops, down: ok ? [...down] : [], heard };
   }
 
   // How many steps after `step` this cursor holds (~) before something else: for note length.

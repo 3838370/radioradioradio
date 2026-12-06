@@ -5,10 +5,12 @@
 params({ som1: 'saw2_square' })
 fx({ delay: 0.25, rev: 0.2 })
 grid('grelha', [
-  "@>A5 . ?a5 a6 . a5",
-  ". . ? . a1 .",
-  "A5 . ? a6 . a5",
-  "A4 . ? a5 . a1",
-  "A5 . ?A2' a6 . .",
-  "A5 . ? a6* A7 a5*",
+  "@>a3' ^ . > v > a1 v",
+  "v a3 < va6 . . < a2'",
+  "a2' a6 a5 . <A5 a5 v a3'",
+  '. . a4 >a5 a6 v . .',
+  "A1' . a1' a6 . a5 a3 .",
+  '. < ?a4 va5 . a1 . .',
+  '. a6 . . . . a2 .',
+  '. . va5 a6 . a5* . >a7',
 ], { a: { som: P.som1, amp: 0.15, dur: 0.3, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 42469 })

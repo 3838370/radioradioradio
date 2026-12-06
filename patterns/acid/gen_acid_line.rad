@@ -5,8 +5,8 @@
 params({ acid: 'acid_303' })
 fx({ lpf: 4000, res: 0.6, delay: 0.1 })
 grid('grelha', [
-  "@>a7, >%a1 . . a1' . >a1 v%%",
-  '. >A1 . a1 v%% A1 . >%',
-  "a7, . . . >%a1' . v%% >",
-  ". v% a1 a1' >A1' A5 >%a1' a5*",
+  '@>a7, va1 > a1 . . a1 .',
+  '. A1 . . a1 A1 < ^a7,',
+  "a7, < . . a1' . v .",
+  ". a1 ^a1 a1' . A5 a1' <a5*",
 ], { a: { som: P.acid, amp: 0.304, dur: 0.225, opts: { cutoff: 1346 }, oitava: 1 } }, { passo: 1/4, tom: 'a', semente: 45517 })

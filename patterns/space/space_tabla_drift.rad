@@ -5,8 +5,10 @@
 params({ perc: 'tabla' })
 fx({ rev: 0.35, delay: 0.2, lpf: 5000 })
 grid('grelha', [
-  '@>p . . >p >% v%%b',
-  'v%% b . . >b >%',
-  '>%p . . v%% . >',
-  '>p d . >%p* v%p b*',
+  '@>p v . . >b v',
+  '. . ?b b . p',
+  '^b p . . . >',
+  'p . . ^p . <B',
+  '. b . < ^ .',
+  'b* <d . p p ^',
 ], { b: { s: P.perc, n: 7, amp: 0.16, rate: 0.969 }, d: { s: P.perc, n: 18, amp: 0.16, rate: 1.017 }, p: { s: P.perc, n: 22, amp: 0.16, rate: 0.934 } }, { passo: 1/4, semente: 26251 })

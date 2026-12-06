@@ -5,8 +5,8 @@
 params({ lead: 'aphex_lead' })
 fx({ rev: 0.3, lpf: 3000 })
 grid('grelha', [
-  '@> . > >% c1 v%%',
-  'c1 . . >c1 v%% >%',
-  '. . v%% . >%c6, >',
-  '? . >%c1 v% > c1*',
+  '@> ^ >c1 . . .',
+  'c1 < v . . ?',
+  '. . . . c1 c1',
+  '. . . . . .',
 ], { c: { som: P.lead, amp: 0.123, dur: 0.3, acorde: 4, oitava: 1 } }, { passo: 1/2, ciclo: 8, tom: 'c', semente: 6999 })

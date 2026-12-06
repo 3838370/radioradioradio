@@ -8,7 +8,12 @@
     {
       "type": "triangle",
       "octave": 1,
-      "level": 0.12
+      "level": 0.5
+    },
+    {
+      "type": "sine",
+      "ratio": 3,
+      "level": 0.3
     }
   ],
   "attack": 0.01,
@@ -16,5 +21,6 @@
   "cutoff": 900,
   "res": 0.5,
   "gain": 0.62,
-  "drift": 2
+  "drift": 2,
+  "drive": 0.4
 }

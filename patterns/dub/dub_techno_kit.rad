@@ -6,8 +6,12 @@
 params({ kick: 'clubkick', hat: 'hh', perc: 'perc' })
 fx({ lpf: 5500, rev: 0.15, delay: 0.08 })
 grid('grelha', [
-  '@>kP . h . k >p h v%%',
-  '>k p h . v%%k . h >%h',
-  'k . . . >%k v%% . >',
-  'v%k p h . >k >%p h* .',
+  '@>kP v h . k . h .',
+  'h h h . p h h h',
+  '^h . k . <h . h k',
+  'kP k h K h kP h h',
+  'kP p . . k . h p',
+  '. h . K vp h h >kP',
+  'k . . . h . . h',
+  'k >k p h . ?k . ^h',
 ], { h: { s: P.hat, n: 3, amp: 0.096 }, k: { s: P.kick, n: 1, amp: 0.719 }, p: { s: P.perc, n: 2, amp: 0.038 } }, { passo: 1/4, semente: 20909 })

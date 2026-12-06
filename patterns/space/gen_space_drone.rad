@@ -5,7 +5,6 @@
 params({ pad: 'haze' })
 fx({ rev: 0.6, delay: 0.3, wobble: 0.2, lpf: 3000 })
 grid('grelha', [
-  '@>c1 >% . v%%',
-  'v%%c3 > . >%',
-  '>%c6, v% . >',
+  '@vc1 > . .',
+  '< v . c3*',
 ], { c: { som: P.pad, amp: 0.2, dur: 16, acorde: 4, opts: { attack: 3, release: 6 }, oitava: 1 } }, { passo: 4, ciclo: 1, tom: 'c', semente: 1572 })

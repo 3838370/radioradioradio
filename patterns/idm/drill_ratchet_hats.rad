@@ -6,8 +6,10 @@
 params({ hat: 'hh' })
 fx({ lpf: 12000, rev: 0.1 })
 grid('grelha', [
-  '@>h h >H h h v%%h',
-  '>H v%%h h h H >%h',
-  'h >% v%% . . >',
-  'v%h >h >%H h* h* h*',
+  '@>h ^H H h ?h h',
+  'vH >H h h H h',
+  '<h h H vH h h',
+  'h h h H h h',
+  'vh h <h h . .',
+  'h H vH >h* h h',
 ], { h: { s: P.hat, n: 8, amp: 0.07 } }, { passo: 1/4, semente: 37902 })

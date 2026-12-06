@@ -3,13 +3,19 @@
 {
   "osc": [
     {
-      "type": "square"
+      "type": "sine",
+      "octave": -1
+    },
+    {
+      "type": "square",
+      "octave": 0,
+      "level": 0.15
     }
   ],
   "attack": 0.002,
   "dur": 0.08,
   "release": 0.1,
-  "cutoff": 380,
+  "cutoff": 3184,
   "res": 12,
   "fenv": 8,
   "fdecay": 0.12,

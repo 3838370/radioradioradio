@@ -4,8 +4,12 @@
 // frases: A b c d E f g h I j k l M n o p A . c d E . g h I . k l M . o p A b c d E f g+* h I j k l M n o+*+* p I j k l E f g h A b c d M n o p A b . d E f . h A b . d M n o p
 fx({ lpf: 2600, res: 4, rev: 0.4, delay: 0.15 })
 grid('grelha', [
-  '@>A b c d E f g vh',
-  'vp o n M l k j <I',
-  '>A . c d E . g vh',
-  'vp o . M l k . <I',
+  '@>A ^b c d E >n o p',
+  'I b k l M M j p',
+  'A >h I j vk l c h',
+  'a o c d l k E H',
+  'g ? g l m j . h',
+  'a E c d n I E H',
+  'vc . A p <o h g .',
+  '<d c c d E ^g f E',
 ], { a: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.0, cut: 0.25 }, b: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.0625, cut: 0.25 }, c: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.125, cut: 0.25 }, d: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.1875, cut: 0.25 }, e: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.25, cut: 0.25 }, f: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.3125, cut: 0.25 }, g: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.375, cut: 0.25 }, h: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.4375, cut: 0.25 }, i: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.5, cut: 0.25 }, j: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.5625, cut: 0.25 }, k: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.625, cut: 0.25 }, l: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.6875, cut: 0.25 }, m: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.75, cut: 0.25 }, n: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.8125, cut: 0.25 }, o: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.875, cut: 0.25 }, p: { s: 'breaks157', n: 0, amp: 0.55, rate: 0.95, begin: 0.9375, cut: 0.25 } }, { passo: 1/4, semente: 87183 })
