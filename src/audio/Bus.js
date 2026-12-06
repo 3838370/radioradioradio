@@ -31,7 +31,9 @@ export class Bus {
     this.wobbleDepth = ac.createGain();
     this.wobbleDepth.gain.value = 0;
     this.wobbleLfo.connect(this.wobbleDepth);
-    this.wobbleDepth.connect(this.wobbleDelay.delayTime);
+    // (the LFOs reach their parameter only while their depth isn't 0: a modulated delay time or
+    // pan is computed sample by sample, about half of an idle bus's cost; see link())
+    this.links = {};
     this.wobbleLfo.start();
     this.lpf = ac.createBiquadFilter();
     this.lpf.type = 'lowpass';
@@ -57,7 +59,6 @@ export class Bus {
     this.panDepth = ac.createGain();
     this.panDepth.gain.value = 0;
     this.panLfo.connect(this.panDepth);
-    this.panDepth.connect(this.pan.pan);
     this.panLfo.start();
     this.thr = ac.createGain();
     this.thr.gain.value = 0;
@@ -178,7 +179,20 @@ export class Bus {
     this.del.gain.setTargetAtTime(e.delay, time, 0.1);
     this.input.gain.setTargetAtTime(e.amp, time, 0.1);
     this.wobbleDepth.gain.setTargetAtTime(e.wobble * 0.0045, time, 0.2);
+    this.link('wobble', e.wobble > 0, 0.2);
     this.setCrush(e.crush);
+  }
+
+  // An LFO's depth gain is connected to its parameter while the depth is above 0; when it
+  // goes to 0 it lets go once the glide down has died away (8 time constants: the leftover
+  // swing is under a thousandth of the depth, nothing to hear).
+  link(which, on, tc) {
+    const l = this.links[which] || (this.links[which] = { on: false, timer: null });
+    const [depth, param] = which === 'wobble' ? [this.wobbleDepth, this.wobbleDelay.delayTime] : [this.panDepth, this.pan.pan];
+    clearTimeout(l.timer);
+    l.timer = null;
+    if (on && !l.on) { depth.connect(param); l.on = true; }
+    else if (!on && l.on) l.timer = setTimeout(() => { depth.disconnect(param); l.on = false; l.timer = null; }, tc * 8000);
   }
 
   // A subtle grit: crush 1 is 8-bit, 0.3 about 13.6-bit. (It used to go down to 4-bit.)
@@ -186,14 +200,23 @@ export class Bus {
     if (Math.abs(amount - this.crushAmount) < 0.02 && (amount > 0) === (this.crushAmount > 0)) return;
     this.crushAmount = amount;
     if (amount <= 0) { this.crusher.curve = null; return; }
-    const levels = Math.pow(2, 16 - amount * 8);
-    const curve = new Float32Array(8192);
-    for (let k = 0; k < curve.length; k++) {
-      const v = ((k / (curve.length - 1)) * 2 - 1) * Bus.CRUSH_RANGE;
-      curve[k] = Math.round(v * levels) / levels / Bus.CRUSH_RANGE;
+    // one curve per hundredth of crush, made once and shared (the automation moves crush
+    // often: a new 32 KB curve each time was garbage on the main thread)
+    const key = Math.round(amount * 100);
+    let curve = Bus.crushCurves.get(key);
+    if (!curve) {
+      const levels = Math.pow(2, 16 - (key / 100) * 8);
+      curve = new Float32Array(8192);
+      for (let k = 0; k < curve.length; k++) {
+        const v = ((k / (curve.length - 1)) * 2 - 1) * Bus.CRUSH_RANGE;
+        curve[k] = Math.round(v * levels) / levels / Bus.CRUSH_RANGE;
+      }
+      Bus.crushCurves.set(key, curve);
     }
     this.crusher.curve = curve;
   }
+
+  static crushCurves = new Map();
 
   fade(to, seconds, time = this.ac.currentTime) {
     const g = this.out.gain;
@@ -232,6 +255,7 @@ export class Bus {
   // The layer drifts from side to side around its place: depth (0..1) at rate (Hz).
   autoPan(depth, rate = null, time = this.ac.currentTime) {
     this.panDepth.gain.setTargetAtTime(MathUtil.clamp(depth, 0, 1), time, 0.5);
+    this.link('pan', depth > 0, 0.5);
     if (rate) this.panLfo.frequency.setTargetAtTime(rate, time, 0.5);
   }
 
@@ -247,6 +271,7 @@ export class Bus {
   }
 
   dispose() {
+    for (const l of Object.values(this.links)) clearTimeout(l.timer);
     this.wobbleLfo.stop();
     this.panLfo.stop();
     if (this.widen) {

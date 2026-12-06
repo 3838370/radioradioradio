@@ -58,6 +58,8 @@ export class SynthVoice {
   static oversample = true;
   // Scales every note's random drift and its own detune (Settings: detune; 0 = in tune).
   static detuneScale = 1;
+  // Web Audio nodes of every note still sounding (AudioMonitor: the audio thread's work)
+  static live = 0;
 
   static noise(ac) {
     let b = SynthVoice.noiseBuffers.get(ac);
@@ -123,6 +125,12 @@ export class SynthVoice {
     const hold = Math.max(0, o.dur == null ? (P.dur == null ? 0.2 : P.dur) : o.dur);
     const releaseAt = time + atk + hold;
     const end = releaseAt + rel * 1.5;
+    // a struck sound (sustain 0) is gone long before its dur: 3.5 decays after the peak it is
+    // 90 dB down (e^-10.5), so its nodes stop there instead of running on in silence (a hat
+    // of 13 layers with dur 1.42 and decays of 0.006-0.4 s was 13 voices for 1.45 s). `end`
+    // still shapes the note (glide, bend); `off` is when its sources stop (stopAt).
+    this.off = P.decay && !(P.sustain > 0) ? Math.min(end, time + atk + P.decay * 3.5) : end;
+    this.stops = [];
 
     const env = this.node(ac.createGain());
     env.gain.setValueAtTime(0, time);
@@ -196,7 +204,7 @@ export class SynthVoice {
     env.connect(pan);
     pan.connect(destination);
     this.env = env;
-    this.releaseEnd = end;
+    this.releaseEnd = this.off;
 
     let input = filt;
     if (P.drive) {
@@ -218,7 +226,7 @@ export class SynthVoice {
     for (const s of P.osc) if (s.type !== 'noise') tonal++;
     let index = 0;
     for (const spec of P.osc) {
-      const stop = spec.decay ? Math.min(end, time + spec.decay * 2.5) : end;
+      const stop = Math.min(this.off, spec.decay ? Math.min(end, time + spec.decay * 2.5) : end);
       const srcs = this.sources(spec, freq, drift, vib, time, stop);
       const lean = width && tonal > 1 && spec.type !== 'noise' && srcs.length === 1 ? (index++ % 2 ? 0.5 : -0.5) * width : 0;
       srcs.forEach((src, v) => {
@@ -244,11 +252,13 @@ export class SynthVoice {
       lp.frequency.value = clamp(Math.max(P.sub.lpf == null ? 100 : +P.sub.lpf, subFreq * 2), 30, 1000);
       lp.Q.value = 0.7;
       lp.connect(env);
-      const [src] = this.sources({ type: P.sub.type || 'sine', octave: P.sub.octave || 0, level: clamp(+P.sub.level, 0, 2) }, freq, drift, vib, time, end);
+      const [src] = this.sources({ type: P.sub.type || 'sine', octave: P.sub.octave || 0, level: clamp(+P.sub.level, 0, 2) }, freq, drift, vib, time, this.off);
       src.connect(lp);
-      if (!last || end > last.stop) last = { node: src.node, stop: end };
+      if (!last || this.off > last.stop) last = { node: src.node, stop: this.off };
     }
+    SynthVoice.live += this.nodes.length;
     last.node.onended = () => {
+      SynthVoice.live -= this.nodes.length;
       for (const n of this.nodes) n.disconnect();
       onEnd();
     };
@@ -262,9 +272,25 @@ export class SynthVoice {
     if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(time);
     else { g.cancelScheduledValues(time); g.setValueAtTime(g.value, time); }
     g.linearRampToValueAtTime(0, time + 0.005);
+    // and its oscillators stop just after the fade (the note was silent until its old end:
+    // a long bass note cut short kept every node running)
+    const stop = time + 0.01;
+    if (stop < this.releaseEnd) {
+      this.releaseEnd = stop;
+      for (const s of this.stops) if (stop < s.at) { s.at = stop; s.node.stop(stop); }
+    }
   }
 
-  // One oscillator spec -> one or more running sources (unison), each behind a level gain.
+  // Every source stops through here: at t, or when the note has died away (this.off),
+  // whichever is first; cut() can bring it forward, never later.
+  stopAt(node, t) {
+    const at = Math.min(t, this.off);
+    node.stop(at);
+    this.stops.push({ node, at });
+  }
+
+  // One oscillator spec -> one or more running sources (unison), each behind a level gain
+  // (none when the level is a steady 1).
   sources(spec, freq, drift, vib, time, end) {
     const { ac, P } = this;
     const out = [];
@@ -277,7 +303,7 @@ export class SynthVoice {
       this.level(g, level, spec, time);
       src.connect(g);
       src.start(time, Math.random() * 1.5);
-      src.stop(end);
+      this.stopAt(src, end);
       return [{ node: src, connect: (n) => g.connect(n) }];
     }
     const voices = Math.min(spec.unison ? spec.unison.voices : 1, SynthVoice.maxUnison);
@@ -304,12 +330,12 @@ export class SynthVoice {
         osc.detune.value = base;
       }
       for (const m of vib) m.connect(osc.detune);
-      const g = this.node(ac.createGain());
-      this.level(g, level / Math.sqrt(voices), spec, time);
-      osc.connect(g);
+      // (a level of exactly 1 that never moves needs no gain node: one node less a voice)
+      const g = level / Math.sqrt(voices) === 1 && !spec.decay ? osc : this.node(ac.createGain());
+      if (g !== osc) { this.level(g, level / Math.sqrt(voices), spec, time); osc.connect(g); }
       if (spec.fm) this.fm(spec.fm, freq, osc, time, end);
       osc.start(time);
-      osc.stop(end);
+      this.stopAt(osc, end);
       out.push({ node: osc, connect: (n) => g.connect(n) });
     }
     return out;
@@ -334,7 +360,7 @@ export class SynthVoice {
     gain.gain.value = depth;
     osc.connect(gain);
     osc.start(time);
-    osc.stop(end);
+    this.stopAt(osc, end);
     return gain;
   }
 
@@ -351,7 +377,7 @@ export class SynthVoice {
       c.offset.linearRampToValueAtTime(-cents, releaseAt + (end - releaseAt) * 0.4);
     }
     c.start(time);
-    c.stop(end);
+    this.stopAt(c, end);
     return c;
   }
 
@@ -361,7 +387,7 @@ export class SynthVoice {
     c.offset.setValueAtTime(0, time);
     c.offset.linearRampToValueAtTime(-cents, time + Math.max(0.05, +len || (end - time)));
     c.start(time);
-    c.stop(end);
+    this.stopAt(c, end);
     return c;
   }
 
@@ -376,7 +402,7 @@ export class SynthVoice {
     gain.gain.linearRampToValueAtTime(depth, releaseAt + 0.01);
     lfo.connect(gain);
     lfo.start(time);
-    lfo.stop(end);
+    this.stopAt(lfo, end);
     return gain;
   }
 
@@ -388,7 +414,7 @@ export class SynthVoice {
     gain.gain.linearRampToValueAtTime(depth, time + delay + 0.01);
     lfo.connect(gain);
     lfo.start(time);
-    lfo.stop(end);
+    this.stopAt(lfo, end);
     return gain;
   }
 
@@ -402,6 +428,6 @@ export class SynthVoice {
     mod.connect(depth);
     depth.connect(carrier.frequency);
     mod.start(time);
-    mod.stop(end);
+    this.stopAt(mod, end);
   }
 };

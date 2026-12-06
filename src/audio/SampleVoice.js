@@ -3,6 +3,8 @@ import { MathUtil } from '../core/MathUtil.js';
 // SampleVoice: one sample hit with its own time, rate, amp, pan, start offset and length.
 // (one source node per hit, so overlapping hits keep their own rate and volume.)
 export class SampleVoice {
+  static live = 0; // nodes of the hits still sounding (AudioMonitor)
+
   constructor(ac, buffer, opts = {}) {
     this.ac = ac;
     this.buffer = buffer;
@@ -35,7 +37,9 @@ export class SampleVoice {
     gain.gain.linearRampToValueAtTime(0, time + dur);
     src.start(time, offset);
     src.stop(time + dur + 0.02);
+    SampleVoice.live += 3;
     src.onended = () => {
+      SampleVoice.live -= 3;
       src.disconnect();
       gain.disconnect();
       pan.disconnect();

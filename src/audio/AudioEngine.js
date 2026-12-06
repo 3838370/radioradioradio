@@ -27,7 +27,13 @@ export class AudioEngine {
     this.buses = new Map();
     this.voices = 0;
     this.maxVoices = 80;
+    // the audio thread's budget, in Web Audio nodes alive (admit): a layered drum hit is 30 to
+    // 130 of them, a pad note 10 to 40. Past it only drums and bass still come in (the groove
+    // keeps going); AudioGovernor also turns shedQuiet on (the quietest notes skipped from 70 %).
+    this.maxNodes = 3000;
+    this.shedQuiet = false;
     this.stats = { samples: 0, notes: 0, dropped: 0, missing: 0 };
+    this.resetPerf();
 
     // the end of the chain goes to the SoundOut (its limiter and the volume), or straight out
     this.mixer = new Mixer(ac, out ? out.input : ac.destination, loudness);
@@ -201,6 +207,7 @@ export class AudioEngine {
   playSample(busId, name, opts, time) {
     const bus = this.bus(busId);
     if (!bus) return false;
+    if (!this.admit(busId, opts)) return false;
     if (Mixer.KICK_FOLDERS.has(name)) this.kick(bus, time);
     // A sample rebuilt in code (a sound that says "substitui: folder:n") always plays as code;
     // its file is never loaded. Only the INSTRUMENTOS panel's ▶ original / A/B ask for the
@@ -214,6 +221,7 @@ export class AudioEngine {
     if (!this.claimVoice()) return false;
     const buffer = opts.reverse ? this.samples.reversed(loaded) : loaded;
     new SampleVoice(this.ac, buffer, opts).start(time, bus.input, () => this.voices--);
+    this.perf.nodesMade += 3;
     this.stats.samples++;
     return true;
   }
@@ -222,6 +230,7 @@ export class AudioEngine {
     const bus = this.bus(busId);
     if (!bus) return false;
     const preset = this.instruments.get(presetName) || this.instruments.get('keys');
+    if (!this.admit(busId, opts)) return false;
     if (!this.claimVoice()) return false;
     const info = this.instruments.info && this.instruments.info(presetName);
     if (info && info.group === 'bombos') this.kick(bus, time);
@@ -256,10 +265,19 @@ export class AudioEngine {
     for (const l of layers) {
       const v = new SynthVoice(this.ac, l, midi + (l.transpose || 0), opts);
       v.start(time + (l.at || 0), destination, done);
+      this.perf.nodesMade += v.nodes.length;
       voices.push(v);
     }
+    const live = this.liveNodes();
+    if (live > this.perf.nodePeak) this.perf.nodePeak = live;
     return voices;
   }
+
+  // Web Audio nodes of the notes and hits still sounding (the audio thread's load follows it).
+  liveNodes() { return SynthVoice.live + SampleVoice.live; }
+
+  // AudioMonitor's counters: the peaks since the last reading and the nodes made.
+  resetPerf() { this.perf = { voicePeak: 0, nodePeak: 0, nodesMade: 0 }; }
 
   // The sound (its recipe) that plays instead of sample folder:n, or null. A sound says
   // which sample it rebuilds in its file ("// substitui: 808bd:5").
@@ -297,9 +315,25 @@ export class AudioEngine {
 
   static rated = new WeakMap(); // recipe -> rate -> the recipe at that rate
 
+  // Whether a note may start, by the node budget (maxNodes): under 70 % always; over it the
+  // quietest notes are skipped when shedQuiet is on (AudioGovernor), and over the whole budget
+  // everything but drums and bass. Skipped notes are counted in stats.shed.
+  admit(busId, opts) {
+    const live = this.liveNodes();
+    if (live < this.maxNodes * 0.7) return true;
+    const role = String(busId).split('-')[0];
+    const amp = (opts && opts.amp != null ? +opts.amp : 0.5) * (opts && opts.vel != null ? +opts.vel : 1);
+    if ((live >= this.maxNodes && role !== 'drums' && role !== 'bass') || (this.shedQuiet && amp < 0.25)) {
+      this.stats.shed = (this.stats.shed || 0) + 1;
+      return false;
+    }
+    return true;
+  }
+
   claimVoice() {
     if (this.voices >= this.maxVoices) { this.stats.dropped++; return false; }
     this.voices++;
+    if (this.voices > this.perf.voicePeak) this.perf.voicePeak = this.voices;
     return true;
   }
 };

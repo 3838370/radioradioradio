@@ -16,7 +16,34 @@ export class Scheduler {
     this.late = 0;
     this.slow = 0;      // ticks that came in late or ran long (see tick)
     this.lastTick = 0;
+    this.now = 0;       // the audio clock as this tick read it (0 outside a real-time tick)
+    this.wary = 0;      // until when (performance.now) the lookahead stays long (ahead)
+    this.resetPerf();
   }
+
+  // What AudioMonitor reads: tick times (ms, a histogram over AudioMonitor.BINS), the timer's
+  // gaps, and each event's lead (its audio time minus the clock when it was scheduled).
+  resetPerf() {
+    this.perf = { ticks: 0, sum: 0, max: 0, secMax: 0, over10: 0, over40: 0, gapMax: 0, events: 0, tight: 0, late: 0,
+      secLate: 0, minLead: Infinity, hist: new Uint32Array(14) };
+  }
+
+  measure(ms, gap) {
+    const p = this.perf;
+    p.ticks++;
+    p.sum += ms;
+    if (ms > p.max) p.max = ms;
+    if (ms > p.secMax) p.secMax = ms;
+    if (ms > 10) p.over10++;
+    if (ms > 40) p.over40++;
+    if (gap > p.gapMax && !document.hidden) p.gapMax = gap;
+    const bins = Scheduler.BINS;
+    let k = 0;
+    while (k < bins.length - 1 && ms > bins[k]) k++;
+    p.hist[k]++;
+  }
+
+  static BINS = [0.5, 1, 2, 3, 5, 8, 12, 20, 30, 50, 80, 120, 200, 1e9];
 
   start() {
     this.clock.time = this.ac.currentTime + 0.15;
@@ -53,6 +80,12 @@ export class Scheduler {
       const e = this.events.shift();
       if (e.beat < clock.beat - 0.01) this.late++;
       const t = clock.time + Math.max(0, e.beat - clock.beat) * spb;
+      if (this.now) {
+        const p = this.perf, lead = t - this.ac.currentTime;
+        p.events++;
+        if (lead < p.minLead) p.minLead = lead;
+        if (lead < 0) { p.late++; p.secLate++; } else if (lead < 0.01) p.tight++;
+      }
       try { e.fn(t, spb); } catch (err) { this.logger.add('erro num evento: ' + err.message, 'err'); }
       fired++;
     }
@@ -64,14 +97,33 @@ export class Scheduler {
     // tick itself takes long. App counts these to go light (App.watchLoad).
     const t0 = performance.now();
     if (!document.hidden && this.lastTick && t0 - this.lastTick > 90) this.slow++;
+    const gap = this.lastTick ? t0 - this.lastTick : 0;
     this.lastTick = t0;
     const clock = this.clock;
     const now = this.ac.currentTime;
+    this.now = now;
     // After a sleeping timer (background tab), resume from now instead of flooding late notes.
     if (clock.time < now - 0.05) clock.time = now + 0.02;
-    this.runTo(now + (document.hidden ? 1.5 : 0.12));
-    if (performance.now() - t0 > 40) this.slow++;
+    this.runTo(now + (document.hidden ? 1.5 : this.ahead(t0, gap)));
+    this.now = 0;
+    const ms = performance.now() - t0;
+    if (ms > 40) this.slow++;
+    if (ms > 40) this.wary = performance.now() + Scheduler.WARY_MS;
+    this.measure(ms, gap);
   }
+
+  // How far ahead the notes are scheduled: 120 ms (a change in a grid is heard at its next
+  // step), or 300 ms for half a minute after the page stalled (a tick that ran long or a timer
+  // that came 100 ms late: a stall longer than the lookahead makes notes late, their attack
+  // lost). Continuity first; the grids answer a little later meanwhile.
+  ahead(t0, gap) {
+    if (gap > 100 && !document.hidden) this.wary = t0 + Scheduler.WARY_MS;
+    return this.wary > t0 ? Scheduler.SAFE_AHEAD : Scheduler.AHEAD;
+  }
+
+  static AHEAD = 0.12;
+  static SAFE_AHEAD = 0.3;
+  static WARY_MS = 30000;
 
   // Advances the clock step by step until its audio time reaches `horizon`, firing what is
   // due (the timer does it in real time; tools/Simulator.js as fast as it can).

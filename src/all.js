@@ -1,6 +1,9 @@
 // all.js: every module, re-exported (the tests build their RA object from it).
 export * from './App.js';
 export * from './audio/AudioEngine.js';
+export * from './audio/AudioMonitor.js';
+export * from './audio/AudioGovernor.js';
+export * from './tools/AudioBench.js';
 export * from './audio/Bus.js';
 export * from './audio/Clock.js';
 export * from './audio/Equalizer.js';

@@ -56,6 +56,10 @@ import { LockScreen } from './audio/LockScreen.js';
 import { Loudness } from '../lib/audio/loudness.js';
 import { Simulator } from './tools/Simulator.js';
 import { Recorder } from './tools/Recorder.js';
+import { AudioMonitor } from './audio/AudioMonitor.js';
+import { AudioBench } from './tools/AudioBench.js';
+import { AudioGovernor } from './audio/AudioGovernor.js';
+import { Reverb } from './audio/Reverb.js';
 
 // App: builds every component, wires them together and runs the sketch (lib/draw/sketch.js:
 // the canvas, its draw loop, the mouse and the keys).
@@ -307,8 +311,9 @@ export class App {
     this.scheduler = new Scheduler(ac, this.clock, this.logger);
     this.loudness = await Loudness.create(ac);
     this.applyLoudness();
+    await Reverb.load(ac); // the reverb's worklet (the engine makes it; native nodes without)
     this.audio = new AudioEngine(ac, this.samples, this.instruments, this.out, this.loudness);
-    if (this.lite) this.audio.maxVoices = 40;
+    if (this.lite) { this.audio.maxVoices = 40; this.audio.maxNodes = 1200; }
     this.fx = new FxRack(this.audio, this.clock, this.settings);
     this.fx.setXY(this.xy.values());
     this.fxBar.attach(this.fx);
@@ -346,6 +351,13 @@ export class App {
     while (this.samples.pendingCount > 0 && performance.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 100));
 
     this.scheduler.addHook((from, to) => this.coder.pump(from, to));
+    // how the sound holds up (underruns, the scheduler's ticks, the nodes alive, the heap):
+    // radio.audioReport() in the console
+    this.monitor = new AudioMonitor({ ac, scheduler: this.scheduler, audio: this.audio });
+    this.monitor.start();
+    // and when it breaks up, quality goes before continuity (AudioGovernor)
+    this.governor = new AudioGovernor({ audio: this.audio, monitor: this.monitor, logger: this.logger,
+      lite: () => this.lite, goLite: (why) => this.goLite(why) });
     this.scheduler.start();
     this.composer.start();
     this.out.volume(this.settings.get('volume'));
@@ -390,6 +402,31 @@ export class App {
     return ok;
   }
 
+  // radio.audioReport(60): the next 60 s measured (AudioMonitor), to the console and to
+  // <name>.json; with no seconds, what was measured since the last report.
+  async audioReport(seconds = 0, name = null) {
+    if (this.state !== 'playing') throw new Error('sintoniza primeiro (▶)');
+    if (seconds) {
+      this.monitor.reset();
+      await new Promise((r) => setTimeout(r, seconds * 1000));
+    }
+    const r = this.monitor.report();
+    r.perSecond = this.monitor.seconds.slice();
+    console.log(r);
+    if (name) await this.saveRender(name + '.json', JSON.stringify(r, null, 1));
+    return r;
+  }
+
+  // radio.benchAudio(30): the notes of the next 30 s, played again offline (AudioBench):
+  // the audio thread's time per block, once as played and once three times as dense.
+  async benchAudio(seconds = 30, trace = null) {
+    if (this.state !== 'playing') throw new Error('sintoniza primeiro (▶)');
+    trace = trace || await AudioBench.capture(this, seconds);
+    const one = await AudioBench.render(this, trace);
+    const three = await AudioBench.render(this, trace, { copies: 3 });
+    return { trace, one, three };
+  }
+
   // Every device: iPhones play Web Audio through the ringer, so the silent switch mutes it;
   // marking the page as playback (audioSession, Safari 16.4+) moves it to the media channel
   // (and on phones the mix leaves through an <audio> element anyway: LockScreen). A context
@@ -431,6 +468,7 @@ export class App {
     SynthVoice.maxUnison = 3;
     SynthVoice.oversample = false;
     this.audio.maxVoices = 40;
+    this.audio.maxNodes = 1200;
     this.composer.lite = true;
     this.logger.add(`modo leve (${why}): menos vozes, para não estalar`, 'event');
   }
@@ -439,9 +477,14 @@ export class App {
   audioContext() {
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      // a larger output buffer than the smallest, so a busy moment doesn't crackle (the
-      // scheduler already works 120 ms ahead, so nothing is late); phones the largest
-      try { this.ac = new AC({ latencyHint: this.lite ? 'playback' : 'balanced' }); } catch (e) { this.ac = new AC(); }
+      // 'playback': a 20 ms output buffer instead of 10 (Chrome on Windows gives 'balanced'
+      // the smallest, and every hiccup of the audio thread longer than what is left of 10 ms
+      // was a click: ~28 a minute, measured). It costs 8 ms more latency (40 -> 48 ms); the
+      // scheduler works 120 ms ahead and the screen follows outputLatency, so nothing shows it.
+      // (?latencia=balanced|interactive|0.03 in the address: another, to compare)
+      const asked = new URLSearchParams(location.search).get('latencia');
+      const hint = asked ? (isNaN(+asked) ? asked : +asked) : 'playback';
+      try { this.ac = new AC({ latencyHint: hint }); } catch (e) { this.ac = new AC(); }
       App.unlockAudio(this.ac, () => this.paused);
     }
     return this.ac;
